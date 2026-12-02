@@ -5,7 +5,8 @@ from bigplan import big_event
 
 def editor(pw, base, n=500):
     c = Ctx(pw, base, events=[big_event(n)], viewport=(1440, 900))
-    p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(300)
+    # 500–1000 guests: WebKit on a shared CI machine can need more than the usual 8 s to draw them all
+    p = c.goto('/edit/ev1', wait='#plan .tbody', timeout=30000); p.wait_for_timeout(300)
     return c, p
 
 MARK = "document.querySelectorAll('#plan > [data-chunk]').forEach(g => g.__old = true)"

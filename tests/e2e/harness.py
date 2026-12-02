@@ -51,9 +51,9 @@ class Ctx:
         s.page = s.ctx.new_page(); s.errors = []
         s.page.on('pageerror', lambda e: s.errors.append(str(e)))
         s.base = base
-    def goto(s, path, wait=None):
+    def goto(s, path, wait=None, timeout=8000):
         s.page.goto(s.base + path)
-        if wait: s.page.wait_for_selector(wait, timeout=8000)
+        if wait: s.page.wait_for_selector(wait, timeout=timeout)
         return s.page
     def close(s): s.browser.close()
 
