@@ -765,8 +765,9 @@ window.SUPRA_I18N = {
     'importAdd': 'Add to my plan',
     'importReplace': 'Replace guests (head table stays)',
     'importGo': 'Import',
-    'imHint': 'Excel (.xlsx) or CSV. Nothing changes until you have checked the preview.',
-    'imUnreadable': "Couldn't read this file. Save it as .xlsx or CSV and try again.",
+    'imHint':
+      'Excel (.xlsx), CSV, Word (.docx), text, or contacts from your phone (.vcf). Nothing changes until you have checked the preview.',
+    'imUnreadable': "Couldn't read this file. Save it as .xlsx, CSV or .docx and try again.",
     'imColumns': 'Columns',
     'imColumnsHint': 'We guessed which column is which. Change any that are wrong.',
     'imColumn': 'Column {c}',
@@ -1920,8 +1921,9 @@ window.SUPRA_I18N = {
     'importAdd': 'დაემატოს გეგმას',
     'importReplace': 'სტუმრების ჩანაცვლება (ნეფე-პატარძლის მაგიდა უცვლელი რჩება)',
     'importGo': 'ატვირთვა',
-    'imHint': 'Excel (.xlsx) ან CSV. არაფერი შეიცვლება, სანამ წინასწარ ნახვას არ შეამოწმებ.',
-    'imUnreadable': 'ფაილი ვერ წავიკითხეთ. შეინახე .xlsx ან CSV ფორმატში და სცადე ისევ.',
+    'imHint':
+      'Excel (.xlsx), CSV, Word (.docx), ტექსტი ან ტელეფონის კონტაქტები (.vcf). არაფერი შეიცვლება, სანამ წინასწარ ნახვას არ შეამოწმებ.',
+    'imUnreadable': 'ფაილი ვერ წავიკითხეთ. შეინახე .xlsx, CSV ან .docx ფორმატში და სცადე ისევ.',
     'imColumns': 'სვეტები',
     'imColumnsHint': 'გამოვიცანით, რომელი სვეტი რას ნიშნავს. შეცვალე, რაც არასწორია.',
     'imColumn': 'სვეტი {c}',

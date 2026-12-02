@@ -44,7 +44,7 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F2 Invitation card designer:** several designs, own text or suggested texts (fixed en/ka texts first, AI suggestions later), print/PDF, each household's RSVP QR on its card. Confirm who designs them (the couple, or guests too). About 4–6 PRs.
 
 Easy guest list (owner's idea, 2026-12-02: typing 300 names must not be tiring; every guest needs a name, a side and a group so seating by groups works). One small PR each; the rest in any order (G1, G2, G5 done):
-- **G3 More ways in:** plain text, Word (.docx, needs a small library from the CDN), phone contacts (.vcf), text copied from WhatsApp or Notes; all through the same preview as the import.
+- **G3 More ways in** — in two: ✅ **G3a** phone contacts (.vcf) and Word (.docx: tables with columns, or a list with headings as groups) through the import preview; **G3b** text pasted from WhatsApp or Notes into the quick list (timestamps, senders, bullets and numbers cleaned off).
 - **G4 Groups suggested for you:** after an import or paste, suggest groups from shared surnames ("8 Beridzes: make them a group?") and offer "Seat by groups" straight away.
 - **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work).
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
