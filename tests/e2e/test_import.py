@@ -81,19 +81,20 @@ def utf16_tab_and_semicolon_files_with_seats(pw, base):
 @test
 def georgian_round_trip_with_supras_own_headings(pw, base):
     ka = strings()['ka']
-    cols = [ka[k] for k in ('colName', 'colTable', 'colSeat', 'colGroup', 'colSide', 'colMeal', 'colChild', 'colAllergies')]
-    rows = [cols, ['ნათია ხუციშვილი', 'მაგიდა 2', 4, 'ხუციშვილები', ka['bride'], ka['veg'], '', 'თხილი'],
-            ['ლუკა ხუციშვილი', 'მაგიდა 2', 1, 'ხუციშვილები', ka['groom'], ka['kidsMenu'], ka['yes'], '']]
+    cols = [ka[k] for k in ('colName', 'colTable', 'colSeat', 'colGroup', 'colSide', 'colRole', 'colMeal', 'colChild', 'colAllergies')]
+    rows = [cols, ['ნათია ხუციშვილი', 'მაგიდა 2', 4, 'ხუციშვილები', ka['bride'], ka['role_maid'], ka['veg'], '', 'თხილი'],
+            ['ლუკა ხუციშვილი', 'მაგიდა 2', 1, 'ხუციშვილები', ka['groom'], '', ka['kidsMenu'], ka['yes'], '']]
     csv = '\n'.join(','.join('"%s"' % str(v).replace('"', '""') for v in r) for r in rows).encode('utf-8')
     c, p = editor(pw, base, events=empty_event(), extra="localStorage.setItem('supra.lang','ka');")
     open_import(p); upload(p, 'export.csv', csv)
-    assert [p.eval_on_selector('[data-imcol="%d"]' % i, 'e=>e.value') for i in range(8)] == \
-        ['name', 'table', 'seat', 'group', 'side', 'meal', 'kid', 'allergies']
+    assert [p.eval_on_selector('[data-imcol="%d"]' % i, 'e=>e.value') for i in range(9)] == \
+        ['name', 'table', 'seat', 'group', 'side', 'role', 'meal', 'kid', 'allergies']
     p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
     s = S(p); g = {x['name']: x for x in s['guests'].values()}
     nino, luka = g['ნათია ხუციშვილი'], g['ლუკა ხუციშვილი']
     assert (nino['side'], nino['meal'], nino['allergies'], nino['kid']) == ('bride', 'veg', 'თხილი', False), (nino, [ka['bride'], ka['veg'], ka['kidsMenu'], ka['yes']])
     assert (luka['side'], luka['meal'], luka['kid']) == ('groom', 'kids', True)
+    assert nino.get('role') == 'maid' and not luka.get('role')         # roles come back too (H2c)
     t2 = [x for x in s['tables'] if x['name'] in ('მაგიდა 2', 'Table 2')]
     assert len(t2) == 1 and t2[0]['seats'][3] == nino['id'] and t2[0]['seats'][0] == luka['id']
     c.close()

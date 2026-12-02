@@ -12,13 +12,14 @@ import { modal } from './files.js';
    semicolon or tab), so Georgian names survive; Excel files go through SheetJS. Part of the planner; see
    js/README.md. */
 
-const FIELDS = ['name', 'table', 'seat', 'group', 'side', 'meal', 'kid', 'allergies'];
+const FIELDS = ['name', 'table', 'seat', 'group', 'side', 'role', 'meal', 'kid', 'allergies'];
 const HEAD = {
   name: /^(name|names|full name|guest|სახელი|სტუმარი)/i,
   table: /(table|მაგიდ)/i,
   seat: /^(seat|chair|ადგილ|სკამ)/i,
   group: /(group|family|ჯგუფ|ოჯახ)/i,
   side: /(side|მხარე)/i,
+  role: /(role|როლ)/i, // H2c: wedding-party role
   meal: /(meal|menu|food|კერძ|კვებ|მენიუ)/i,
   kid: /(child|kid|ბავშ)/i,
   allergies: /(allerg|ალერგ)/i
@@ -29,6 +30,7 @@ const FIELD_LBL = {
   seat: 'colSeat',
   group: 'colGroup',
   side: 'colSide',
+  role: 'colRole',
   meal: 'colMeal',
   kid: 'colChild',
   allergies: 'colAllergies'
@@ -36,6 +38,20 @@ const FIELD_LBL = {
 const sideOf = v => {
   v = String(v || '').toLowerCase();
   return /bride|პატარძ/.test(v) ? 'bride' : /groom|სიძ|ნეფ/.test(v) ? 'groom' : /both|ორივ/.test(v) ? 'both' : '';
+};
+// H2c: role names as people write them (and as Supra's export and template write them), in both languages.
+// "Bride" / "Groom" (the couple in Supra's export) are not roles: the couple stay as they are.
+const roleOf = v => {
+  v = String(v || '').toLowerCase();
+  return /maid of hono|matron|პატარძლის მეჯვარე/.test(v)
+    ? 'maid'
+    : /bridesmaid|პატარძლის მეგობარ|დაქალ/.test(v)
+      ? 'bridesmaid'
+      : /groomsm|სიძის მეგობარ/.test(v)
+        ? 'groomsman'
+        : /best ?man|witness|მეჯვარე/.test(v)
+          ? 'bestman'
+          : '';
 };
 const mealOf = v => {
   v = String(v || '').toLowerCase();
@@ -152,6 +168,7 @@ function records(rows, hr, map) {
       seat: seat > 0 && seat < 200 ? seat : 0,
       group: str(get('group')).slice(0, 80),
       side: sideOf(get('side')),
+      role: roleOf(get('role')),
       meal: mealOf(get('meal')),
       kid: col.kid !== undefined && yes(get('kid')),
       allergies: str(get('allergies')).slice(0, 300)
@@ -218,6 +235,7 @@ function apply(list, mode, dupes) {
           const g = appState.S.guests[r.existing];
           if (!g) return;
           ['group', 'side', 'meal', 'allergies'].forEach(f => r[f] && (g[f] = r[f]));
+          if (r.role && !isHost(g)) g.role = r.role;
           if (r.kid) g.kid = true;
           updated++;
         }
@@ -226,6 +244,7 @@ function apply(list, mode, dupes) {
       const id = mkGuest(r.name, null, {
         group: r.group,
         side: r.side,
+        role: r.role,
         meal: r.meal,
         kid: r.kid,
         allergies: r.allergies

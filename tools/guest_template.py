@@ -6,7 +6,7 @@ Usage: python3 tools/guest_template.py   (needs openpyxl: pip install openpyxl)
 The first sheet ("Guests") has only the heading row, with dropdowns for Side, Meal and Child, so nothing in it is a
 made-up guest. A second sheet explains the columns and shows examples; the planner's import reads only the first
 sheet. The headings and values are ones js/import.js recognises (HEAD, sideOf, mealOf, yes), so the file imports
-with no column mapping. Household and Role are left out until the import reads them (G5, H2).
+with no column mapping. Household is left out (households come from the quick list, G2/G5).
 Re-run it after changing the columns, and keep it in step with js/import.js."""
 import csv, math, os
 from openpyxl import Workbook
@@ -20,8 +20,9 @@ ROWS = 600  # rows that get the dropdowns
 T = {
     'en': dict(
         sheet='Guests', help='How to fill in',
-        cols=['Name', 'Side', 'Group', 'Meal', 'Child', 'Allergies'],
-        widths=[30, 16, 26, 18, 10, 28],
+        cols=['Name', 'Side', 'Group', 'Role', 'Meal', 'Child', 'Allergies'],
+        widths=[30, 16, 26, 18, 18, 10, 28],
+        role=['Best man', 'Maid of honour', 'Bridesmaid', 'Groomsman'],
         side=["Bride's side", "Groom's side", 'Both'],
         meal=['Meat', 'Fish', 'Vegetarian', 'Vegan', 'Kids menu'],
         child=['Yes', 'No'],
@@ -31,6 +32,7 @@ T = {
             "Name: first name and surname, for example Nino Beridze.",
             "Side: whose guest they are. Pick from the list: Bride's side, Groom's side or Both.",
             "Group: who they are to you, for example Bride's family, University friends, Work. Guests of one group can be seated together.",
+            'Role: only for the wedding party (best man, maid of honour, bridesmaids, groomsmen); leave it empty for other guests. Supra can seat them beside the couple.',
             'Meal: pick from the list, or leave it empty.',
             'Child: Yes for children.',
             'Allergies: anything the kitchen should know.',
@@ -38,16 +40,17 @@ T = {
         ],
         ex_head='Examples',
         examples=[
-            ['Nino Beridze', "Bride's side", "Bride's family", 'Fish', '', ''],
-            ['Giorgi Kapanadze', "Groom's side", "Groom's family", 'Meat', '', 'Nuts'],
-            ['Mariam Lomidze', 'Both', 'University friends', 'Vegetarian', '', ''],
-            ['Luka Beridze', "Bride's side", "Bride's family", 'Kids menu', 'Yes', ''],
+            ['Nino Beridze', "Bride's side", "Bride's family", '', 'Fish', '', ''],
+            ['Giorgi Kapanadze', "Groom's side", "Groom's friends", 'Best man', 'Meat', '', 'Nuts'],
+            ['Mariam Lomidze', 'Both', 'University friends', 'Maid of honour', 'Vegetarian', '', ''],
+            ['Luka Beridze', "Bride's side", "Bride's family", '', 'Kids menu', 'Yes', ''],
         ],
     ),
     'ka': dict(
         sheet='სტუმრები', help='როგორ შევავსო',
-        cols=['სახელი და გვარი', 'მხარე', 'ჯგუფი', 'კერძი', 'ბავშვი', 'ალერგიები'],
-        widths=[30, 20, 28, 24, 10, 28],
+        cols=['სახელი და გვარი', 'მხარე', 'ჯგუფი', 'როლი', 'კერძი', 'ბავშვი', 'ალერგიები'],
+        widths=[30, 20, 28, 22, 24, 10, 28],
+        role=['სიძის მეჯვარე', 'პატარძლის მეჯვარე', 'პატარძლის მეგობარი', 'სიძის მეგობარი'],
         side=['პატარძლის მხარე', 'სიძის მხარე', 'ორივე მხარე'],
         meal=['ხორციანი მენიუ', 'თევზის მენიუ', 'ვეგეტარიანული მენიუ', 'ვეგანური მენიუ', 'საბავშვო მენიუ'],
         child=['კი', 'არა'],
@@ -57,6 +60,7 @@ T = {
             'სახელი და გვარი: მაგალითად, ნინო ბერიძე.',
             'მხარე: ვისი სტუმარია. აირჩიე სიიდან: პატარძლის მხარე, სიძის მხარე ან ორივე მხარე.',
             'ჯგუფი: ვინ არის თქვენთვის, მაგალითად პატარძლის ოჯახი, უნივერსიტეტის მეგობრები, სამსახური. ერთი ჯგუფის სტუმრებს ერთად დასვამთ.',
+            'როლი: მხოლოდ მეჯვარეებისა და წყვილის მეგობრებისთვის; სხვა სტუმრებთან ცარიელი დატოვე. Supra მათ წყვილის გვერდით დასვამს.',
             'კერძი: აირჩიე სიიდან ან დატოვე ცარიელი.',
             'ბავშვი: ბავშვებისთვის აირჩიე „კი“.',
             'ალერგიები: რაც სამზარეულომ უნდა იცოდეს.',
@@ -64,10 +68,10 @@ T = {
         ],
         ex_head='მაგალითები',
         examples=[
-            ['ნინო ბერიძე', 'პატარძლის მხარე', 'პატარძლის ოჯახი', 'თევზის მენიუ', '', ''],
-            ['გიორგი კაპანაძე', 'სიძის მხარე', 'სიძის ოჯახი', 'ხორციანი მენიუ', '', 'თხილი'],
-            ['მარიამ ლომიძე', 'ორივე მხარე', 'უნივერსიტეტის მეგობრები', 'ვეგეტარიანული მენიუ', '', ''],
-            ['ლუკა ბერიძე', 'პატარძლის მხარე', 'პატარძლის ოჯახი', 'საბავშვო მენიუ', 'კი', ''],
+            ['ნინო ბერიძე', 'პატარძლის მხარე', 'პატარძლის ოჯახი', '', 'თევზის მენიუ', '', ''],
+            ['გიორგი კაპანაძე', 'სიძის მხარე', 'სიძის მეგობრები', 'სიძის მეჯვარე', 'ხორციანი მენიუ', '', 'თხილი'],
+            ['მარიამ ლომიძე', 'ორივე მხარე', 'უნივერსიტეტის მეგობრები', 'პატარძლის მეჯვარე', 'ვეგეტარიანული მენიუ', '', ''],
+            ['ლუკა ბერიძე', 'პატარძლის მხარე', 'პატარძლის ოჯახი', '', 'საბავშვო მენიუ', 'კი', ''],
         ],
     ),
 }
@@ -97,7 +101,7 @@ def make(lang):
         cell.alignment = Alignment(vertical='center')
     ws.row_dimensions[1].height = 24
     ws.freeze_panes = 'A2'
-    for i, values in ((1, c['side']), (3, c['meal']), (4, c['child'])):
+    for i, values in ((1, c['side']), (3, c['role']), (4, c['meal']), (5, c['child'])):
         dv = DataValidation(type='list', formula1=lst(values), allow_blank=True, showErrorMessage=False)
         ws.add_data_validation(dv)
         dv.add(f'{col(i)}2:{col(i)}{ROWS}')
