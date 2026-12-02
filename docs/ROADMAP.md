@@ -39,6 +39,20 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.
 - **F2 Invitation card designer:** several designs, own text or suggested texts (fixed en/ka texts first, AI suggestions later), print/PDF, each household's RSVP QR on its card. Confirm who designs them (the couple, or guests too). About 4–6 PRs.
 
+Easy guest list (owner's idea, 2026-12-02: typing 300 names must not be tiring; every guest needs a name, a side and a group so seating by groups works). One small PR each; suggested order G1, G2, then the rest:
+- **G1 Template to download:** an Excel file (and CSV) in English and Georgian with Name, Side (dropdown: bride / groom / both), Group (who they are to the couple), Household, Role, Child, Meal, Allergies, and a few example rows. It imports with no column mapping. Offered next to "Import from Excel" and on an empty Guests panel.
+- **G2 Quick list typing:** one text box where a heading line (`# Bride's family`) sets the group for the names under it, and the side when it says bride or groom (პატარძლის / სიძის). "Giorgi & Ana Kapanadze" or "+ wife" makes two guests of one household. Live counts per side and group.
+- **G3 More ways in:** plain text, Word (.docx, needs a small library from the CDN), phone contacts (.vcf), text copied from WhatsApp or Notes; all through the same preview as the import.
+- **G4 Groups suggested for you:** after an import or paste, suggest groups from shared surnames ("8 Beridzes: make them a group?") and offer "Seat by groups" straight away.
+- **G5 Households to invitations:** households from the list become one RSVP invitation each.
+- **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work).
+- **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
+
+The couple and the wedding party (owner's idea, 2026-12-02):
+- **H1 The couple are the hosts, not guests:** the bride and groom have their own characters (gown and tuxedo by default, changeable) and names (from the event name, editable in the Event panel). They are not typed into the guest list, don't count as guests (totals, free limit) and always sit in the middle of the head table. Existing plans: offer once to turn the two guests in a gown and tuxedo at the head table into the couple.
+- **H2 Wedding party roles:** a Role on each guest: best man / witness (მეჯვარე), maid of honour, bridesmaid, groomsman (parents later). "Seat the wedding party" puts them at the head table beside the couple, each on their side's half. The role shows on the name tag, in the list view and in the import template.
+- Check before building: the guest page shows the couple at the head table, and guests can't search for the couple's seat.
+
 Needs owner input first:
 - **E1** bank checkout.
 - **E2** terms page.
