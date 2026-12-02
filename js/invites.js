@@ -1,4 +1,4 @@
-import { $, L10N, appState, esc, skel, t, tn } from './core.js';
+import { $, L10N, appState, esc, guestsOnly, skel, t, tn } from './core.js';
 import { commit, mkGuest, toast } from './state.js';
 import { det, dhead, focusKeyOf, logSafe, radios, renderLeft, renderRight } from './panels.js';
 import { renderPlan } from './actions.js';
@@ -187,7 +187,7 @@ async function invMarkSent(id, via) {
 /* ---------- invitations from guest groups ---------- */
 function invUncovered() {
   const has = new Set((INV.list || []).filter(i => !i.revoked).flatMap(i => i.members || []));
-  return Object.values(appState.S.guests).filter(g => g && !g.anon && g.name && !has.has(g.id));
+  return guestsOnly().filter(g => !g.anon && g.name && !has.has(g.id)); // the couple needs no invitation (H1)
 }
 /* G5: guests the quick list linked as one household (same `hh`: a couple, or a guest and their partner) share one
    invitation, named after them. A group that has households in it was typed household by household, so its other
@@ -305,8 +305,8 @@ function invForm() {
   (INV.list || []).forEach(i => {
     if (i.id !== f.id && !i.revoked) (i.members || []).forEach(m => other.set(m, i.name));
   });
-  const gs = Object.values(appState.S.guests)
-    .filter(g => g && !g.anon && g.name)
+  const gs = guestsOnly()
+    .filter(g => !g.anon && g.name)
     .sort((a, b) => own.has(b.id) - own.has(a.id) || a.name.localeCompare(b.name));
   const shown = gs
     .filter(g => own.has(g.id) || !q || skel(g.name).includes(q) || skel(g.group).includes(q))
@@ -369,7 +369,7 @@ function invPanel() {
   else {
     const n = invGroupPlan().length;
     h += `<div class="row">${n ? `<button type="button" class="btn primary" data-inv="groups">${esc(tn('invFromGroups', n))}</button>` : ''}<button type="button" class="btn" data-inv="new">${t('invNewBtn')}</button></div>
-      ${n ? '' : `<p class="small muted">${Object.keys(appState.S.guests).length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
+      ${n ? '' : `<p class="small muted">${guestsOnly().length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
   }
   if (L.length) {
     const q = skel(INV.q),

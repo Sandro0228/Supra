@@ -1,4 +1,4 @@
-import { $, appState, esc, t } from './core.js';
+import { $, appState, esc, guestsOnly, t } from './core.js';
 import { modal } from './files.js';
 /* Plans (migration 011): a free event seats up to 40 guests; an event pass or Pro removes the limit. The planner
    stops new guests past the limit (commit() in state.js undoes the step and opens the "get the pass" panel); the
@@ -20,7 +20,7 @@ async function loadAccess() {
     /* keep null: no limit */
   }
 }
-const guestCount = () => Object.keys(appState.S?.guests || {}).length;
+const guestCount = () => (appState.S ? guestsOnly().length : 0); // the couple (hosts) don't count (H1)
 const isFree = () => appState.ACCESS?.plan === 'free';
 const guestLimit = () => appState.ACCESS?.limit || FREE_LIMIT;
 // A step that added guests and ended above the free limit.

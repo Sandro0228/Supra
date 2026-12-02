@@ -2,7 +2,7 @@
    without a seat. Easier than the drawing on a phone, with a screen reader, or in a 300-guest hall. Rows use the
    plan's own handlers (clickSeat, selectItem, the waiting list), so the inspector does all the editing.
    C6: checkboxes pick several guests; the bar above the list changes them together, one undoable step each. */
-import { $, MEALS, MEAL_LBL, SIDES, SIDE_COL, appState, esc, t, tn } from './core.js';
+import { $, MEALS, MEAL_LBL, SIDES, SIDE_COL, appState, esc, isHost, t, tn } from './core.js';
 import { T, commit, tName, toast, where } from './state.js';
 import { invDropGuests, invHolding } from './invites.js';
 
@@ -44,8 +44,9 @@ const sideTxt = g =>
   g.side ? `<i class="dot" style="background:${SIDE_COL[g.side]}" aria-hidden="true"></i>${esc(t(g.side))}` : '';
 const mealTxt = g => (g.meal ? esc(t(MEAL_LBL[g.meal] || g.meal)) : '');
 const isPicked = id => appState.pick.includes(id);
+// the couple (hosts, H1) can't be picked: nothing in the bar applies to them
 const pickBox = g =>
-  `<td class="lvpk">${g ? `<input type="checkbox" data-pick="${esc(g.id)}" aria-label="${esc(t('pkOne', { n: g.name }))}"${isPicked(g.id) ? ' checked' : ''}>` : ''}</td>`;
+  `<td class="lvpk">${g && !isHost(g) ? `<input type="checkbox" data-pick="${esc(g.id)}" aria-label="${esc(t('pkOne', { n: g.name }))}"${isPicked(g.id) ? ' checked' : ''}>` : ''}</td>`;
 function row(g, cells, cls) {
   return `<tr${cls ? ` class="${cls}"` : ''}>${pickBox(g)}${cells}<td class="lvside">${g ? sideTxt(g) : ''}</td><td class="lvgroup">${g ? esc(g.group || '') : ''}</td><td class="lvmeal">${g ? mealTxt(g) : ''}</td><td class="lvallergy">${g ? esc(g.allergies || '') : ''}</td></tr>`;
 }
@@ -80,7 +81,11 @@ function tableSection(x) {
     })
     .join('');
   return `<section class="lvtable${picked ? ' on' : ''}" aria-labelledby="${hid}">
-    <h3 id="${hid}">${sectionBox(x.id, x.seats.filter(Boolean), tName(x))}<button type="button" class="lvtname" data-ltable="${esc(x.id)}" aria-current="${picked}">${esc(tName(x))}</button><span class="muted small">${esc(tn('nSeatsTaken', taken))}${free ? ` · ${esc(tn('nFree', free))}` : ''}</span></h3>
+    <h3 id="${hid}">${sectionBox(
+      x.id,
+      x.seats.filter(id => id && !isHost(S.guests[id])),
+      tName(x)
+    )}<button type="button" class="lvtname" data-ltable="${esc(x.id)}" aria-current="${picked}">${esc(tName(x))}</button><span class="muted small">${esc(tn('nSeatsTaken', taken))}${free ? ` · ${esc(tn('nFree', free))}` : ''}</span></h3>
     <table class="lvgrid">${head(t('lvSeat'))}<tbody>${rows}</tbody></table></section>`;
 }
 function waitingSection() {
@@ -107,7 +112,7 @@ function renderList() {
   if (!box) return;
   const S = appState.S;
   box.setAttribute('aria-label', t('lvA11y'));
-  appState.pick = appState.pick.filter(id => S.guests[id]);
+  appState.pick = pickedIds();
   const keep = groupBox(box);
   box.innerHTML = `${pickBar()}<div class="lvinner">${waitingSection()}${S.tables.map(tableSection).join('')}${
     S.tables.length ? '' : `<p class="muted">${esc(t('lvNoTables'))}</p>`
@@ -153,9 +158,9 @@ function renderPicks() {
   if (appState.view === 'list') renderList();
   else renderPickFloat();
 }
-const pickedIds = () => appState.pick.filter(id => appState.S.guests[id]);
+const pickedIds = () => appState.pick.filter(id => appState.S.guests[id] && !isHost(appState.S.guests[id]));
 function pickBar() {
-  appState.pick = appState.pick.filter(id => appState.S.guests[id]);
+  appState.pick = pickedIds();
   const ids = pickedIds();
   if (!ids.length) return '';
   const S = appState.S,
@@ -192,7 +197,7 @@ function togglePick(id, on) {
 }
 function pickSection(key, on) {
   const S = appState.S,
-    ids = key === 'wait' ? S.waiting : (T(key)?.seats || []).filter(Boolean);
+    ids = (key === 'wait' ? S.waiting : (T(key)?.seats || []).filter(Boolean)).filter(id => !isHost(S.guests[id]));
   ids.forEach(id => togglePick(id, on));
 }
 // one undoable step per change; returns false when nothing changed

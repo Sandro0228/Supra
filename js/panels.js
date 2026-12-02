@@ -24,6 +24,8 @@ import {
   seatMode,
   skel,
   t,
+  guestsOnly,
+  isHost,
   tn
 } from './core.js';
 import { P, T, V, headName, hist, tName, toast, where } from './state.js';
@@ -79,7 +81,7 @@ function renderTop() {
   const seated = appState.S.tables.reduce((a, x) => a + x.seats.filter(Boolean).length, 0),
     cap = appState.S.tables.reduce((a, x) => a + x.seats.length, 0);
   const sides = { bride: 0, groom: 0 };
-  Object.values(appState.S.guests).forEach(g => {
+  guestsOnly().forEach(g => {
     if (sides[g.side] !== undefined) sides[g.side]++;
   });
   const nb = appState.S.rules.filter(ruleBroken).length;
@@ -225,6 +227,7 @@ function renderLeft() {
       dhead(t('event')) +
       `
     <label class="field"><span class="lbl">${t('eventName')}</span><input id="ev-name" class="inp" value="${esc(e.name)}"></label>
+    ${coupleFields()}
     <div class="row2 top"><div class="field"><span class="lbl">${t('eventType')}</span>${
       EVENT_TYPES.filter(([, on]) => on).length > 1
         ? `<select id="ev-type" aria-label="${esc(t('eventType'))}">${EVENT_TYPES.filter(([, on]) => on)
@@ -285,8 +288,12 @@ function renderLeft() {
     <div class="row"><button type="button" class="btn primary" data-act="arr-apply">${t('arrApply')}</button><button type="button" class="btn" data-act="close">${t('arrCancel')}</button></div>
     <p class="muted small">${t('arrUndoHint')}</p>`;
   } else if (appState.panel === 'guests') {
-    const total = Object.keys(appState.S.guests).length;
-    const seatedG = appState.S.tables.reduce((a, x) => a + x.seats.filter(Boolean).length, 0);
+    // the couple (hosts) aren't guests here (H1)
+    const total = guestsOnly().length;
+    const seatedG = appState.S.tables.reduce(
+      (a, x) => a + x.seats.filter(id => id && !isHost(appState.S.guests[id])).length,
+      0
+    );
     h =
       dhead(t('tabGuests'), esc(t('statGuests', { seatedGuests: seatedG, totalGuests: total }))) +
       planMeter() +
@@ -432,9 +439,7 @@ function renderLeft() {
 /* C1 filters under the guest search: unseated, a side, a group, has allergies. They combine with each other and
    with the typed text; tables are listed only for a plain text search. */
 const groupsOf = () =>
-  [...new Set(Object.values(appState.S.guests).map(g => (g.group || '').trim()))]
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b));
+  [...new Set(guestsOnly().map(g => (g.group || '').trim()))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 const filtersOn = () => {
   const F = appState.FINDF;
   return F.unseated || F.side || F.group || F.allergy;
@@ -485,6 +490,19 @@ function rulesList() {
   }).join('');
   return `${rows ? `<ul class="rules" role="list">${rows}</ul>` : ''}<p class="muted">${t('rulesHint')}</p>`;
 }
+/* H1: the couple's names in the Event panel (their looks are changed on their seat like anyone's). Nothing shows
+   for an older plan without hosts. */
+function coupleFields() {
+  const hs = Object.values(appState.S.guests).filter(isHost),
+    b = hs.find(h => h.host === 'bride'),
+    g = hs.find(h => h.host === 'groom');
+  if (!b && !g) return '';
+  const f = (id, h, k) =>
+    h
+      ? `<label class="field"><span class="lbl">${esc(t(k))}</span><input id="${id}" class="inp" value="${esc(h.name)}"></label>`
+      : '';
+  return `<fieldset class="couple"><legend>${esc(t('hostCouple'))}</legend><div class="row2">${f('cp-bride', b, 'hostBride')}${f('cp-groom', g, 'hostGroom')}</div><p class="muted small">${esc(t('hostHint'))}</p></fieldset>`;
+}
 /* G1: the guest-list template (made by tools/guest_template.py) in the page language: Excel with dropdowns, or a
    CSV with the headings. Both import with no column mapping. */
 const tmplLinks = () =>
@@ -504,6 +522,7 @@ function doFind() {
     return;
   }
   const keep = (G, seated) =>
+    (!on || !isHost(G)) && // filters list guests; the couple is found by name only
     (!F.unseated || !seated) &&
     (!F.side || G.side === F.side) &&
     (!F.group || (G.group || '').trim() === F.group) &&
@@ -774,14 +793,18 @@ function renderRight() {
         : '';
     })()}
     <label class="field"><span class="lbl">${t('name')}</span><input id="g-name" class="inp" value="${esc(G.name)}"></label>
-    <div class="field"><span class="lbl">${t('side')}</span>${radios(
-      t('side'),
-      SIDES.map(k => ({
-        attr: `data-gside="${k}"`,
-        on: G.side === k,
-        html: `${k ? `<i class="dot" style="background:${SIDE_COL[k]}"></i>` : ''}${t(k || 'sideNone')}`
-      }))
-    )}</div>
+    ${
+      isHost(G) // the bride's and groom's side is part of who they are (H1)
+        ? ''
+        : `<div class="field"><span class="lbl">${t('side')}</span>${radios(
+            t('side'),
+            SIDES.map(k => ({
+              attr: `data-gside="${k}"`,
+              on: G.side === k,
+              html: `${k ? `<i class="dot" style="background:${SIDE_COL[k]}"></i>` : ''}${t(k || 'sideNone')}`
+            }))
+          )}</div>`
+    }
     ${det(
       'look',
       t('appearance'),
@@ -817,7 +840,11 @@ function renderRight() {
       <select id="r-who" aria-label="${esc(t('pickGuest'))}"><option value="">${t('pickGuest')}</option>${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div>
       <button type="button" class="btn sm" data-act="addrule">${t('addRule')}</button>`
     )}
-    <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button type="button" class="btn sm" data-act="unseat">${t('toWaiting')}</button><button type="button" class="btn sm danger" data-act="delguest">${t('removeGuest')}</button></div>
+    ${
+      isHost(G)
+        ? `<p class="muted small hostnote" style="border-top:1px solid var(--line);padding-top:12px">${esc(t(G.host === 'bride' ? 'hostNoteBride' : 'hostNoteGroom'))} <button type="button" class="linkbtn" data-panel="event">${esc(t('hostEdit'))}</button></p>`
+        : `<div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button type="button" class="btn sm" data-act="unseat">${t('toWaiting')}</button><button type="button" class="btn sm danger" data-act="delguest">${t('removeGuest')}</button></div>`
+    }
     ${appState.confirmK === 'guest' ? `<div class="confirm danger"><span>${t('removeQ', { n: esc(G.name) })}${invOfGuest(G.id) ? ' ' + esc(t('rmInvNote1')) : ''}</span><div class="row"><button type="button" class="btn sm danger" data-act="delguest-yes">${t('remove')}</button><button type="button" class="btn sm" data-act="cancel">${t('keepIt')}</button></div></div>` : ''}`;
     return;
   }
