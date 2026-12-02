@@ -1103,7 +1103,10 @@ document.addEventListener('click', e => {
     const [k, v] = d.bulk.split(':');
     if (k === 'side') bulk('side', v);
     else if (k === 'group') {
-      if (!bulk('group', ($('#pk-group')?.value || '').trim())) return;
+      // an empty box would wipe every picked guest's group: ask for a name instead
+      const g = ($('#pk-group')?.value || '').trim();
+      if (!g) return $(`${pickRoot()} #pk-group`)?.focus();
+      if (!bulk('group', g)) return;
     } else if (k === 'unseat') bulk('unseat');
     else if (k === 'remove') {
       appState.confirmK = 'bulkdel';
@@ -1124,6 +1127,7 @@ document.addEventListener('click', e => {
       appState.confirmK = null;
       if (appState.view === 'list') renderList();
       else renderPlan();
+      refreshFound();
       $(appState.view === 'list' ? '#listview' : '#scroller')?.focus();
       return;
     }
@@ -1197,6 +1201,7 @@ document.addEventListener('change', e => {
   if (pd.pick || pd.pickt) {
     pd.pick ? togglePick(pd.pick, e.target.checked) : pickSection(pd.pickt, e.target.checked);
     if (appState.confirmK === 'bulkdel') appState.confirmK = null;
+    refreshFound();
     const key = pd.pick ? `[data-pick="${CSS.escape(pd.pick)}"]` : `[data-pickt="${CSS.escape(pd.pickt)}"]`;
     renderList();
     $('#listview ' + key)?.focus();
@@ -1421,12 +1426,18 @@ document.addEventListener('keydown', e => {
 // opener: what gets focus back when the inspector closes (the list view passes its own row)
 /* C6b: pick or unpick the guest in this seat for the bulk bar (empty seats have no one to pick). The seat keeps
    focus, so Shift+Enter, arrow, Shift+Enter picks several from the keyboard. */
+// the Guests panel's "Pick all / Unpick all" label follows picks made elsewhere
+function refreshFound() {
+  if (appState.panel === 'guests' && !appState.sel.kind) doFind();
+}
 function pickSeat(tid, i) {
   const gid = T(tid)?.seats[i];
   if (!gid) return;
   togglePick(gid, !appState.pick.includes(gid));
   if (appState.confirmK === 'bulkdel') appState.confirmK = null;
+  appState.seatFocus[tid] = i; // keep this seat as the table's Tab stop
   renderPlan();
+  refreshFound();
   document.querySelector(`#plan .seat[data-t="${CSS.escape(tid)}"][data-i="${i}"]`)?.focus({ preventScroll: true });
 }
 function clickSeat(tid, i, opener) {

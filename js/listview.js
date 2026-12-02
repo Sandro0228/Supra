@@ -107,21 +107,42 @@ function renderList() {
   const S = appState.S;
   box.setAttribute('aria-label', t('lvA11y'));
   appState.pick = appState.pick.filter(id => S.guests[id]);
+  const keep = groupBox(box);
   box.innerHTML = `${pickBar()}<div class="lvinner">${waitingSection()}${S.tables.map(tableSection).join('')}${
     S.tables.length ? '' : `<p class="muted">${esc(t('lvNoTables'))}</p>`
   }</div>`;
   box.querySelectorAll('[data-mixed]').forEach(c => (c.indeterminate = true));
+  keep();
 }
 
 /* ---------- C6: the bar for the picked guests ---------- */
 // The bar sits above the list in the list view, and floats over the drawing in the plan view (C6b).
 const pickRoot = () => (appState.view === 'list' ? '#listview' : '#pickfloat');
+/* A rebuilt bar keeps what was typed in its group box (and the focus there), so picking one more guest doesn't
+   throw the text away. Returns a function to call after the new markup is in place. */
+function groupBox(root) {
+  const el = root.querySelector('#pk-group');
+  if (!el || !el.value) return () => {};
+  const v = el.value,
+    had = document.activeElement === el;
+  return () => {
+    const n = root.querySelector('#pk-group');
+    if (!n) return;
+    n.value = v;
+    if (had) n.focus({ preventScroll: true });
+  };
+}
+let lastBar = null; // the floating bar's markup last written (innerHTML never reads back the same string)
 function renderPickFloat() {
   const f = $('#pickfloat');
   if (!f) return;
   const html = appState.view === 'list' || appState.readOnly ? '' : pickBar();
+  if (html === lastBar) return; // unchanged: no rebuild, no layout read on every plan redraw
+  lastBar = html;
+  const keep = groupBox(f);
   f.hidden = !html;
-  if (f.innerHTML !== html) f.innerHTML = html;
+  f.innerHTML = html;
+  keep();
   // room under the plan, so the tables behind the bar can be scrolled up into view
   const sc = $('#scroller');
   if (sc) sc.style.paddingBottom = html ? f.offsetHeight + 16 + 'px' : '';
