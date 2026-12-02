@@ -22,6 +22,8 @@ loads, so the home works without it.
 1. Save the chosen image as `new-art/feast.png` (not committed).
 2. Make the web version (2400 px wide, about 200–350 KB):
    `python3 -c "from PIL import Image; im=Image.open('new-art/feast.png').convert('RGB'); w=2400; im.resize((w, round(im.height*w/im.width)), Image.LANCZOS).save('art/feast.webp', 'WEBP', quality=80)"`
-3. Commit `art/feast.webp`. Phones show a 16:9 crop around the centre, desktops 3:1.
+3. Commit `art/feast.webp`. Desktops show a 3:1 crop around the centre; phones a 16:9 crop shifted left (`object-position: 8%` in `index.html`) so the tamada and the couple both show.
+
+Added 2026-12-02 (painting 3168×1344, web version 2400×1018, about 300 KB).
 
 Pirosmani (1862–1918) is in the public domain; the prompt asks for a new picture in his manner, not a copy of a painting.

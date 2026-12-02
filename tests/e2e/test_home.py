@@ -1,5 +1,5 @@
 """Signed-in home: greeting, the next wedding up front with one next step, the planner opening on that panel, and the
-feast painting frame staying hidden until the picture exists."""
+feast painting in its frame (hidden when the picture can't load)."""
 import copy, datetime, json
 from harness import Ctx, PLAN, test
 
@@ -23,7 +23,6 @@ def greeting_and_the_nearest_wedding_come_first(pw, base):
     assert p.evaluate("document.querySelectorAll('h1').length - document.querySelectorAll('.landing h1').length") == 1   # one h1 on screen
     assert p.evaluate("document.getElementById('yourh').tagName") == 'H2'
     assert p.locator('.dashhead .btn.primary').count() == 0            # the next step is the one primary action
-    assert p.is_hidden('.feast')                                        # no picture yet: no empty frame
     assert not c.errors, c.errors
     c.close()
 
@@ -182,5 +181,19 @@ def sample_wedding_in_georgian(pw, base):
     p.click('[data-sample]'); p.wait_for_selector('#plan .tbody')
     S = p.evaluate('window.__supraState()')
     assert S['event']['name'] == 'ქორწილის ნიმუში' and S['guests']['s01']['name'] == 'ნინო ბერიძე'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def the_feast_painting_shows_in_its_frame(pw, base):
+    c, p = home(pw, base, [ev(date=day(30))])
+    p.wait_for_selector('.feast:not([hidden])')
+    assert p.evaluate("document.querySelector('.feast img').naturalWidth") == 2400
+    assert p.get_attribute('.feast img', 'alt').startswith('A painting of a Georgian wedding feast')
+    c.close()
+    c = Ctx(pw, base, events=[ev(date=day(30))])
+    c.ctx.route('**/art/feast.webp', lambda r: r.fulfill(status=404, body=''))
+    p = c.goto('/', '.home'); p.wait_for_timeout(500)
+    assert p.is_hidden('.feast')                                        # no picture: no empty frame
     assert not c.errors, c.errors
     c.close()

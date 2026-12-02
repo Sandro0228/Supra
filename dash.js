@@ -487,7 +487,7 @@
       when = dd === null ? '' : dd === 0 ? t('dToday') : dd > 0 ? tn('dInDays', dd) : tn('dDaysAgo', -dd),
       step = nextStep(e);
     return `<section class="home" aria-labelledby="homeh">
-    <figure class="feast" hidden><img src="${FEAST}" alt="${esc(t('feastAlt'))}" width="2400" height="800" decoding="async"></figure>
+    <figure class="feast" hidden><img src="${FEAST}" alt="${esc(t('feastAlt'))}" width="2400" height="1018" decoding="async"></figure>
     <div class="homerow">
       <div class="hometext"><p class="hello">${esc(greeting())}</p><h1 id="homeh">${esc(nm)}</h1>
         ${e.event_date ? `<p class="homewhen"><span>${esc(fmtDate(e.event_date))}</span>${when ? `<span class="count">${esc(when)}</span>` : ''}</p>` : ''}</div>
