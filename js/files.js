@@ -1,4 +1,18 @@
-import { $, MEALS, MEAL_LBL, SIDE_COL, UL, allDefs, appState, esc, person, seatMode, shade, t } from './core.js';
+import {
+  $,
+  MEALS,
+  MEAL_LBL,
+  SIDE_COL,
+  UL,
+  allDefs,
+  appState,
+  esc,
+  person,
+  roleLabel,
+  seatMode,
+  shade,
+  t
+} from './core.js';
 import { P, clearDraft, tName, toast } from './state.js';
 import { BODYFONT, NAMEFONT, planSVG } from './draw.js';
 import { PDFLIB, XLSXLIB, loadScript, logSafe, renderTop } from './panels.js';
@@ -486,7 +500,9 @@ async function exportX() {
   }
   // Headings and values follow the interface language; the importer reads both languages back.
   const L = [
-    ['colName', 'colTable', 'colSeat', 'colGroup', 'colSide', 'colMeal', 'colChild', 'colAllergies'].map(k => t(k))
+    ['colName', 'colTable', 'colSeat', 'colGroup', 'colSide', 'colRole', 'colMeal', 'colChild', 'colAllergies'].map(k =>
+      t(k)
+    )
   ];
   const row = (g, tb, i) => [
     g.name,
@@ -494,6 +510,7 @@ async function exportX() {
     i,
     g.group,
     g.side ? t(g.side) : '',
+    roleLabel(g), // H2c: Bride / Groom for the couple, else the wedding-party role
     g.meal ? t(MEAL_LBL[g.meal] || g.meal) : '',
     g.kid ? t('yes') : '',
     g.allergies

@@ -5,8 +5,9 @@ from harness import Ctx, test, ROOT
 from test_import import editor, open_import, upload, S, empty_event
 
 TPL = os.path.join(ROOT, 'templates')
-COLS = {'en': ['Name', 'Side', 'Group', 'Meal', 'Child', 'Allergies'],
-        'ka': ['სახელი და გვარი', 'მხარე', 'ჯგუფი', 'კერძი', 'ბავშვი', 'ალერგიები']}
+COLS = {'en': ['Name', 'Side', 'Group', 'Role', 'Meal', 'Child', 'Allergies'],
+        'ka': ['სახელი და გვარი', 'მხარე', 'ჯგუფი', 'როლი', 'კერძი', 'ბავშვი', 'ალერგიები']}
+MAPPED = ['name', 'side', 'group', 'role', 'meal', 'kid', 'allergies']
 
 @test
 def excel_templates_have_headings_and_dropdowns(pw, base):
@@ -16,26 +17,27 @@ def excel_templates_have_headings_and_dropdowns(pw, base):
         sheet1 = z.read('xl/worksheets/sheet1.xml').decode()
         shared = z.read('xl/sharedStrings.xml').decode() if 'xl/sharedStrings.xml' in names else sheet1
         assert all(c in shared for c in cols), lang
-        assert len(re.findall(r'<dataValidation ', sheet1)) == 3, lang          # side, meal, child
+        assert len(re.findall(r'<dataValidation ', sheet1)) == 4, lang          # side, role, meal, child
         assert re.search(r'<sheetData>.*?<row r="2"', sheet1, re.S) is None, lang   # no made-up guests on sheet 1
         assert 'xl/worksheets/sheet2.xml' in names                             # how to fill in + examples
 
 @test
 def filled_templates_import_with_no_mapping(pw, base):
-    rows = {'en': ['Nino Beridze,Bride\'s side,Bride\'s family,Fish,,', 'Luka Beridze,Groom\'s side,Cousins,Kids menu,Yes,Nuts'],
-            'ka': ['ნინო ბერიძე,პატარძლის მხარე,პატარძლის ოჯახი,თევზის მენიუ,,', 'ლუკა ბერიძე,სიძის მხარე,ბიძაშვილები,საბავშვო მენიუ,კი,თხილი']}
+    rows = {'en': ['Nino Beridze,Bride\'s side,Bride\'s family,Maid of honour,Fish,,', 'Luka Beridze,Groom\'s side,Cousins,,Kids menu,Yes,Nuts'],
+            'ka': ['ნინო ბერიძე,პატარძლის მხარე,პატარძლის ოჯახი,პატარძლის მეჯვარე,თევზის მენიუ,,', 'ლუკა ბერიძე,სიძის მხარე,ბიძაშვილები,,საბავშვო მენიუ,კი,თხილი']}
     for lang in ('en', 'ka'):
         head = open(os.path.join(TPL, f'guest-list-{lang}.csv'), 'rb').read()
         data = head + '\r\n'.join(rows[lang]).encode('utf-8') + b'\r\n'
         c, p = editor(pw, base, events=empty_event())
         open_import(p); upload(p, f'guest-list-{lang}.csv', data)
-        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(6)]
-        assert mapped == ['name', 'side', 'group', 'meal', 'kid', 'allergies'], (lang, mapped)
+        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(7)]
+        assert mapped == MAPPED, (lang, mapped)
         p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
         g = {x['name']: x for x in S(p)['guests'].values()}
         a, b = g[rows[lang][0].split(',')[0]], g[rows[lang][1].split(',')[0]]
-        assert (a['side'], a['meal'], a['kid']) == ('bride', 'fish', False), (lang, a)
-        assert (b['side'], b['meal'], b['kid'], b['allergies']) == ('groom', 'kids', True, rows[lang][1].split(',')[5]), (lang, b)
+        assert (a['side'], a['meal'], a['kid'], a.get('role')) == ('bride', 'fish', False, 'maid'), (lang, a)
+        assert (b['side'], b['meal'], b['kid'], b['allergies']) == ('groom', 'kids', True, rows[lang][1].split(',')[6]), (lang, b)
+        assert not b.get('role'), (lang, b)
         assert not c.errors, c.errors
         c.close()
 
@@ -87,8 +89,8 @@ def real_excel_template_imports_through_sheetjs(pw, base):
     from openpyxl import load_workbook   # fill the real template like a person would, then import it
     import io
     lib = real_sheetjs()
-    for lang, row in (('en', ['Tamar Beridze', "Groom's side", 'Cousins', 'Vegan', 'No', 'Gluten']),
-                      ('ka', ['თამარ ბერიძე', 'სიძის მხარე', 'ბიძაშვილები', 'ვეგანური მენიუ', 'არა', 'გლუტენი'])):
+    for lang, row in (('en', ['Tamar Beridze', "Groom's side", 'Cousins', 'Groomsman', 'Vegan', 'No', 'Gluten']),
+                      ('ka', ['თამარ ბერიძე', 'სიძის მხარე', 'ბიძაშვილები', 'სიძის მეგობარი', 'ვეგანური მენიუ', 'არა', 'გლუტენი'])):
         wb = load_workbook(os.path.join(TPL, f'guest-list-{lang}.xlsx'))
         wb.worksheets[0].append(row)
         buf = io.BytesIO(); wb.save(buf)
@@ -97,10 +99,21 @@ def real_excel_template_imports_through_sheetjs(pw, base):
         open_import(p)
         upload(p, f'guest-list-{lang}.xlsx', buf.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         assert '1 guest in the file' in p.inner_text('.imstats'), p.inner_text('#xprev')
-        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(6)]
-        assert mapped == ['name', 'side', 'group', 'meal', 'kid', 'allergies'], (lang, mapped)
+        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(7)]
+        assert mapped == MAPPED, (lang, mapped)
         p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
         g = [x for x in S(p)['guests'].values() if x['name'] == row[0]][0]
-        assert (g['side'], g['group'], g['meal'], g['kid'], g['allergies']) == ('groom', row[2], 'vegan', False, row[5]), (lang, g)
+        assert (g['side'], g['group'], g.get('role'), g['meal'], g['kid'], g['allergies']) == ('groom', row[2], 'groomsman', 'vegan', False, row[6]), (lang, g)
         assert not c.errors, c.errors
         c.close()
+
+@test
+def roles_read_as_people_write_them(pw, base):
+    c, p = editor(pw, base, events=empty_event())
+    open_import(p)
+    csv = 'Name,Role\r\nA One,Best man\r\nB Two,witness\r\nC Three,Maid of Honor\r\nD Four,bridesmaid\r\nE Five,Groomsmen\r\nF Six,მეჯვარე\r\nG Seven,Bride\r\n'.encode('utf-8')
+    upload(p, 'roles.csv', csv); p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
+    r = {g['name']: g.get('role', '') for g in S(p)['guests'].values() if not g.get('host')}
+    assert r['A One'] == r['B Two'] == r['F Six'] == 'bestman' and r['C Three'] == 'maid', r
+    assert r['D Four'] == 'bridesmaid' and r['E Five'] == 'groomsman' and r['G Seven'] == '', r   # "Bride" is not a role
+    c.close()
