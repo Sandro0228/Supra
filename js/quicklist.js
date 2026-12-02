@@ -25,6 +25,27 @@ function partnerKind(label, name) {
   return k === 'f' ? 'm' : k === 'm' ? 'f' : undefined;
 }
 
+/* G3b: text pasted from WhatsApp or Notes. A WhatsApp line "[02/12/2026, 10:31] Nino: Giorgi Beridze" (or
+   "02/12/2026, 10:31 - Nino: …") keeps only the message; WhatsApp's own notices are skipped; bullets, checkboxes and
+   numbering from Notes or Word lists are dropped. A "#" heading stays a heading. */
+const WA =
+  /^\[?\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s?[AaPp]\.?[Mm]\.?)?\]?\s*(?:[-–]\s*)?[^:]{1,60}:\s*/;
+const WA_NOTE =
+  /end-to-end encrypted|<media omitted>|this message was deleted|missing voice call|missed voice call|created group|added you|changed the subject|ეს შეტყობინება წაიშალა/i;
+const BULLET = /^(?:[-–—•·*▪◦●○]|\[[ xX✓]?\]|☐|☑|✓|✔|\d{1,3}[.)])\s+/;
+function cleanLine(raw) {
+  let line = String(raw || '')
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (WA.test(line)) {
+    if (WA_NOTE.test(line)) return '';
+    line = line.replace(WA, '');
+  }
+  if (WA_NOTE.test(line)) return '';
+  for (let k = 0; k < 2 && BULLET.test(line); k++) line = line.replace(BULLET, ''); // "- [ ] Nino"
+  return line.trim();
+}
 function parseQuickList(text) {
   const out = [];
   let group = '',
@@ -33,7 +54,7 @@ function parseQuickList(text) {
   String(text || '')
     .split(/\r?\n/)
     .forEach(raw => {
-      const line = raw.replace(/\s+/g, ' ').trim();
+      const line = cleanLine(raw);
       if (!line) return;
       if (line.startsWith('#')) {
         group = line.replace(/^#+\s*/, '').trim();

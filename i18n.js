@@ -464,7 +464,7 @@ window.SUPRA_I18N = {
     'pasteNames': 'Type or paste names, one guest per line',
     'qlPh': "# Bride's family\nNino Beridze\nGiorgi & Ana Kapanadze\n# Groom's friends\nLevan Lomidze + wife",
     'qlHelp':
-      'A line starting with # names the group for the guests under it, and their side when it says bride or groom. "Giorgi & Ana Kapanadze" adds a couple; "+ wife" or "+1" adds a partner.',
+      'A line starting with # names the group for the guests under it, and their side when it says bride or groom. "Giorgi & Ana Kapanadze" adds a couple; "+ wife" or "+1" adds a partner. You can paste a list from WhatsApp or Notes as it is.',
     'qlPartner': '{name} — {who}',
     'qlGuest': 'guest',
     'qlN_one': '{count} guest',
@@ -1621,7 +1621,7 @@ window.SUPRA_I18N = {
     'pasteNames': 'ჩაწერე ან ჩასვი სახელები — თითო სტუმარი ცალკე ხაზზე.',
     'qlPh': '# პატარძლის ოჯახი\nნინო ბერიძე\nგიორგი და ანა კაპანაძე\n# სიძის მეგობრები\nლევან ლომიძე + მეუღლე',
     'qlHelp':
-      '# -ით დაწყებული ხაზი ქვემოთ ჩამოწერილი სტუმრების ჯგუფია; თუ მასში პატარძალი ან სიძე წერია, მხარესაც მიუთითებს. „გიორგი და ანა კაპანაძე“ წყვილს დაამატებს, „+ მეუღლე“ ან „+1“ — თანმხლებ პირს.',
+      '# -ით დაწყებული ხაზი ქვემოთ ჩამოწერილი სტუმრების ჯგუფია; თუ მასში პატარძალი ან სიძე წერია, მხარესაც მიუთითებს. „გიორგი და ანა კაპანაძე“ წყვილს დაამატებს, „+ მეუღლე“ ან „+1“ — თანმხლებ პირს. სია WhatsApp-იდან ან Notes-იდან შეგიძლია პირდაპირ ჩასვა.',
     'qlPartner': '{name} — {who}',
     'qlGuest': 'სტუმარი',
     'qlN_one': '{count} სტუმარი',

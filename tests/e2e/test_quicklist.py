@@ -70,3 +70,38 @@ def household_ids_never_reach_the_guest_page(pw, base):
     pub = p.evaluate("window.supabase.createClient('x','y').rpc('public_plan', {p_token: 'guestcode1'}).then(r => JSON.stringify(r.data))")
     assert '"hh"' not in pub and 'Kapanadze' not in pub, pub[:300]
     c.close()
+
+# ---- G3b: text pasted from WhatsApp or Notes ----
+
+@test
+def whatsapp_and_notes_text_is_cleaned(pw, base):
+    c, p = editor(pw, base, events=empty_event())
+    text = '\n'.join([
+        '[02/12/2026, 10:31:05] Nino: Giorgi Beridze',
+        '12/02/2026, 10:32 - Tamar Lomidze: Ana Kapanadze',
+        '[2/12/26, 9:05 PM] Mom: Levan & Eka Japaridze',
+        '[02/12/2026, 10:33] Nino: <Media omitted>',
+        'Messages and calls are end-to-end encrypted. No one outside of this chat can read them.',
+        '# Groom\'s friends',
+        '- Dato Gelashvili',
+        '• Salome Abashidze',
+        '- [ ] Irakli Tsereteli',
+        '☐ Nika Lomidze',
+        '3) Beka Japaridze',
+        '‎Sopo Kapanadze',
+    ])
+    rows = [(x['name'], x['group']) for x in parse(p, text)]
+    assert rows == [
+        ('Giorgi Beridze', ''), ('Ana Kapanadze', ''), ('Levan Japaridze', ''), ('Eka Japaridze', ''),
+        ('Dato Gelashvili', "Groom's friends"), ('Salome Abashidze', "Groom's friends"), ('Irakli Tsereteli', "Groom's friends"),
+        ('Nika Lomidze', "Groom's friends"), ('Beka Japaridze', "Groom's friends"), ('Sopo Kapanadze', "Groom's friends"),
+    ], rows
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def ordinary_names_are_left_alone(pw, base):
+    c, p = editor(pw, base, events=empty_event())
+    rows = [x['name'] for x in parse(p, "Ana-Maria Beridze\nO'Brien Kapanadze\nნინო ბერიძე\nMr. Davit Lomidze")]
+    assert rows == ['Ana-Maria Beridze', "O'Brien Kapanadze", 'ნინო ბერიძე', 'Mr. Davit Lomidze'], rows
+    c.close()
