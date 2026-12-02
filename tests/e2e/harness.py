@@ -38,7 +38,8 @@ def seed_script(session=True, cfg=None, events=None, extra='', invites=None):
 
 class Ctx:
     def __init__(s, pw, base, viewport=(1440, 900), **kw):
-        s.browser = pw.chromium.launch()
+        # SUPRA_BROWSER=firefox|webkit runs the same tests in Firefox or Safari's engine (default: chromium)
+        s.browser = getattr(pw, os.environ.get('SUPRA_BROWSER', 'chromium')).launch()
         opts = dict(viewport={'width': viewport[0], 'height': viewport[1]})
         for k in ('color_scheme', 'reduced_motion', 'device_scale_factor', 'has_touch', 'is_mobile', 'locale'):
             if k in kw: opts[k] = kw.pop(k)
