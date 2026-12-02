@@ -4,6 +4,7 @@
    C6: checkboxes pick several guests; the bar above the list changes them together, one undoable step each. */
 import { $, MEALS, MEAL_LBL, SIDES, SIDE_COL, appState, esc, t, tn } from './core.js';
 import { T, commit, tName, toast, where } from './state.js';
+import { invDropGuests, invHolding } from './invites.js';
 
 const VIEW_KEY = 'supra.view';
 function storedView() {
@@ -181,7 +182,7 @@ function pickBar() {
       <button type="button" class="linkbtn" data-bulk="clear">${esc(t('pkClear'))}</button>
     </div>
     <div class="pkmini"><button type="button" class="btn sm" data-view="list">${esc(t('pkInList'))}</button><button type="button" class="linkbtn" data-bulk="clear">${esc(t('pkClear'))}</button></div>
-    ${appState.confirmK === 'bulkdel' ? `<div class="confirm danger" role="alert"><span>${esc(tn('pkRemoveQ', ids.length))}</span><div class="row"><button type="button" class="btn sm danger" data-bulk="remove-yes">${esc(tn('pkRemove', ids.length))}</button><button type="button" class="btn sm" data-bulk="cancel">${esc(t('pkKeep'))}</button></div></div>` : ''}
+    ${appState.confirmK === 'bulkdel' ? `<div class="confirm danger" role="alert"><span>${esc(tn('pkRemoveQ', ids.length))}${invHolding(ids).length ? ' ' + esc(t('rmInvNote')) : ''}</span><div class="row"><button type="button" class="btn sm danger" data-bulk="remove-yes">${esc(tn('pkRemove', ids.length))}</button><button type="button" class="btn sm" data-bulk="cancel">${esc(t('pkKeep'))}</button></div></div>` : ''}
   </div>`;
 }
 function togglePick(id, on) {
@@ -238,6 +239,7 @@ function bulk(kind, val) {
       });
       S.rules = S.rules.filter(r => !ids.includes(r.a) && !ids.includes(r.b));
     });
+    invDropGuests(ids);
     toast(tn('pkRemoved', ids.length));
     return true;
   } else return false;

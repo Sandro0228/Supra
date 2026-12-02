@@ -818,7 +818,7 @@ function renderRight() {
       <button type="button" class="btn sm" data-act="addrule">${t('addRule')}</button>`
     )}
     <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button type="button" class="btn sm" data-act="unseat">${t('toWaiting')}</button><button type="button" class="btn sm danger" data-act="delguest">${t('removeGuest')}</button></div>
-    ${appState.confirmK === 'guest' ? `<div class="confirm danger"><span>${t('removeQ', { n: esc(G.name) })}</span><div class="row"><button type="button" class="btn sm danger" data-act="delguest-yes">${t('remove')}</button><button type="button" class="btn sm" data-act="cancel">${t('keepIt')}</button></div></div>` : ''}`;
+    ${appState.confirmK === 'guest' ? `<div class="confirm danger"><span>${t('removeQ', { n: esc(G.name) })}${invOfGuest(G.id) ? ' ' + esc(t('rmInvNote1')) : ''}</span><div class="row"><button type="button" class="btn sm danger" data-act="delguest-yes">${t('remove')}</button><button type="button" class="btn sm" data-act="cancel">${t('keepIt')}</button></div></div>` : ''}`;
     return;
   }
   if (appState.sel.kind === 'table') {

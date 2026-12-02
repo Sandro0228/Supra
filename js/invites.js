@@ -95,6 +95,35 @@ function invPut(row) {
   else L[k] = row;
 }
 
+/* Removing guests from the plan also takes them out of their invitations. An invitation left with nobody that
+   hasn't been answered is deleted (its link then says "unavailable"); an answered one keeps its other members, and
+   the server cleans the answer for the new member list (lenient mode, as when the couple edits a household).
+   Undo brings the guests back to the plan but not onto the invitation: "Make invitations" can invite them again. */
+const invHolding = ids => {
+  const set = new Set(ids);
+  return (INV.list || []).filter(i => (i.members || []).some(m => set.has(m)));
+};
+async function invDropGuests(ids) {
+  const set = new Set(ids),
+    hit = invHolding(ids);
+  if (!hit.length || !appState.SB) return;
+  for (const i of hit) {
+    const members = (i.members || []).filter(m => !set.has(m));
+    const res =
+      !members.length && !i.answer
+        ? await appState.SB.from('invites').delete().eq('id', i.id)
+        : await appState.SB.from('invites').update({ members }).eq('id', i.id).select().single();
+    if (res.error) {
+      logSafe('invdrop', res.error);
+      toast(t('invSaveErr'));
+      continue;
+    }
+    if (members.length || i.answer) invPut(res.data);
+    else INV.list = INV.list.filter(x => x.id !== i.id);
+  }
+  if (appState.panel === 'invites') invRender();
+}
+
 /* ---------- message and send links ---------- */
 const invLink = i => `${location.origin}/r/${i.token}`;
 function invMessage(i) {
@@ -795,6 +824,8 @@ export {
   INV_AT,
   eventCols,
   invClick,
+  invDropGuests,
+  invHolding,
   invGuestStatus,
   invInput,
   invOfGuest,
