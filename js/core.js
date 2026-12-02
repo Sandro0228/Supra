@@ -213,6 +213,10 @@ const DECO_LBL = { none: 'plain' };
 const MEALS = ['', 'meat', 'fish', 'veg', 'vegan', 'kids'];
 const MEAL_LBL = { '': 'noMeal', kids: 'kidsMenu' };
 const SIDES = ['bride', 'groom', 'both', ''];
+// H2: wedding-party roles (guest.role); the couple are hosts (H1), not a role
+const ROLES = ['', 'bestman', 'maid', 'bridesmaid', 'groomsman'];
+const roleLabel = g =>
+  g && g.host ? t(g.host === 'bride' ? 'hostBride' : 'hostGroom') : g && g.role ? t('role_' + g.role) : '';
 const SIDE_COL = { bride: '#C4567E', groom: '#3E6E8E', both: '#9A7B3C' };
 const VENUE = {
   dance: { w: 300, h: 200 },
@@ -573,6 +577,8 @@ export {
   GL_LBL,
   L10N,
   MEALS,
+  ROLES,
+  roleLabel,
   MEAL_LBL,
   NAT,
   OPT,

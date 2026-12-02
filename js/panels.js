@@ -6,6 +6,7 @@ import {
   EVENT_TYPES,
   GL_LBL,
   MEALS,
+  ROLES,
   MEAL_LBL,
   OPT,
   PALETTES,
@@ -846,7 +847,12 @@ function renderRight() {
     ${det(
       'details',
       t('guestDetails'),
-      `<label class="field"><span class="lbl">${t('group')}</span><input id="g-group" class="inp" list="grouplist" value="${esc(G.group)}" placeholder="${t('groupPh')}"><datalist id="grouplist">${groups.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
+      `${
+        isHost(G)
+          ? ''
+          : `<label class="field"><span class="lbl">${t('roleLbl')}</span><select id="g-role">${ROLES.map(k => `<option value="${k}" ${(G.role || '') === k ? 'selected' : ''}>${esc(t(k ? 'role_' + k : 'roleNone'))}</option>`).join('')}</select></label>`
+      }
+      <label class="field"><span class="lbl">${t('group')}</span><input id="g-group" class="inp" list="grouplist" value="${esc(G.group)}" placeholder="${t('groupPh')}"><datalist id="grouplist">${groups.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
       <div class="row2"><label class="field"><span class="lbl">${t('meal')}</span><select id="g-meal">${MEALS.map(k => `<option value="${k}" ${G.meal === k ? 'selected' : ''}>${t(MEAL_LBL[k] || k)}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" id="g-kid" ${G.kid ? 'checked' : ''}> ${t('child')}</label></div>
       <label class="field"><span class="lbl">${t('allergies')}</span><input id="g-allergies" class="inp" value="${esc(G.allergies)}" placeholder="${t('allergiesPh')}"></label>`

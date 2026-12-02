@@ -1,4 +1,4 @@
-import { IMG, NAT, SIDE_COL, appState, chairM, esc, isHost, person, shade, t, tn, use } from './core.js';
+import { IMG, NAT, SIDE_COL, appState, chairM, esc, isHost, person, roleLabel, shade, t, tn, use } from './core.js';
 import { P, tName } from './state.js';
 import { bounds, brokenSet, dims, geo, rot } from './layout.js';
 import { gDate } from './guest.js';
@@ -71,8 +71,9 @@ function nameCard(x, y, G, p, bad) {
   const a = parts[0] || '',
     b = parts.slice(1).join(' ');
   const fit = (s, sz) => (s.length * sz * 0.62 > 76 ? `textLength="76" lengthAdjust="spacingAndGlyphs"` : '');
-  const sc = SIDE_COL[G.side];
-  return `<rect x="${x - 45}" y="${y - 16}" width="90" height="32" rx="6" fill="#FFFFFF" stroke="${bad ? '#C0392B' : p.edge}" stroke-width="${bad ? 2 : 0.9}"/>
+  const sc = SIDE_COL[G.side],
+    role = roleLabel(G); // H2: "Best man", "Bride" … as a small label above the name
+  return `${role ? `<text x="${x}" y="${y - 20}" text-anchor="middle" font-family="${BODYFONT}" font-size="8" font-weight="600" letter-spacing=".3" fill="${p.accent}" ${fit(role, 8) || (role.length * 8 * 0.62 > 90 ? 'textLength="90" lengthAdjust="spacingAndGlyphs"' : '')}>${esc(role)}</text>` : ''}<rect x="${x - 45}" y="${y - 16}" width="90" height="32" rx="6" fill="#FFFFFF" stroke="${bad ? '#C0392B' : p.edge}" stroke-width="${bad ? 2 : 0.9}"/>
   ${sc ? `<rect x="${x - 45}" y="${y - 16}" width="5" height="32" rx="2" fill="${sc}"/>` : ''}
   <text x="${x + 2}" y="${b ? y - 2 : y + 4}" text-anchor="middle" font-family="${NAMEFONT}" font-weight="700" font-size="11" fill="${p.ink}" ${fit(a, 11)}>${esc(a)}</text>
   ${b ? `<text x="${x + 2}" y="${y + 10}" text-anchor="middle" font-family="${BODYFONT}" font-size="8.6" fill="${shade(p.ink, 30)}" ${fit(b, 8.6)}>${esc(b)}</text>` : ''}`;

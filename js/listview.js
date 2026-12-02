@@ -2,7 +2,7 @@
    without a seat. Easier than the drawing on a phone, with a screen reader, or in a 300-guest hall. Rows use the
    plan's own handlers (clickSeat, selectItem, the waiting list), so the inspector does all the editing.
    C6: checkboxes pick several guests; the bar above the list changes them together, one undoable step each. */
-import { $, MEALS, MEAL_LBL, SIDES, SIDE_COL, appState, esc, isHost, t, tn } from './core.js';
+import { $, MEALS, MEAL_LBL, SIDES, SIDE_COL, appState, esc, isHost, roleLabel, t, tn } from './core.js';
 import { T, commit, tName, toast, where } from './state.js';
 import { invDropGuests, invHolding } from './invites.js';
 
@@ -72,7 +72,9 @@ function tableSection(x) {
     .map((id, i) => {
       const g = id && S.guests[id],
         on = sel.kind === 'seat' && sel.t === x.id && sel.i === i,
-        label = g ? esc(g.name) : `<span class="muted">${esc(t(appState.waitSel ? 'lvSeatHere' : 'lvEmpty'))}</span>`;
+        label = g
+          ? `${esc(g.name)}${roleLabel(g) ? ` <small class="lvrole">${esc(roleLabel(g))}</small>` : ''}`
+          : `<span class="muted">${esc(t(appState.waitSel ? 'lvSeatHere' : 'lvEmpty'))}</span>`;
       return row(
         g,
         `<td class="lvnum">${i + 1}</td><td><button type="button" class="lvname" data-lseat="${esc(x.id)}:${i}" aria-current="${on}">${label}</button></td>`,
