@@ -120,11 +120,16 @@ def phone_starts_fit_to_width_and_pinch_zooms(pw, base):
     c, p = editor(pw, base, (390, 844), has_touch=True, is_mobile=True)
     w0 = p.evaluate("document.querySelector('#plan').getBoundingClientRect().width")
     assert w0 > 390, w0  # fit width uses what is in the room, so names are larger than a whole-page fit
+    # WebKit won't construct Touch objects from script: then send plain events carrying the same finger positions
     p.evaluate("""(()=>{const el=document.getElementById('scroller');
-      const mk=(id,x,y)=>new Touch({identifier:id,target:el,clientX:x,clientY:y});
-      el.dispatchEvent(new TouchEvent('touchstart',{touches:[mk(1,150,400),mk(2,250,400)],bubbles:true}));
-      el.dispatchEvent(new TouchEvent('touchmove',{touches:[mk(1,100,400),mk(2,300,400)],bubbles:true,cancelable:true}));
-      el.dispatchEvent(new TouchEvent('touchend',{touches:[],bubbles:true}));})()""")
+      const mk=(id,x,y)=>{try{return new Touch({identifier:id,target:el,clientX:x,clientY:y})}catch(e){return {identifier:id,target:el,clientX:x,clientY:y}}};
+      const fire=(type,touches,cancelable)=>{let ev=null;
+        try{ev=new TouchEvent(type,{touches,bubbles:true,cancelable})}catch(e){}
+        if(!ev||ev.touches.length!==touches.length){ev=new Event(type,{bubbles:true,cancelable});Object.defineProperty(ev,'touches',{value:touches})}
+        el.dispatchEvent(ev)};
+      fire('touchstart',[mk(1,150,400),mk(2,250,400)],false);
+      fire('touchmove',[mk(1,100,400),mk(2,300,400)],true);
+      fire('touchend',[],false);})()""")
     w1 = p.evaluate("document.querySelector('#plan').getBoundingClientRect().width")
     assert w1 > w0 * 1.8, (w0, w1)
     # help button brings the gesture tip back after it was dismissed

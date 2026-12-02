@@ -15,7 +15,12 @@ def open_import(p):
 
 def upload(p, name, data, mime='text/csv'):
     p.set_input_files('#xfile', files=[{'name': name, 'mimeType': mime, 'buffer': data}])
-    p.wait_for_selector('#xprev .imstats, #xprev .msg.err, #xinfo:not(:empty)')
+    # the preview, an error, or a message other than "Loading…" (shown while the reader starts: not done yet)
+    p.wait_for_function("""() => {
+      if (document.querySelector('#xprev .imstats, #xprev .msg.err')) return true;
+      const i = (document.querySelector('#xinfo')?.textContent || '').trim(), L = window.SUPRA_I18N;
+      return !!i && i !== L.en.loadingLib && i !== L.ka.loadingLib;
+    }""")
 
 def S(p): return p.evaluate("window.__supraState()")
 def names(p): return sorted(g['name'] for g in S(p)['guests'].values())
