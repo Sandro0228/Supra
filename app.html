@@ -64,7 +64,11 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .f-view{top:12px;right:max(12px,env(safe-area-inset-right,0px));padding:3px;border-radius:10px}
 .f-view button{min-height:32px;padding:6px 14px;border-radius:7px}
 /* list view (C2): the plan as tables of guests */
-.canvas.listmode #scroller,.canvas.listmode #quickadd,.canvas.listmode #zoombar,.canvas.listmode #hint,.canvas.listmode #selbar,.canvas.listmode #swapbar{display:none!important}
+.canvas.listmode #scroller,.canvas.listmode #quickadd,.canvas.listmode #zoombar,.canvas.listmode #hint,.canvas.listmode #selbar,.canvas.listmode #swapbar,.canvas.listmode #pickfloat{display:none!important}
+.pickfloat{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(760px,calc(100% - 24px));z-index:6}
+.pickfloat .lvbar{position:static;margin:0;max-width:none;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 12px}
+.pickfloat .lvbarrow{display:contents}.pickfloat .lvbarn{margin-right:4px}.pickfloat .confirm{flex-basis:100%}
+.pkmini{display:none;gap:8px;align-items:center;flex-wrap:wrap}
 .listview{position:absolute;inset:0;overflow:auto;padding:64px clamp(12px,3vw,32px) 32px;outline:none}
 .lvinner{max-width:980px;margin:0 auto;display:grid;gap:16px}
 .lvtable{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);padding:12px 16px}
@@ -140,6 +144,8 @@ body.focus .bar{display:none}
   .drawer .dhead .icon{width:44px;height:44px}
   .f-add{left:8px;top:8px;right:8px;overflow-x:auto}
   .f-view{top:60px;right:8px}
+  .pickfloat{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .pickfloat .lvbarrow{display:none}.pickfloat .pkmini{display:flex}
   .canvas.listmode .f-view{top:8px}
   .f-add .btn{min-height:40px}
   .f-zoom{right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -536,6 +542,7 @@ p.err,span.err{color:var(--danger);font-size:13px;margin:0}p.err:empty{display:n
     <div id="hint" role="note" hidden></div>
     <div id="swapbar" class="swapbar" role="status" hidden></div>
     <div id="selbar" class="selbar" role="toolbar" hidden></div>
+    <div id="pickfloat" class="pickfloat" hidden></div>
     <div class="float f-zoom" id="zoombar" role="toolbar" aria-label="Zoom">
       <button type="button" class="icon" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <output id="zpct" aria-live="polite">100%</output>

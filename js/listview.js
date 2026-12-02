@@ -114,8 +114,26 @@ function renderList() {
 }
 
 /* ---------- C6: the bar for the picked guests ---------- */
+// The bar sits above the list in the list view, and floats over the drawing in the plan view (C6b).
+const pickRoot = () => (appState.view === 'list' ? '#listview' : '#pickfloat');
+function renderPickFloat() {
+  const f = $('#pickfloat');
+  if (!f) return;
+  const html = appState.view === 'list' || appState.readOnly ? '' : pickBar();
+  f.hidden = !html;
+  if (f.innerHTML !== html) f.innerHTML = html;
+  // room under the plan, so the tables behind the bar can be scrolled up into view
+  const sc = $('#scroller');
+  if (sc) sc.style.paddingBottom = html ? f.offsetHeight + 16 + 'px' : '';
+}
+// re-render whichever holds the bar (the list redraws its rows too; the plan redraws itself on commit)
+function renderPicks() {
+  if (appState.view === 'list') renderList();
+  else renderPickFloat();
+}
 const pickedIds = () => appState.pick.filter(id => appState.S.guests[id]);
 function pickBar() {
+  appState.pick = appState.pick.filter(id => appState.S.guests[id]);
   const ids = pickedIds();
   if (!ids.length) return '';
   const S = appState.S,
@@ -141,6 +159,7 @@ function pickBar() {
       <button type="button" class="btn sm danger" data-bulk="remove">${esc(tn('pkRemove', ids.length))}</button>
       <button type="button" class="linkbtn" data-bulk="clear">${esc(t('pkClear'))}</button>
     </div>
+    <div class="pkmini"><button type="button" class="btn sm" data-view="list">${esc(t('pkInList'))}</button><button type="button" class="linkbtn" data-bulk="clear">${esc(t('pkClear'))}</button></div>
     ${appState.confirmK === 'bulkdel' ? `<div class="confirm danger" role="alert"><span>${esc(tn('pkRemoveQ', ids.length))}</span><div class="row"><button type="button" class="btn sm danger" data-bulk="remove-yes">${esc(tn('pkRemove', ids.length))}</button><button type="button" class="btn sm" data-bulk="cancel">${esc(t('pkKeep'))}</button></div></div>` : ''}
   </div>`;
 }
@@ -205,4 +224,15 @@ function bulk(kind, val) {
   return true;
 }
 
-export { bulk, pickSection, renderList, renderViewSwitch, setView, storedView, togglePick };
+export {
+  bulk,
+  pickRoot,
+  pickSection,
+  renderList,
+  renderPickFloat,
+  renderPicks,
+  renderViewSwitch,
+  setView,
+  storedView,
+  togglePick
+};

@@ -47,7 +47,17 @@ import {
 } from './panels.js';
 import { catererModal, dlQR, exportX, placeCards, planImage, planPdf, savePlan } from './files.js';
 import { importModal } from './import.js';
-import { bulk, pickSection, renderList, renderViewSwitch, setView, togglePick } from './listview.js';
+import {
+  bulk,
+  pickRoot,
+  pickSection,
+  renderList,
+  renderPickFloat,
+  renderPicks,
+  renderViewSwitch,
+  setView,
+  togglePick
+} from './listview.js';
 import { GERR, guestClick, setGuestErr } from './guest.js';
 import { rsvpClick, rsvpInput } from './rsvp.js';
 import { invClick, invInput, invSettingChange } from './invites.js';
@@ -147,6 +157,7 @@ function renderPlan() {
   wasAllSeated = all;
   applyZoom();
   renderSelBar();
+  renderPickFloat();
 }
 /* Selection toolbar: the selected table's quick actions float next to it on the plan (contextual tools, design
    direction A). Same data-act / data-rot buttons as the inspector, so the existing handlers do the work. */
@@ -1082,27 +1093,28 @@ document.addEventListener('click', e => {
     } else if (k === 'unseat') bulk('unseat');
     else if (k === 'remove') {
       appState.confirmK = 'bulkdel';
-      renderList();
-      $('#listview [data-bulk="remove-yes"]')?.focus();
+      renderPicks();
+      $(`${pickRoot()} [data-bulk="remove-yes"]`)?.focus();
       return;
     } else if (k === 'remove-yes') {
       bulk('remove');
-      $('#listview')?.focus();
+      $(appState.view === 'list' ? '#listview' : '#scroller')?.focus();
       return;
     } else if (k === 'cancel') {
       appState.confirmK = null;
-      renderList();
-      $('#listview [data-bulk="remove"]')?.focus();
+      renderPicks();
+      $(`${pickRoot()} [data-bulk="remove"]`)?.focus();
       return;
     } else if (k === 'clear') {
       appState.pick = [];
       appState.confirmK = null;
-      renderList();
-      $('#listview')?.focus();
+      if (appState.view === 'list') renderList();
+      else renderPlan();
+      $(appState.view === 'list' ? '#listview' : '#scroller')?.focus();
       return;
     }
-    const again = $(`#listview [data-bulk="${CSS.escape(d.bulk)}"]`);
-    (again || $('#listview'))?.focus();
+    const again = $(`${pickRoot()} [data-bulk="${CSS.escape(d.bulk)}"]`);
+    (again || $(appState.view === 'list' ? '#listview' : '#scroller'))?.focus();
     return;
   }
   if (d.wait) {
@@ -1361,7 +1373,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'newname') act('addguest');
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('seat')) {
     e.preventDefault();
-    clickSeat(e.target.dataset.t, +e.target.dataset.i);
+    if (e.shiftKey) pickSeat(e.target.dataset.t, +e.target.dataset.i);
+    else clickSeat(e.target.dataset.t, +e.target.dataset.i);
   }
   // Seats of one table: arrows move between them (one Tab stop per table instead of one per seat).
   if (
@@ -1392,6 +1405,16 @@ document.addEventListener('keydown', e => {
   }
 });
 // opener: what gets focus back when the inspector closes (the list view passes its own row)
+/* C6b: pick or unpick the guest in this seat for the bulk bar (empty seats have no one to pick). The seat keeps
+   focus, so Shift+Enter, arrow, Shift+Enter picks several from the keyboard. */
+function pickSeat(tid, i) {
+  const gid = T(tid)?.seats[i];
+  if (!gid) return;
+  togglePick(gid, !appState.pick.includes(gid));
+  if (appState.confirmK === 'bulkdel') appState.confirmK = null;
+  renderPlan();
+  document.querySelector(`#plan .seat[data-t="${CSS.escape(tid)}"][data-i="${i}"]`)?.focus({ preventScroll: true });
+}
 function clickSeat(tid, i, opener) {
   if (appState.swapFrom) return selectItem('table', tid, opener && `[data-ltable="${CSS.escape(tid)}"]`);
   const x = T(tid);
@@ -1527,7 +1550,16 @@ $('#scroller').addEventListener('pointerdown', e => {
   }
   const s = e.target.closest('.seat');
   if (s) {
-    drag = { kind: 'seat', t: s.dataset.t, i: +s.dataset.i, x: e.clientX, y: e.clientY, moved: false, el: s };
+    drag = {
+      kind: 'seat',
+      t: s.dataset.t,
+      i: +s.dataset.i,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      el: s,
+      pick: e.shiftKey || e.ctrlKey || e.metaKey // C6b: Shift/Ctrl/Cmd-click picks the guest instead
+    };
     return;
   }
   const tb = e.target.closest('.tbody');
@@ -1666,7 +1698,7 @@ window.addEventListener('pointerup', e => {
     } else selectItem('venue', d.id);
     return;
   }
-  if (!d.moved) return clickSeat(d.t, d.i);
+  if (!d.moved) return d.pick ? pickSeat(d.t, d.i) : clickSeat(d.t, d.i);
   d.el.style.opacity = 1;
   $('#plan').classList.toggle('seekseat', !!appState.waitSel);
   const o = document.elementFromPoint(e.clientX, e.clientY)?.closest('.seat');
