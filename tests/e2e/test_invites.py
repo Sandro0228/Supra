@@ -255,4 +255,42 @@ def household_invitations_in_georgian(pw, base):
     assert 'ოჯახებიდან და ჯგუფებიდან' in p.inner_text('[data-inv="groups"]')
     p.click('[data-inv="groups"]')
     assert 'გიორგი და ანა კაპანაძე' in p.inner_text('.invplan')
+
+def open_list(pw, base, invites):
+    c = Ctx(pw, base, session=True, events=[event()], invites=list(invites), extra="localStorage.setItem('supra.view','list');")
+    p = c.goto('/edit/ev1', wait='#listview .lvname')
+    p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).invites !== undefined")
+    return c, p
+
+@test
+def removing_a_guest_takes_them_out_of_the_invitation(pw, base):
+    c, p = open_list(pw, base, [invite()])                            # Beridze family: g01 + g09
+    p.click('[data-lseat="t1:4"]'); p.wait_for_selector('#g-name')     # g09
+    p.click('[data-act=delguest]')
+    assert 'also be taken out of their invitation' in p.inner_text('#right .confirm')
+    p.click('[data-act=delguest-yes]')
+    p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).invites[0].members.length === 1")
+    assert db(p)[0]['members'] == ['g01']
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def an_unanswered_invitation_left_empty_is_deleted(pw, base):
+    c, p = open_list(pw, base, [invite(), invite(id='i2', token='tokX', name='Solo', members=['g05'])])
+    p.check('[data-pick=g01]'); p.check('[data-pick=g09]')
+    p.click('[data-bulk=remove]')
+    assert 'Invited guests will also be taken out' in p.inner_text('.lvbar')
+    p.click('[data-bulk=remove-yes]')
+    p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).invites.length === 1")
+    assert [r['id'] for r in db(p)] == ['i2']                           # the other invitation is untouched
+    c.close()
+
+@test
+def an_answered_invitation_is_kept(pw, base):
+    ans = {'members': {'g01': {'coming': True}, 'g09': {'coming': True}}, 'extras': []}
+    c, p = open_list(pw, base, [invite(answer=ans, state='coming', coming_count=2)])
+    p.check('[data-pick=g01]'); p.check('[data-pick=g09]')
+    p.click('[data-bulk=remove]'); p.click('[data-bulk=remove-yes]')
+    p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).invites[0].members.length === 0")
+    assert len(db(p)) == 1                                              # kept: the couple sees the answer it had
     c.close()

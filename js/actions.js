@@ -63,7 +63,7 @@ import {
 } from './listview.js';
 import { GERR, guestClick, setGuestErr } from './guest.js';
 import { rsvpClick, rsvpInput } from './rsvp.js';
-import { invClick, invInput, invSettingChange } from './invites.js';
+import { invClick, invDropGuests, invInput, invSettingChange } from './invites.js';
 import { paywall } from './access.js';
 import { addRestorePoint, loadVersions, restoreVersion, saveVersionNow } from './history.js';
 /* Rendering everything, and every click, key and input in the planner. Part of the planner (app.html); see js/README.md. */
@@ -725,15 +725,19 @@ function act(a) {
       appState.confirmK = 'guest';
       renderRight();
       break;
-    case 'delguest-yes':
+    case 'delguest-yes': {
       appState.confirmK = null;
-      commit(() => {
-        const id = x.seats[appState.sel.i];
-        delete appState.S.guests[id];
-        appState.S.rules = appState.S.rules.filter(r => r.a !== id && r.b !== id);
-        x.seats[appState.sel.i] = null;
-      });
+      const id = x.seats[appState.sel.i];
+      if (
+        commit(() => {
+          delete appState.S.guests[id];
+          appState.S.rules = appState.S.rules.filter(r => r.a !== id && r.b !== id);
+          x.seats[appState.sel.i] = null;
+        })
+      )
+        invDropGuests([id]);
       break;
+    }
     case 'addrule': {
       const b = $('#r-who').value;
       if (!b) {
