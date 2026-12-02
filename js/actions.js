@@ -47,7 +47,7 @@ import {
 } from './panels.js';
 import { catererModal, dlQR, exportX, placeCards, planImage, planPdf, savePlan } from './files.js';
 import { importModal } from './import.js';
-import { renderList, renderViewSwitch, setView } from './listview.js';
+import { bulk, pickSection, renderList, renderViewSwitch, setView, togglePick } from './listview.js';
 import { GERR, guestClick, setGuestErr } from './guest.js';
 import { rsvpClick, rsvpInput } from './rsvp.js';
 import { invClick, invInput, invSettingChange } from './invites.js';
@@ -1074,6 +1074,37 @@ document.addEventListener('click', e => {
     return clickSeat(tid, +i, `[data-lseat="${CSS.escape(d.lseat)}"]`);
   }
   if (d.ltable) return selectItem('table', d.ltable, `[data-ltable="${CSS.escape(d.ltable)}"]`);
+  if (d.bulk) {
+    const [k, v] = d.bulk.split(':');
+    if (k === 'side') bulk('side', v);
+    else if (k === 'group') {
+      if (!bulk('group', ($('#pk-group')?.value || '').trim())) return;
+    } else if (k === 'unseat') bulk('unseat');
+    else if (k === 'remove') {
+      appState.confirmK = 'bulkdel';
+      renderList();
+      $('#listview [data-bulk="remove-yes"]')?.focus();
+      return;
+    } else if (k === 'remove-yes') {
+      bulk('remove');
+      $('#listview')?.focus();
+      return;
+    } else if (k === 'cancel') {
+      appState.confirmK = null;
+      renderList();
+      $('#listview [data-bulk="remove"]')?.focus();
+      return;
+    } else if (k === 'clear') {
+      appState.pick = [];
+      appState.confirmK = null;
+      renderList();
+      $('#listview')?.focus();
+      return;
+    }
+    const again = $(`#listview [data-bulk="${CSS.escape(d.bulk)}"]`);
+    (again || $('#listview'))?.focus();
+    return;
+  }
   if (d.wait) {
     appState.waitSel = appState.waitSel === d.wait ? null : d.wait;
     renderLeft();
@@ -1135,6 +1166,23 @@ document.addEventListener('change', e => {
   }
   const id = e.target.id;
   if (invInput(e) || invSettingChange(e)) return;
+  // C6: picking guests in the list view, and the pick bar's menus
+  const pd = e.target.dataset || {};
+  if (pd.pick || pd.pickt) {
+    pd.pick ? togglePick(pd.pick, e.target.checked) : pickSection(pd.pickt, e.target.checked);
+    if (appState.confirmK === 'bulkdel') appState.confirmK = null;
+    const key = pd.pick ? `[data-pick="${CSS.escape(pd.pick)}"]` : `[data-pickt="${CSS.escape(pd.pickt)}"]`;
+    renderList();
+    $('#listview ' + key)?.focus();
+    return;
+  }
+  if (id === 'pk-meal' || id === 'pk-table') {
+    const v = e.target.value;
+    if (id === 'pk-meal') bulk('meal', v === '__none' ? '' : v);
+    else bulk('seat', v);
+    $('#' + id)?.focus();
+    return;
+  }
   if (id === 'ffgroup') {
     appState.FINDF.group = e.target.value;
     renderLeft();

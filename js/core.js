@@ -141,6 +141,7 @@ const appState = {
   ARR: null,
   DRAFT: 'supra.draft',
   FINDQ: '',
+  pick: [], // guest ids picked for a bulk change (C6, list view checkboxes)
   view: 'plan', // 'plan' (the drawing) or 'list' (js/listview.js); remembered per device
   FINDF: { unseated: false, side: '', group: '', allergy: false }, // Guests panel filters (combine with FINDQ)
   GL: { mode: 'prefix', pin: false },
