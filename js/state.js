@@ -161,6 +161,47 @@ function makeHosts(eventName) {
     };
   return [mk('bride', b, 'f', 'gown'), mk('groom', g, 'm', 'tuxedo')];
 }
+/* H2b: the wedding party at the head table beside the couple, each on their side's half: maid of honour next to
+   the bride, then bridesmaids; best man next to the groom, then groomsmen. Whoever else sat at the head table moves
+   to its outer ends, and the table grows when it needs more seats, so the couple stay exactly in the middle.
+   Returns how many of the party were seated (0 = nothing to do: no couple, no head table or no roles). */
+const PARTY_LEFT = ['maid', 'bridesmaid'],
+  PARTY_RIGHT = ['bestman', 'groomsman'];
+function seatParty(S) {
+  const G = S.guests || {},
+    head = (S.tables || []).find(x => x.shape === 'head'),
+    bride = Object.values(G).find(g => g.host === 'bride'),
+    groom = Object.values(G).find(g => g.host === 'groom');
+  if (!head || !bride || !groom) return 0;
+  const of = roles =>
+    roles.flatMap(r =>
+      Object.values(G)
+        .filter(g => !isHost(g) && g.role === r)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(g => g.id)
+    );
+  const L = of(PARTY_LEFT),
+    R = of(PARTY_RIGHT);
+  if (!L.length && !R.length) return 0;
+  const party = new Set([...L, ...R]);
+  // everyone else at the head table keeps a seat there, at the outer ends
+  const others = head.seats.filter(id => id && G[id] && !isHost(G[id]) && !party.has(id)),
+    half = Math.ceil(others.length / 2);
+  // the party leave wherever they were
+  S.tables.forEach(x => (x.seats = x.seats.map(id => (id && party.has(id) ? null : id))));
+  S.waiting = S.waiting.filter(id => !party.has(id));
+  let left = [...others.slice(0, half), ...[...L].reverse()],
+    right = [...R, ...others.slice(half)];
+  const old = head.seats.length;
+  while (left.length < right.length) left.unshift(null);
+  while (right.length < left.length) right.push(null);
+  while (left.length * 2 + 2 < old) {
+    left.unshift(null);
+    right.push(null);
+  }
+  head.seats = [...left, bride.id, groom.id, ...right];
+  return party.size;
+}
 /* H1: after every change the hosts sit side by side in the middle of the head table. Whoever was in those seats
    swaps to the host's old place (or the unseated list), so moving or seating guests can never push the couple off. */
 function keepHosts(S) {
@@ -227,6 +268,7 @@ export {
   hist,
   keepHosts,
   makeHosts,
+  seatParty,
   markDirty,
   mkGuest,
   normalize,

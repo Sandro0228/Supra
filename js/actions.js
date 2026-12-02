@@ -16,7 +16,7 @@ import {
   uid,
   setDocLang
 } from './core.js';
-import { T, V, commit, hist, markDirty, mkGuest, tName, toast, undo, where } from './state.js';
+import { T, V, commit, hist, markDirty, mkGuest, tName, toast, seatParty, undo, where } from './state.js';
 import {
   applyArrangement,
   arrangeDefaults,
@@ -743,6 +743,12 @@ function act(a) {
       });
       toast(t('hoDone'));
       $(appState.panel === 'event' ? '#cp-bride' : '#find')?.focus();
+      return;
+    }
+    case 'seatparty': {
+      let n = 0;
+      commit(() => (n = seatParty(appState.S)));
+      if (n) toast(tn('partyDone', n));
       return;
     }
     case 'hosts-no':

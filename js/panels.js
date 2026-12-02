@@ -330,7 +330,7 @@ function renderLeft() {
     ${det(
       'tools',
       t('tools'),
-      `<div class="row"><button type="button" class="btn sm" data-act="matchlooks">${t('matchBtn')}</button><button type="button" class="btn sm" data-act="autoseat">${t('autoSeat')}</button><button type="button" class="btn sm" data-act="randall">${t('restyle')}</button><button type="button" class="btn sm" data-act="shuffleall">${t('shuffle')}</button><button type="button" class="btn sm danger" data-act="reset">${t('startOver')}</button></div>
+      `<div class="row"><button type="button" class="btn sm" data-act="matchlooks">${t('matchBtn')}</button><button type="button" class="btn sm" data-act="autoseat">${t('autoSeat')}</button>${partyButton()}<button type="button" class="btn sm" data-act="randall">${t('restyle')}</button><button type="button" class="btn sm" data-act="shuffleall">${t('shuffle')}</button><button type="button" class="btn sm danger" data-act="reset">${t('startOver')}</button></div>
       ${appState.confirmK === 'autoseat' ? `<div class="confirm"><span>${t('autoSeatQ')}</span><div class="row"><button type="button" class="btn sm primary" data-act="autoseat-yes">${t('autoSeatYes')}</button><button type="button" class="btn sm" data-act="cancel">${t('keep')}</button></div></div>` : ''}
       ${appState.confirmK === 'reset' ? `<div class="confirm danger"><span>${t('startOverQ')}</span><div class="row"><button type="button" class="btn sm danger" data-act="reset-yes">${t('startOverYes')}</button><button type="button" class="btn sm" data-act="cancel">${t('keep')}</button></div></div>` : ''}`
     )}`;
@@ -527,7 +527,16 @@ function coupleFields() {
     h
       ? `<label class="field"><span class="lbl">${esc(t(k))}</span><input id="${id}" class="inp" value="${esc(h.name)}"></label>`
       : '';
-  return `<fieldset class="couple"><legend>${esc(t('hostCouple'))}</legend><div class="row2">${f('cp-bride', b, 'hostBride')}${f('cp-groom', g, 'hostGroom')}</div><p class="muted small">${esc(t('hostHint'))}</p></fieldset>`;
+  return `<fieldset class="couple"><legend>${esc(t('hostCouple'))}</legend><div class="row2">${f('cp-bride', b, 'hostBride')}${f('cp-groom', g, 'hostGroom')}</div><p class="muted small">${esc(t('hostHint'))}</p>${partyButton()}</fieldset>`;
+}
+// H2b: shown when there is a couple, a head table and at least one guest with a wedding-party role
+function partyButton() {
+  const S = appState.S,
+    gs = Object.values(S.guests);
+  const ok =
+    gs.some(g => g.host === 'bride') && gs.some(g => g.host === 'groom') && S.tables.some(x => x.shape === 'head');
+  const n = gs.filter(g => !isHost(g) && g.role).length;
+  return ok && n ? `<button type="button" class="btn sm" data-act="seatparty">${esc(tn('partySeat', n))}</button>` : '';
 }
 /* G1: the guest-list template (made by tools/guest_template.py) in the page language: Excel with dropdowns, or a
    CSV with the headings. Both import with no column mapping. */
