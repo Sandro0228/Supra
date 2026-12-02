@@ -117,8 +117,75 @@ function parseDelimited(text) {
   }
   return rows.filter(r => r.some(v => str(v)));
 }
+/* G3a: phone contacts. One row per vCard, named by FN (or N: "Family;Given" → "Given Family"); folded lines and the
+   quoted-printable encoding older Android phones use are undone. */
+function qp(s) {
+  const bytes = [];
+  s = s.replace(/=\r?\n/g, '');
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.substr(i + 1, 2))) {
+      bytes.push(parseInt(s.substr(i + 1, 2), 16));
+      i += 2;
+    } else bytes.push(...new TextEncoder().encode(s[i]));
+  }
+  return new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+}
+function parseVcf(text) {
+  const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/),
+    rows = [['Name']];
+  let fn = '',
+    n = '';
+  const val = l => {
+    const i = l.indexOf(':'),
+      key = l.slice(0, i),
+      v = l.slice(i + 1);
+    return (/ENCODING=QUOTED-PRINTABLE/i.test(key) ? qp(v) : v).replace(/\\([,;\\])/g, '$1').trim();
+  };
+  lines.forEach(l => {
+    if (/^BEGIN:VCARD/i.test(l)) fn = n = '';
+    else if (/^FN[;:]/i.test(l)) fn = val(l);
+    else if (/^N[;:]/i.test(l)) {
+      const [fam, given] = val(l).split(';');
+      n = [given, fam].filter(Boolean).join(' ').trim();
+    } else if (/^END:VCARD/i.test(l) && (fn || n)) rows.push([fn || n]);
+  });
+  return rows;
+}
+/* G3a: Word. The document's tables become rows (header row and all, so columns are detected as usual); without a
+   table, each paragraph is one guest, and a Word heading sets the group for the names under it. Read with the zip
+   reader inside SheetJS, so no other library is needed. */
+async function readDocx(buf) {
+  await loadScript(XLSXLIB);
+  const zip = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' }),
+    doc = XLSX.CFB.find(zip, 'word/document.xml') || XLSX.CFB.find(zip, '/word/document.xml');
+  if (!doc) throw new Error('not a Word document');
+  const xml = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(doc.content), 'application/xml'),
+    W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+    text = el =>
+      [...el.getElementsByTagNameNS(W, 't')]
+        .map(x => x.textContent)
+        .join('')
+        .trim();
+  const tables = [...xml.getElementsByTagNameNS(W, 'tbl')];
+  if (tables.length)
+    return tables.flatMap(tb =>
+      [...tb.getElementsByTagNameNS(W, 'tr')].map(tr => [...tr.getElementsByTagNameNS(W, 'tc')].map(text))
+    );
+  const rows = [['Name', 'Group']];
+  let group = '';
+  [...xml.getElementsByTagNameNS(W, 'p')].forEach(p => {
+    const v = text(p).replace(/^\s*(?:[-•*·–]|\d+[.)])\s*/, '');
+    if (!v) return;
+    const style = p.getElementsByTagNameNS(W, 'pStyle')[0]?.getAttributeNS(W, 'val') || '';
+    if (/heading|title|სათაურ/i.test(style)) group = v;
+    else rows.push([v, group]);
+  });
+  return rows;
+}
 async function readRows(file) {
   const buf = await file.arrayBuffer();
+  if (/\.vcf$/i.test(file.name) || /vcard/i.test(file.type)) return parseVcf(decode(buf));
+  if (/\.docx$/i.test(file.name)) return readDocx(buf);
   if (/\.(csv|txt|tsv)$/i.test(file.name) || /^text\//.test(file.type)) return parseDelimited(decode(buf));
   await loadScript(XLSXLIB);
   const wb = XLSX.read(buf);
@@ -287,7 +354,7 @@ function importModal() {
   };
 }
 const filePick = () =>
-  `<div class="filepick"><input type="file" id="xfile" accept=".xlsx,.xls,.csv,.txt,.tsv" class="fileinput" aria-labelledby="xfile-l xfile-btn"><label for="xfile" class="btn" id="xfile-btn" aria-hidden="true">${t('pickFile')}</label><span class="fname" id="xfile-name" aria-live="polite">${t('noFile')}</span></div>`;
+  `<div class="filepick"><input type="file" id="xfile" accept=".xlsx,.xls,.csv,.txt,.tsv,.docx,.vcf" class="fileinput" aria-labelledby="xfile-l xfile-btn"><label for="xfile" class="btn" id="xfile-btn" aria-hidden="true">${t('pickFile')}</label><span class="fname" id="xfile-name" aria-live="polite">${t('noFile')}</span></div>`;
 
 function preview(st) {
   const { list, noName } = records(st.rows, st.hr, st.map);
