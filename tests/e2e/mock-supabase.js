@@ -223,7 +223,10 @@
   };
   // migration 011: plans
   const planOf = ev => ev.plan || 'pass';
-  const guestsOf = ev => Object.keys((ev.data && ev.data.guests) || {}).length;
+  // migration 014: the couple (host bride / groom) are not guests
+  const notHost = g => !g || (g.host !== 'bride' && g.host !== 'groom');
+  const countGuests = data => Object.values((data && data.guests) || {}).filter(notHost).length;
+  const guestsOf = ev => countGuests(ev.data);
   const overFree = ev => planOf(ev) === 'free' && guestsOf(ev) > 40;
   const live = ev => statusOf(ev) === 'published' && !ev.deleted_at;
   const layoutOn = ev => (ev.show_layout === undefined ? true : !!ev.show_layout);
@@ -343,7 +346,7 @@
         : r.nn.startsWith(qn) ||
           (' ' + r.nn).includes(' ' + qn) ||
           (useK && (r.sk.startsWith(k) || (' ' + r.sk).includes(' ' + k)));
-    const ms = rows.filter(hit);
+    const ms = rows.filter(r => notHost(r.g) && hit(r)); // migration 014: the couple are not searchable
     if (!ms.length) return { status: 'none', matches: [] };
     if (ms.length > 5) return { status: 'many', matches: [] };
     return {
@@ -508,7 +511,7 @@
               event_id: ev.id,
               saved_at: new Date().toISOString(),
               reason: args.p_reason,
-              guests: Object.keys(data.guests || {}).length,
+              guests: countGuests(data),
               tables: (data.tables || []).length,
               data
             };
