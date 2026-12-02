@@ -10,6 +10,7 @@ import {
   seatMode,
   setLang,
   smartLook,
+  isHost,
   t,
   tn,
   uid,
@@ -91,7 +92,7 @@ function settleNew(svg, before, now) {
   });
 }
 function allSeated() {
-  const n = Object.keys(appState.S.guests).length;
+  const n = Object.keys(appState.S.guests).length; // the couple count here: they have seats too
   return n >= 2 && !appState.S.waiting.length && Object.keys(seatMap()).length >= n;
 }
 function celebrate() {
@@ -413,6 +414,7 @@ function renderAll() {
 }
 
 /* ---------------- actions ---------------- */
+const hostOf = k => Object.values(appState.S.guests).find(g => g.host === k);
 function curGuest() {
   const x = T(appState.sel.t);
   return x && appState.S.guests[x.seats[appState.sel.i]];
@@ -586,7 +588,7 @@ function act(a) {
       const seed = uid();
       commit(() =>
         Object.values(appState.S.guests).forEach(g => {
-          if (g.look.hand || ['gown', 'tuxedo'].includes(g.look.outfit)) return;
+          if (isHost(g) || g.look.hand || ['gown', 'tuxedo'].includes(g.look.outfit)) return;
           const keep = g.look.kindSet;
           g.look = smartLook(g.name, g.group, { kind: g.look.kind, seed });
           if (keep) g.look.kindSet = true;
@@ -620,13 +622,28 @@ function act(a) {
       appState.confirmK = null;
       addRestorePoint('clear', appState.S);
       commit(() => {
+        // the couple stay (H1): a head table with them, and one empty table
+        const hosts = Object.values(appState.S.guests).filter(isHost);
         appState.S = {
           event: { ...appState.S.event },
-          guests: {},
+          guests: Object.fromEntries(hosts.map(h => [h.id, h])),
           waiting: [],
           rules: [],
           venue: [],
           tables: [
+            ...(hosts.length
+              ? [
+                  {
+                    id: uid(),
+                    name: 'Head table',
+                    shape: 'head',
+                    deco: 'flowers',
+                    seats: [null, ...hosts.map(h => h.id), null],
+                    x: 0,
+                    y: -260
+                  }
+                ]
+              : []),
             { id: uid(), name: 'Table 1', shape: 'rect', deco: 'flowers', seats: Array(10).fill(null), x: 0, y: 0 }
           ]
         };
@@ -715,6 +732,7 @@ function act(a) {
       break;
     }
     case 'unseat':
+      if (isHost(curGuest())) return;
       commit(() => {
         appState.S.waiting.push(x.seats[appState.sel.i]);
         x.seats[appState.sel.i] = null;
@@ -722,6 +740,7 @@ function act(a) {
       toast(t('movedWaiting'));
       break;
     case 'delguest':
+      if (isHost(curGuest())) return;
       appState.confirmK = 'guest';
       renderRight();
       break;
@@ -1176,6 +1195,9 @@ document.addEventListener('input', e => {
   }
   const live = {
     'ev-name': v => (appState.S.event.name = v),
+    // H1: the couple's names, from the Event panel
+    'cp-bride': v => hostOf('bride') && (hostOf('bride').name = v),
+    'cp-groom': v => hostOf('groom') && (hostOf('groom').name = v),
     'g-name': v => {
       curGuest().name = v;
     },
@@ -1439,7 +1461,7 @@ function refreshFound() {
 }
 function pickSeat(tid, i) {
   const gid = T(tid)?.seats[i];
-  if (!gid) return;
+  if (!gid || isHost(appState.S.guests[gid])) return;
   togglePick(gid, !appState.pick.includes(gid));
   if (appState.confirmK === 'bulkdel') appState.confirmK = null;
   appState.seatFocus[tid] = i; // keep this seat as the table's Tab stop

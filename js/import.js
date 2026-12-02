@@ -1,4 +1,4 @@
-import { $, MEAL_LBL, UL, appState, esc, skel, t, tn, uid } from './core.js';
+import { $, MEAL_LBL, UL, appState, esc, guestsOnly, isHost, skel, t, tn, uid } from './core.js';
 import { commit, mkGuest, tName, toast } from './state.js';
 import { autoArrange } from './layout.js';
 import { XLSXLIB, loadScript } from './panels.js';
@@ -277,9 +277,12 @@ function preview(st) {
   const dupSkip = !replace && st.dupes !== 'add';
   const willAdd = list.filter(r => !(r.existing && dupSkip)).length,
     willUpdate = !replace && st.dupes === 'update' ? a.existing : 0;
+  // the couple (hosts) never count toward the limit (H1)
   const keepHead = replace
-    ? appState.S.tables.filter(x => x.shape === 'head').reduce((n, x) => n + x.seats.filter(Boolean).length, 0)
-    : Object.keys(appState.S.guests).length;
+    ? appState.S.tables
+        .filter(x => x.shape === 'head')
+        .reduce((n, x) => n + x.seats.filter(id => id && !isHost(appState.S.guests[id])).length, 0)
+    : guestsOnly().length;
   const total = keepHead + willAdd,
     over = isFree() && total > guestLimit();
   // columns that have something in them (heading or values in the first rows)

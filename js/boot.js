@@ -13,7 +13,7 @@ import {
   UL,
   setDocLang
 } from './core.js';
-import { CFG, normalize } from './state.js';
+import { CFG, makeHosts, normalize } from './state.js';
 import { autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { renderPlan } from './actions.js';
@@ -40,6 +40,7 @@ function fatal(msg) {
     `<div class="gwrap"><h1>Supra</h1><p class="gnone">${esc(msg)}</p><a class="linkbtn" href="/">${t('goHome')}</a></div>`;
 }
 function emptyPlan(row) {
+  const hosts = makeHosts(row.name); // H1: the couple, in the middle of the head table
   return {
     event: {
       name: row.name || '',
@@ -48,12 +49,12 @@ function emptyPlan(row) {
       palette: 'blush',
       lang: (navigator.language || '').startsWith('ka') ? 'ka' : 'en'
     },
-    guests: {},
+    guests: Object.fromEntries(hosts.map(h => [h.id, h])),
     waiting: [],
     rules: [],
     venue: [{ id: uid(), type: 'dance', label: '', w: 300, h: 180 }],
     tables: [
-      { id: uid(), name: 'Head table', shape: 'head', deco: 'flowers', seats: [null, null] },
+      { id: uid(), name: 'Head table', shape: 'head', deco: 'flowers', seats: [null, ...hosts.map(h => h.id), null] },
       { id: uid(), name: 'Table 1', shape: 'rect', deco: 'mixed', seats: Array(10).fill(null) },
       { id: uid(), name: 'Table 2', shape: 'round', deco: 'flowers', seats: Array(8).fill(null) }
     ]
@@ -229,7 +230,14 @@ async function boot() {
     // Guests that arrive without a drawing (the sample wedding from "Your events") get one now, and it is saved.
     if (!appState.readOnly) {
       const bare = Object.values(appState.S.guests).filter(g => !g.look);
-      bare.forEach(g => (g.look = smartLook(g.name, g.group)));
+      bare.forEach(g => {
+        g.look = g.host
+          ? Object.assign(smartLook(g.name, '', { kind: g.host === 'bride' ? 'f' : 'm' }), {
+              outfit: g.host === 'bride' ? 'gown' : 'tuxedo',
+              glasses: 'none'
+            })
+          : smartLook(g.name, g.group);
+      });
       if (bare.length) appState.dirty = true;
     }
     // Organiser preview: exactly what an anonymous guest would get, whether or not the page is published.

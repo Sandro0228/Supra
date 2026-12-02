@@ -551,7 +551,15 @@ function person(G, P, withChair = true) {
   return `${withChair ? chairM() : ''}<g transform="translate(0 ${G.kid ? 3 : 0}) scale(${G.kid ? 0.8 : 1})">${fig(G.look)}</g>`;
 }
 
+/* H1: the bride and groom are hosts, not guests: two entries in S.guests with host 'bride' / 'groom'. They sit in the
+   middle of the head table, are drawn like everyone (so the guest page shows them), eat (meals, place cards), but
+   don't count as guests (totals, side counts, the free limit) and get no invitation. */
+const isHost = g => !!g && (g.host === 'bride' || g.host === 'groom');
+const guestsOnly = S =>
+  Object.values(((S || appState.S) && (S || appState.S).guests) || {}).filter(g => g && !isHost(g));
 export {
+  guestsOnly,
+  isHost,
   setDocLang,
   IMG,
   smartLook,

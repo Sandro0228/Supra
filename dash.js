@@ -453,8 +453,11 @@
     const h = new Date().getHours();
     return t(h >= 5 && h < 12 ? 'hiMorning' : h >= 12 && h < 18 ? 'hiAfternoon' : 'hiEvening');
   }
-  const guestCount = e => (e.guests ? Object.keys(e.guests).length : 0),
-    seatedCount = e => (e.tables || []).reduce((a, x) => a + (x.seats || []).filter(Boolean).length, 0);
+  // the couple (host 'bride' / 'groom', H1) are not guests: left out of counts and the checklist
+  const hostId = (e, id) => !!(e.guests && e.guests[id] && e.guests[id].host),
+    guestCount = e => (e.guests ? Object.values(e.guests).filter(g => g && !g.host).length : 0),
+    seatedCount = e =>
+      (e.tables || []).reduce((a, x) => a + (x.seats || []).filter(id => id && !hostId(e, id)).length, 0);
   /* The checklist on each card, in the order a wedding plan comes together. nextStep() below picks the first open
      step of the same list, so the card and the hero never disagree. */
   function steps(e) {
@@ -750,7 +753,7 @@
       );
       return id;
     };
-    const head = [add(L.couple[0], 'bride', L.groups[0]), add(L.couple[1], 'groom', L.groups[1])];
+    const head = [add(L.couple[0], 'bride', '', { host: 'bride' }), add(L.couple[1], 'groom', '', { host: 'groom' })];
     // family tables: each side's relatives share a surname; friends and colleagues mix
     const people = (k, side, group, fam0, i0) =>
       Array.from({ length: k }, (_, i) => {

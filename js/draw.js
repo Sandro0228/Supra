@@ -1,4 +1,4 @@
-import { IMG, NAT, SIDE_COL, appState, chairM, esc, person, shade, t, tn, use } from './core.js';
+import { IMG, NAT, SIDE_COL, appState, chairM, esc, isHost, person, shade, t, tn, use } from './core.js';
 import { P, tName } from './state.js';
 import { bounds, brokenSet, dims, geo, rot } from './layout.js';
 import { gDate } from './guest.js';
@@ -298,7 +298,11 @@ function planSVG(opt = {}) {
     add = (k, h) => parts.push({ k, h });
   add('hall', hall(B, p));
   let s = '';
-  const seated = appState.S.tables.reduce((a, x) => a + x.seats.filter(Boolean).length, 0);
+  // guests seated, without the couple (hosts, H1); the guest page can't tell them apart, so it counts everyone
+  const seated = appState.S.tables.reduce(
+    (a, x) => a + x.seats.filter(id => id && !isHost(appState.S.guests[id])).length,
+    0
+  );
   const date = gDate();
   const cx = B.x + B.w / 2;
   s += `<text x="${cx}" y="${B.y + 70}" text-anchor="middle" font-family="Noto Serif Display, Noto Serif Georgian, Georgia, serif" font-size="38" fill="${p.ink}">${esc(appState.S.event.name || t('wedding'))}</text>`;

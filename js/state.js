@@ -1,4 +1,4 @@
-import { PALETTES, appState, guessKind, randLook, rng, smartLook, t, uid } from './core.js';
+import { PALETTES, appState, guessKind, guestsOnly, isHost, randLook, rng, smartLook, t, uid } from './core.js';
 import { autoArrange, resolveOverlaps } from './layout.js';
 import { renderTop } from './panels.js';
 import { renderAll } from './actions.js';
@@ -115,7 +115,7 @@ function markDirty() {
 /* One undoable change. Returns false when the step would take a free plan past its guest limit (js/access.js):
    the step is undone and the "get the pass" panel opens. opts.allowOver: never refuse (RSVP answers from guests). */
 function commit(fn, opts) {
-  const before = Object.keys(appState.S.guests).length;
+  const before = guestsOnly().length;
   hist.push(JSON.stringify(appState.S));
   if (hist.length > 80) hist.shift();
   fn();
@@ -125,10 +125,64 @@ function commit(fn, opts) {
     paywall('limit');
     return false;
   }
+  keepHosts(appState.S);
   resolveOverlaps();
   markDirty();
   renderAll();
   return true;
+}
+/* H1: the couple from the event name ("Nino & Giorgi", "ნინო და გიორგი"), in a gown and a tuxedo, as two host
+   entries for S.guests. Used by new plans and "Start over"; their names can be changed in the Event panel. */
+function splitCouple(name) {
+  const p = String(name || '')
+    .split(/\s*(?:&|\+|\s(?:and|და)\s)\s*/i)
+    .map(s => s.trim())
+    .filter(Boolean);
+  return p.length === 2 ? p : ['', ''];
+}
+function makeHosts(eventName) {
+  const [b, g] = splitCouple(eventName),
+    mk = (host, name, kind, outfit) => {
+      const id = uid(),
+        look = Object.assign(randLook(kind, rng(host + name)), { outfit, glasses: 'none' });
+      if (kind === 'f') look.hair = 'bun';
+      else look.beard = 'none';
+      return {
+        id,
+        name: name || t(host === 'bride' ? 'hostBride' : 'hostGroom'),
+        host,
+        side: host,
+        group: '',
+        kid: false,
+        meal: '',
+        allergies: '',
+        look
+      };
+    };
+  return [mk('bride', b, 'f', 'gown'), mk('groom', g, 'm', 'tuxedo')];
+}
+/* H1: after every change the hosts sit side by side in the middle of the head table. Whoever was in those seats
+   swaps to the host's old place (or the unseated list), so moving or seating guests can never push the couple off. */
+function keepHosts(S) {
+  const hosts = Object.values(S.guests || {})
+    .filter(isHost)
+    .sort((a, b) => (a.host === 'bride' ? -1 : 1));
+  const head = (S.tables || []).find(x => x.shape === 'head');
+  if (!hosts.length || !head) return;
+  while (head.seats.length < hosts.length) head.seats.push(null);
+  const start = Math.floor((head.seats.length - hosts.length) / 2);
+  hosts.forEach((h, k) => {
+    const target = start + k;
+    if (head.seats[target] === h.id) return;
+    let from = null;
+    S.tables.forEach(x => x.seats.forEach((v, i) => v === h.id && (from = { x, i })));
+    const inWait = S.waiting.indexOf(h.id);
+    if (inWait >= 0) S.waiting.splice(inWait, 1);
+    const other = head.seats[target];
+    head.seats[target] = h.id;
+    if (from) from.x.seats[from.i] = other || null;
+    else if (other) S.waiting.push(other);
+  });
 }
 function undo() {
   if (!hist.length) return;
@@ -162,4 +216,22 @@ const tName = x =>
     ? headName()
     : x.name.replace(/^Table (\d+)$/, (m, n) => t('table') + ' ' + n);
 
-export { CFG, P, T, V, clearDraft, commit, headName, hist, markDirty, mkGuest, normalize, tName, toast, undo, where };
+export {
+  CFG,
+  P,
+  T,
+  V,
+  clearDraft,
+  commit,
+  headName,
+  hist,
+  keepHosts,
+  makeHosts,
+  markDirty,
+  mkGuest,
+  normalize,
+  tName,
+  toast,
+  undo,
+  where
+};
