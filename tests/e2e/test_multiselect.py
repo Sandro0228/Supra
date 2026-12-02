@@ -70,3 +70,41 @@ def pick_bar_in_georgian_and_on_a_phone(pw, base):
     p.check('[data-pick=g13]')
     assert p.evaluate("document.getElementById('listview').scrollWidth <= document.getElementById('listview').clientWidth")
     c.close()
+
+seat = lambda t, i: f'#plan .seat[data-t="{t}"][data-i="{i}"]'
+
+@test
+def shift_click_seats_on_the_plan(pw, base):
+    c, p = open_plan(pw, base)                                          # plan view
+    p.wait_for_selector('#plan .tbody')
+    p.click(seat('t2', 0), modifiers=['Shift']); p.click(seat('t2', 1), modifiers=['Control'])
+    assert p.locator('#plan .pkring').count() == 2
+    assert p.is_visible('#pickfloat') and p.inner_text('#pickfloat .lvbarn') == '2 guests picked'
+    assert p.get_attribute(seat('t2', 0), 'aria-label').endswith('(picked)')
+    assert p.locator('#g-name').count() == 0                            # picking doesn't open the inspector
+    p.click(seat('t2', 1), modifiers=['Shift'])                         # again: unpicked
+    assert p.locator('#plan .pkring').count() == 1
+    p.click('#pickfloat [data-bulk="side:bride"]')
+    assert state(p)['guests']['g13']['side'] == 'bride'
+    p.click('[data-view=list]')                                         # the picks carry over to the list
+    assert p.is_checked('[data-pick=g13]') and p.is_hidden('#pickfloat') and p.is_visible('#listview .lvbar')
+    p.click('[data-view=plan]')
+    p.click('#pickfloat [data-bulk=clear]')
+    assert p.is_hidden('#pickfloat') and p.locator('#plan .pkring').count() == 0
+    p.click(seat('t2', 2)); p.wait_for_selector('#g-name')              # a plain click still opens the guest
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def pick_seats_from_the_keyboard(pw, base):
+    c, p = open_plan(pw, base)
+    p.wait_for_selector('#plan .tbody')
+    p.focus(seat('t2', 0)); p.keyboard.press('Shift+Enter')
+    assert p.evaluate("document.activeElement.dataset.i") == '0'        # focus stays on the seat
+    p.keyboard.press('ArrowRight'); p.keyboard.press('Shift+Enter')
+    assert p.inner_text('#pickfloat .lvbarn') == '2 guests picked'
+    p.click('#pickfloat [data-bulk=remove]'); p.click('#pickfloat [data-bulk=remove-yes]')
+    S = state(p); assert 'g13' not in S['guests'] and 'g14' not in S['guests']
+    assert p.is_hidden('#pickfloat')
+    assert not c.errors, c.errors
+    c.close()

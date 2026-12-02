@@ -335,8 +335,11 @@ function planSVG(opt = {}) {
         (opt.hi && opt.hi === gid);
       // one seat per table is in the Tab order (the last one used there); arrow keys move between the others
       const tabi = i === Math.min(appState.seatFocus[x.id] || 0, x.seats.length - 1) ? 0 : -1;
-      tb += `<g class="seat${G && !G.ghost ? '' : ' empty'}" data-t="${x.id}" data-i="${i}" ${opt.guest ? '' : `role="button" tabindex="${tabi}" aria-label="${esc(seatLabel(x, i, G))}"`}><g transform="translate(${st.x.toFixed(1)} ${st.y.toFixed(1)}) rotate(${ang.toFixed(1)})">`;
+      tb += `<g class="seat${G && !G.ghost ? '' : ' empty'}" data-t="${x.id}" data-i="${i}" ${opt.guest ? '' : `role="button" tabindex="${tabi}" aria-label="${esc(seatLabel(x, i, G) + (G && appState.pick.includes(gid) ? ' (' + t('pkPicked') + ')' : ''))}"`}><g transform="translate(${st.x.toFixed(1)} ${st.y.toFixed(1)}) rotate(${ang.toFixed(1)})">`;
       tb += `<circle class="ring" r="40" fill="${p.accent}" opacity="${on ? 0.32 : 0}"/>`;
+      // C6b: a guest picked for a bulk change (on screen only)
+      if (!opt.guest && G && appState.pick.includes(gid))
+        tb += `<circle class="pkring" r="43" fill="none" stroke="${p.accent}" stroke-width="4" stroke-dasharray="7 5"/>`;
       // The drawings are front-facing portraits: turn them back upright on screen, around their middle, so guests
       // on the far side of a table aren't upside down. The seat itself still faces the table.
       const up = (((-(R0 + ang) % 360) + 540) % 360) - 180;
