@@ -84,7 +84,7 @@ def phone_sheet_is_modal_and_returns_focus(pw, base):
         box = p.locator('#drawer').bounding_box()
         assert box['y'] >= 0 and box['y'] + box['height'] <= vp[1] + 1, box
         close = p.locator('#drawer [data-act=close]').bounding_box()
-        assert close['width'] >= 44 and close['height'] >= 44, close
+        assert close['width'] >= 43.5 and close['height'] >= 43.5, close   # 44 px touch target; Firefox rounds to 43.99…
         assert p.get_attribute('#drawer [data-act=close]', 'aria-label') == 'Close panel'
         # focus stays inside the sheet
         for _ in range(12): p.keyboard.press('Tab')

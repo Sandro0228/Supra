@@ -49,7 +49,8 @@ def match_all_skips_hand_picked(pw, base):
     p.click('[data-act=kind]'); p.click('[data-act=kind]'); p.wait_for_timeout(100)
     assert kinds(p)['გიორგი ლომიძე'] == 'f'
     p.click('[data-act=close]'); p.click('#tab-guests'); p.wait_for_selector('.confirm [data-act=matchlooks]')
-    assert '8 guests' in p.inner_text('.confirm'), p.inner_text('.confirm')
+    box = '.confirm:has([data-act=matchlooks])'
+    assert '8 guests' in p.inner_text(box), p.inner_text(box)
     p.click('.confirm [data-act=matchlooks]'); p.wait_for_timeout(150)
     k = kinds(p)
     assert k['ლაშა ბერიძე'] == 'm' and k['ანა ხუციშვილი'] == 'f' and k['ლევან გელაშვილი'] == 'm' and k['მარიამ ტაბატაძე'] == 'f'

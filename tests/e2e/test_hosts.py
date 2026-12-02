@@ -98,3 +98,55 @@ def plan_title_and_card_treat_the_couple_as_hosts(pw, base):
     p.click('#plan .seat[data-t="%s"][data-i="2"]' % head(S(p))['id']); p.wait_for_selector('#g-name')
     assert p.locator('[data-gside]').count() == 0 and 'This is the groom' in p.inner_text('.hostnote')
     c.close()
+
+# ---- H1c: older plans are offered, once, to make their gown and tuxedo pair the couple ----
+
+def old_plan(pw, base, lang='', path='/edit/ev1?panel=guests'):
+    c = Ctx(pw, base, extra="localStorage.setItem('supra.lang','%s');" % lang if lang else '')   # the fixture: no hosts
+    p = c.goto(path, wait='#left .dhead')
+    return c, p
+
+@test
+def an_older_plan_is_asked_about_its_couple(pw, base):
+    c, p = old_plan(pw, base)
+    box = p.inner_text('.hostoffer')
+    assert 'Are ნინო კაპანაძე and ლაშა ბერიძე the bride and groom?' in box, box   # the gown and the tuxedo beside her
+    p.click('[data-act=hosts-yes]')
+    s = S(p); h = hosts(s)
+    assert (h['bride']['id'], h['groom']['id']) == ('g02', 'g01') and s['event']['hostsAsked'] is True
+    assert head(s)['seats'][1:3] == ['g02', 'g01']                      # moved to the middle of the head table
+    assert p.locator('.hostoffer').count() == 0
+    assert '16 guests seated' in p.inner_text('#left .dhead') or 'of 16' in p.inner_text('#left .dhead')
+    p.click('#undo')                                                    # one undoable step
+    assert not hosts(S(p)) and p.locator('.hostoffer').count() == 1
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def not_now_is_remembered(pw, base):
+    c, p = old_plan(pw, base, path='/edit/ev1?panel=event')
+    assert p.locator('#left .hostoffer').count() == 1                   # in the Event panel too
+    p.click('[data-act=hosts-no]')
+    assert p.locator('.hostoffer').count() == 0 and not hosts(S(p))
+    p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).events[0].data.event.hostsAsked === true")
+    p.reload(); p.wait_for_selector('#left .dhead')
+    assert p.locator('.hostoffer').count() == 0                         # never asked again
+    c.close()
+
+@test
+def plans_with_a_couple_or_no_clear_pair_are_not_asked(pw, base):
+    c, p = open_new(pw, base, path='/edit/ev1?panel=guests')           # new plans already have the couple
+    p.wait_for_selector('#left .dhead'); assert p.locator('.hostoffer').count() == 0
+    c.close()
+    P = copy.deepcopy(PLAN); P['guests']['g03']['look']['outfit'] = 'gown'   # two gowns: no clear pair
+    ev = new_event(data=P)
+    c = Ctx(pw, base, events=[ev]); p = c.goto('/edit/ev1?panel=guests', wait='#left .dhead')
+    assert p.locator('.hostoffer').count() == 0
+    c.close()
+
+@test
+def couple_offer_in_georgian(pw, base):
+    c, p = old_plan(pw, base, lang='ka')
+    assert 'ნინო კაპანაძე და ლაშა ბერიძე პატარძალი და სიძე არიან?' in p.inner_text('.hostoffer')
+    assert p.inner_text('[data-act=hosts-yes]') == 'დიახ, ისინი წყვილი არიან'
+    c.close()
