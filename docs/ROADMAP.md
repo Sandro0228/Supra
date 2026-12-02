@@ -3,9 +3,10 @@
 This document is updated as work lands. Section 0 is the current status and the backlog; the rest is the original
 plan, findings and risk register.
 
-## 0. Status and what's next (2026-11-26)
+## 0. Status and what's next (2026-12-02)
 
 ### Done
+Foundations (before 2026-11-26):
 - **Privacy and sharing (P0A):** server-made guest links, draft/publish/revoke/rotate, privacy presets, organiser preview, backoff, counts-only telemetry (006); Latin/Georgian name matching (007).
 - **RSVP (008):** one link per household, answers flow into the plan.
 - **Safety (P0B, P1D):** trash with 30-day restore (009); saving from two tabs never overwrites newer work (010); version history with restore points (013).
@@ -13,15 +14,31 @@ plan, findings and risk register.
 - **Big weddings (P1B):** partial redraws, one Tab stop per table, table search with zoom.
 - **Safer import (P1C):** preview, column mapping, duplicates, seats, Georgian CSV.
 - **Redesign, direction A** ("a calm table, warm guests"), nine steps: shared theme, sentence-case labels, the guest's seat reveal, RSVP thank-you, landing, event cards with ⋯ menu, planner top bar, selection toolbar, pricing/account/privacy.
-- **Signed-in home:** account menu behind an initials button; greeting, the next wedding and its next step; a framed space for the feast painting; a checklist with a progress ring and invitation replies on each card; recent replies and quick actions (copy link, place cards, invitations); a sample wedding to explore (A4); the feast painting above the greeting.
-- **The couple as hosts (H1a):** new plans start with the bride and groom (`host`) in the middle of the head table, named from the event name and editable in the Event panel; they can't be removed or moved off it and don't count as guests (totals, side counts, the free limit in the app), can't be picked and get no invitation, but are drawn, eat and get place cards.
-- **Households to invitations (G5):** "Make invitations" gives each household (`hh`) one invitation named "Giorgi & Ana Kapanadze" / "Levan Lomidze +1"; groups typed couple by couple give their other guests one each; other groups as before.
-- **Quick list typing (G2):** in Add guests, `# heading` lines set the group (and the side when they say bride/groom), "Giorgi & Ana Kapanadze" / "და" adds a couple, "+ wife" / "+1" a partner, each pair one household (`hh`); live counts per side and group.
-- **Guest list template (G1):** Excel (with dropdowns for side, meal, child; a second sheet explains the columns with examples) and CSV, in English and Georgian, that import with no column mapping. Offered on an empty Guests panel, next to Import from Excel and in the import dialog. Household and Role columns come with G5 and H2.
-- **Several guests at once (C6):** checkboxes in the list view (per guest and per table) and a bar to set side, group or meal, seat them at a table, move them to unseated or remove them, one undoable step each. On the drawn plan (C6b): Shift/Ctrl/Cmd-click or Shift+Enter on a seat picks the guest; the bar floats over the plan (on phones a small one that leads to the list). "Pick all" on the guest search and filter results (C6c).
-- **List view (C2):** the plan as tables of guests (seat, side, group, meal, allergies) with the same selecting and seating as the drawing.
-- **Seating rules list (C5):** every rule in words, broken first with where the guests sit now, "Show me", and the top-bar warning opens the rules.
+
+Signed-in home (2026-11-26 → 12-02):
+- Account menu behind an initials button; greeting, the next wedding and its one next step; a checklist with a progress ring and invitation replies on each card; recent replies and quick actions (copy link, place cards, invitations); a sample wedding to explore (A4); the feast painting above the greeting.
+
+Planner (2026-11-27 → 12-02):
+- **Side counts in words (B1, R11):** "Bride 7 · Groom 7" next to the colour dots.
 - **Guest filters (C1):** without a seat, bride's/groom's side, group, allergies, combined with the guest search.
+- **List view (C2):** "Plan / List"; the plan as tables of guests (seat, side, group, role, meal, allergies) with the same selecting and seating as the drawing.
+- **Seating rules list (C5):** every rule in words, broken first with where the guests sit now, "Show me"; the top-bar warning opens the rules.
+- **Several guests at once (C6):** checkboxes in the list view and a bar to set side, group or meal, seat them at a table, move them to unseated or remove them; Shift/Ctrl/Cmd-click or Shift+Enter on the drawn plan; "Pick all" on search and filter results.
+- **Removing guests** also takes them out of their RSVP invitations (an unanswered invitation left empty is deleted).
+
+The couple and the wedding party (H1, H2):
+- **H1a** new plans start with the bride and groom as hosts in the middle of the head table, named from the event name and editable in the Event panel; they can't be removed or moved off it and don't count as guests, can't be picked and get no invitation, but are drawn, eat and get place cards. **H1b** migration 014: the server's free-limit count and `find_seat` skip them (run in Supabase on 2026-12-02). **H1c** older plans are asked once whether their gown-and-tuxedo pair at the head table is the couple.
+- **H2a** a Role on each guest (best man / სიძის მეჯვარე, maid of honour / პატარძლის მეჯვარე, bridesmaid, groomsman), shown above the name tag and in the list view; the couple's tags say Bride / Groom. **H2b** "Seat the wedding party" puts them beside the couple, each on their side's half. **H2c** a Role column in the import, Supra's own Excel export and the template.
+
+Easy guest list (G):
+- **G1** guest-list template (Excel with dropdowns, CSV; en and ka) that imports with no column mapping, offered on an empty Guests panel, under Add guests and in the import dialog.
+- **G2** quick list typing: `# heading` lines set the group (and side), "Giorgi & Ana Kapanadze" adds a couple, "+ wife" / "+1" a partner, each pair one household (`hh`); live counts per side and group.
+- **G3** more ways in: phone contacts (.vcf) and Word (.docx) through the import preview; text pasted from WhatsApp or Notes is cleaned (timestamps, senders, bullets, numbers).
+- **G5** "Make invitations" gives each household one invitation ("Giorgi & Ana Kapanadze", "Levan Lomidze +1").
+
+Quality (2026-12-02):
+- A bug-focused review of the C6 work (six fixes, each with a test); tests also run in Firefox (`SUPRA_BROWSER`); the real Excel template is imported through the real SheetJS in a test.
+- **GitHub Actions CI** on every pull request and on main: browser tests in Chromium, Firefox and WebKit (Safari's engine), the SQL tests against Postgres 16, and the Prettier check. PRs are merged only when every check passes. 246 browser tests.
 
 ### Waiting on the owner
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
@@ -31,28 +48,27 @@ plan, findings and risk register.
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
 
 ### Next, in small steps (one PR each)
+Small follow-ups found on 2026-12-02:
+- **H1d** a way to mark the couple by hand ("This is the bride / groom" on a guest's card) for older plans whose head table has no clear gown-and-tuxedo pair, so H1c doesn't ask.
+- **D3** CI housekeeping: GitHub warns that `actions/checkout`, `setup-python`, `setup-node` and `cache` v4 target Node 20; move to their Node 24 versions. One WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
+- The import preview table doesn't show the Role column yet (the role is imported; it is just not previewed).
+
+Easy guest list:
+- **G4 Groups suggested for you:** after an import or paste, suggest groups from shared surnames ("8 Beridzes: make them a group?") and offer "Seat by groups" straight away.
+- **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work: propose a split first).
+- **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
+
 Planner and pages:
 - **B2** accessibility pass of account, pricing and privacy.
 - **B3** phone planner priorities.
 - **C3** simpler drawings when zoomed far out.
 - **C4** minimap.
-- **D1** ESLint in the test run.
+- **D1** ESLint in the test run (now that CI exists, add it there too).
 - **D2** reuse unchanged table drawings in big plans.
 
 New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.
 - **F2 Invitation card designer:** several designs, own text or suggested texts (fixed en/ka texts first, AI suggestions later), print/PDF, each household's RSVP QR on its card. Confirm who designs them (the couple, or guests too). About 4–6 PRs.
-
-Easy guest list (owner's idea, 2026-12-02: typing 300 names must not be tiring; every guest needs a name, a side and a group so seating by groups works). One small PR each; the rest in any order (G1, G2, G5 done):
-- **G3 More ways in** — in two: ✅ **G3a** phone contacts (.vcf) and Word (.docx: tables with columns, or a list with headings as groups) through the import preview; ✅ **G3b** text pasted from WhatsApp or Notes into the quick list: timestamps, senders, WhatsApp notices, bullets, checkboxes and numbers are cleaned off (`cleanLine()` in `js/quicklist.js`).
-- **G4 Groups suggested for you:** after an import or paste, suggest groups from shared surnames ("8 Beridzes: make them a group?") and offer "Seat by groups" straight away.
-- **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work).
-- **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
-
-The couple and the wedding party (owner's idea, 2026-12-02):
-- **H1 The couple are the hosts** — split in three: ✅ **H1a** (planner: hosts in new plans, names in the Event panel, kept in the middle of the head table, not counted, picked or invited); ✅ **H1b** migration 014 (the server's free-limit count and `find_seat` skip hosts); ✅ **H1c** older plans are asked once (Guests and Event panels) whether the guest in a gown at the head table and the tuxedo beside her are the couple; "Not now" is remembered (`event.hostsAsked`).
-- **H2 Wedding party roles** — in three: ✅ **H2a** a Role on each guest's card (best man / სიძის მეჯვარე, maid of honour / პატარძლის მეჯვარე, bridesmaid, groomsman), shown above the name tag and in the list view; the couple's tags say Bride / Groom. ✅ **H2b** "Seat the wedding party" (Quick tools, the Event panel's couple section) puts them beside the couple, each on their side's half, closest roles first. ✅ **H2c** a Role column in the import (both languages, as people write it), Supra's own Excel export and the template (with a dropdown).
-- Check before building: the guest page shows the couple at the head table, and guests can't search for the couple's seat.
 
 Needs owner input first:
 - **E1** bank checkout.
@@ -117,9 +133,9 @@ Each stage is one reviewable commit (or a few), tests included.
 4. **P0B** — ✅ (2026-11-24, migration 009) soft delete + trash (30 days), typed confirmation; ✅ (2026-11-26) overflow menu (⋯ on event cards); ✅ (2026-11-24, migration 011) entitlements: free up to 40 guests, event pass 79 ₾, Pro 99 ₾/month, pricing page, launch passes for existing events; ✅ (2026-11-24, migration 012) account page (password, sign out everywhere, plans, download all data, delete account) and privacy page; next: bank checkout (TBC / Bank of Georgia), terms of service; entitlement interface; audit events.
 5. **P1A** — ✅ (2026-11-26) card metadata (guest page, plan, seated, free seats, last edited); ✅ (2026-11-26) next step on the signed-in home; ✅ (2026-11-26) checklist on cards; ✅ (2026-11-26) sample wedding (`event.sample`, its own card label, skipped by the home hero).
 6. **P1B** — ✅ (2026-11-26) partial redraws, roving-tabindex seats, search-and-zoom with tables, perf fixture (`tests/e2e/bigplan.py`); ✅ (2026-11-27) list view (C2); still to do: minimap, level-of-detail.
-7. **P1C** — ✅ (2026-11-26) import preview/mapping/validation/duplicates/undo; ✅ (2026-11-27) guest filters (C1); still to do: multi-select; conflict queue.
+7. **P1C** — ✅ (2026-11-26) import preview/mapping/validation/duplicates/undo; ✅ (2026-11-27) guest filters (C1); ✅ (2026-12-02) multi-select (C6), guest-list template, quick list, contacts/Word/WhatsApp import (G1–G3); still to do: conflict queue.
 8. **P1D** — ✅ (2026-11-24, migration 010) optimistic concurrency: a server-side plan `version` precondition and a "which version to keep" prompt (no field-level merge). ✅ (2026-11-24, migration 013) version history + restore points (History in the Event panel).
-9. **P2** — ✅ (2026-11-26) contrast of every theme colour checked (AA), sentence-case labels, choice icons on RSVP; ✅ (2026-11-26) side counts in words in the planner top bar (B1, R11); still to do: remaining WCAG 2.2 AA pass (B2), mobile organiser priorities (B3), full device/AT matrix.
+9. **P2** — ✅ (2026-11-26) contrast of every theme colour checked (AA), sentence-case labels, choice icons on RSVP; ✅ (2026-11-26) side counts in words in the planner top bar (B1, R11); ✅ (2026-12-02) tests run in Chromium, Firefox and WebKit on every PR (CI); still to do: remaining WCAG 2.2 AA pass (B2), mobile organiser priorities (B3), real-device and screen-reader checks.
 
 ## 4b. Deferred code work (agreed 2026-11-17, do when no feature is in progress)
 Do these between features, not during one, because each touches almost every line:

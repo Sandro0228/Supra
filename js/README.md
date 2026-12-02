@@ -19,7 +19,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `guest.js` | Public "find my seat" page (`/e/<token>`), `route()` |
 | `rsvp.js` | Household RSVP page (`/r/<token>`) |
 | `listview.js` | List view (C2): "Plan / List" switch (`appState.view`, remembered per device), the plan as tables of guests; rows reuse `clickSeat` / `selectItem` / the waiting list; C6 picking (`appState.pick`) and the bulk bar (`pickBar`, `bulk`) |
-| `quicklist.js` | G2 quick list typing: `parseQuickList()` reads `# group` headings (side from bride/groom words), couples with `&` and partners with `+ wife` / `+1` (one household, `hh`), and the live counts under the Add guests box |
+| `quicklist.js` | G2 quick list typing: `parseQuickList()` reads `# group` headings (side from bride/groom words), couples with `&` and partners with `+ wife` / `+1` (one household, `hh`), and the live counts under the Add guests box; `cleanLine()` cleans text pasted from WhatsApp or Notes (G3b) |
 | `invites.js` | Invitations tab, `eventCols()`, and answers flowing into the plan (`invRefresh`, `invApply`) |
 | `boot.js` | `boot()`: picks the page (planner, guest page or RSVP) and loads its data |
 
