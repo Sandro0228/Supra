@@ -49,6 +49,7 @@ import {
 } from './panels.js';
 import { catererModal, dlQR, exportX, placeCards, planImage, planPdf, savePlan } from './files.js';
 import { importModal } from './import.js';
+import { parseQuickList, renderQuickCounts } from './quicklist.js';
 import {
   bulk,
   pickRoot,
@@ -416,9 +417,13 @@ function curGuest() {
   const x = T(appState.sel.t);
   return x && appState.S.guests[x.seats[appState.sel.i]];
 }
-function placeNames(names, tid) {
-  names.forEach(n => {
-    const id = mkGuest(n);
+// G2: each record from parseQuickList brings its group, side, household and (for partners) a likely kind
+function placeNames(list, tid) {
+  const hh = {};
+  list.forEach(r => {
+    const extra = { group: r.group || '', side: r.side || '' };
+    if (r.hh) extra.hh = hh[r.hh] = hh[r.hh] || uid();
+    const id = mkGuest(r.name, r.kind ? smartLook(r.name, r.group, { kind: r.kind }) : undefined, extra);
     let x = tid && tid !== '__wait' ? T(tid) : null,
       i = -1;
     if (tid === '__wait') {
@@ -566,10 +571,7 @@ function act(a) {
       renderAll();
       break;
     case 'bulk': {
-      const names = $('#bulk')
-        .value.split(/\n/)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const names = parseQuickList($('#bulk').value);
       if (!names.length) {
         toast(t('pasteFirst'));
         return;
@@ -1163,6 +1165,7 @@ document.addEventListener('input', e => {
   }
   if (invInput(e)) return;
   const id = e.target.id;
+  if (id === 'bulk') return renderQuickCounts();
   if (id === 'find') {
     appState.FINDQ = e.target.value;
     return doFind();

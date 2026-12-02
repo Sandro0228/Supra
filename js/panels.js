@@ -303,7 +303,8 @@ function renderLeft() {
     ${det(
       'add',
       t('addGuests'),
-      `<label class="field"><span class="lbl">${t('pasteNames')}</span><textarea id="bulk" rows="3" class="inp" placeholder="ნინო ბერიძე&#10;Giorgi Kapanadze"></textarea></label>
+      `<label class="field"><span class="lbl">${t('pasteNames')}</span><textarea id="bulk" rows="5" class="inp" placeholder="${esc(t('qlPh')).replace(/\n/g, '&#10;')}" aria-describedby="bulkhelp"></textarea></label>
+      <p class="muted small" id="bulkhelp">${esc(t('qlHelp'))}</p><p class="small qlinfo" id="bulkinfo" aria-live="polite"></p>
       <label class="field"><span class="lbl">${t('seatThem')}</span><select id="bulk-t"><option value="">${t('anyFree')}</option>${appState.S.tables.map(x => `<option value="${x.id}">${esc(tName(x))} (${esc(tn('nFree', x.seats.filter(v => !v).length))})</option>`).join('')}<option value="__wait">${t('waitList')}</option></select></label>
       <div class="row"><button type="button" class="btn primary" data-act="bulk">${t('addNames')}</button></div>
       <div class="row"><button type="button" class="btn sm" data-act="import">${t('importX')}</button><button type="button" class="btn sm" data-act="export">${t('exportX')}</button></div>
