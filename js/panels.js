@@ -297,6 +297,7 @@ function renderLeft() {
         ? `<div class="confirm"><span>${esc(tn('invNoSeated', n))}</span><div class="row"><button type="button" class="btn sm primary" data-inv="move-declined">${esc(tn('invMoveBtn', n))}</button></div></div>`
         : '';
     })()}
+    ${total ? '' : `<div class="tmplstart"><p>${esc(t('tmplStart'))}</p><div class="row">${tmplLinks()}<button type="button" class="btn sm" data-act="import">${t('importX')}</button></div></div>`}
     <input id="find" type="search" class="inp" placeholder="${t('findPh')}" aria-label="${t('findGuest')}" value="${esc(appState.FINDQ)}">${findFilters()}<div class="search-res" id="findres" aria-live="polite"></div>
     ${appState.S.waiting.length ? `<div class="field"><span class="lbl">${t('waitingTitle')}</span><p class="muted">${t('waitingHint')}</p><div class="waiting">${appState.S.waiting.map(id => `<button type="button" class="wchip" data-wait="${id}" aria-pressed="${appState.waitSel === id}">${esc(appState.S.guests[id]?.name)}</button>`).join('')}</div></div>` : ''}
     ${det(
@@ -305,7 +306,8 @@ function renderLeft() {
       `<label class="field"><span class="lbl">${t('pasteNames')}</span><textarea id="bulk" rows="3" class="inp" placeholder="ნინო ბერიძე&#10;Giorgi Kapanadze"></textarea></label>
       <label class="field"><span class="lbl">${t('seatThem')}</span><select id="bulk-t"><option value="">${t('anyFree')}</option>${appState.S.tables.map(x => `<option value="${x.id}">${esc(tName(x))} (${esc(tn('nFree', x.seats.filter(v => !v).length))})</option>`).join('')}<option value="__wait">${t('waitList')}</option></select></label>
       <div class="row"><button type="button" class="btn primary" data-act="bulk">${t('addNames')}</button></div>
-      <div class="row"><button type="button" class="btn sm" data-act="import">${t('importX')}</button><button type="button" class="btn sm" data-act="export">${t('exportX')}</button></div>`
+      <div class="row"><button type="button" class="btn sm" data-act="import">${t('importX')}</button><button type="button" class="btn sm" data-act="export">${t('exportX')}</button></div>
+      <div class="row tmplrow">${tmplLinks()}</div>`
     )}
     ${det('rules', `${t('rules')}${appState.S.rules.length ? ` · ${appState.S.rules.length}` : ''}`, rulesList())}
     ${(() => {
@@ -482,6 +484,10 @@ function rulesList() {
   }).join('');
   return `${rows ? `<ul class="rules" role="list">${rows}</ul>` : ''}<p class="muted">${t('rulesHint')}</p>`;
 }
+/* G1: the guest-list template (made by tools/guest_template.py) in the page language: Excel with dropdowns, or a
+   CSV with the headings. Both import with no column mapping. */
+const tmplLinks = () =>
+  `<a class="btn sm" href="/templates/guest-list-${UL()}.xlsx" download data-tmpl="xlsx">${esc(t('tmplGet'))}</a><a class="linkbtn" href="/templates/guest-list-${UL()}.csv" download data-tmpl="csv">${esc(t('tmplCsv'))}</a>`;
 // C6c: the guests the last search or filter found, for "Pick all"
 let FOUND = [];
 const foundIds = () => FOUND.filter(id => appState.S.guests[id]);

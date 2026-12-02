@@ -1,0 +1,68 @@
+"""Guest-list template (G1): Excel and CSV in English and Georgian, offered in the Guests panel, and importing a
+filled-in template needs no column mapping."""
+import os, re, zipfile
+from harness import Ctx, test, ROOT
+from test_import import editor, open_import, upload, S, empty_event
+
+TPL = os.path.join(ROOT, 'templates')
+COLS = {'en': ['Name', 'Side', 'Group', 'Meal', 'Child', 'Allergies'],
+        'ka': ['სახელი და გვარი', 'მხარე', 'ჯგუფი', 'კერძი', 'ბავშვი', 'ალერგიები']}
+
+@test
+def excel_templates_have_headings_and_dropdowns(pw, base):
+    for lang, cols in COLS.items():
+        z = zipfile.ZipFile(os.path.join(TPL, f'guest-list-{lang}.xlsx'))
+        names = z.namelist()
+        sheet1 = z.read('xl/worksheets/sheet1.xml').decode()
+        shared = z.read('xl/sharedStrings.xml').decode() if 'xl/sharedStrings.xml' in names else sheet1
+        assert all(c in shared for c in cols), lang
+        assert len(re.findall(r'<dataValidation ', sheet1)) == 3, lang          # side, meal, child
+        assert re.search(r'<sheetData>.*?<row r="2"', sheet1, re.S) is None, lang   # no made-up guests on sheet 1
+        assert 'xl/worksheets/sheet2.xml' in names                             # how to fill in + examples
+
+@test
+def filled_templates_import_with_no_mapping(pw, base):
+    rows = {'en': ['Nino Beridze,Bride\'s side,Bride\'s family,Fish,,', 'Luka Beridze,Groom\'s side,Cousins,Kids menu,Yes,Nuts'],
+            'ka': ['ნინო ბერიძე,პატარძლის მხარე,პატარძლის ოჯახი,თევზის მენიუ,,', 'ლუკა ბერიძე,სიძის მხარე,ბიძაშვილები,საბავშვო მენიუ,კი,თხილი']}
+    for lang in ('en', 'ka'):
+        head = open(os.path.join(TPL, f'guest-list-{lang}.csv'), 'rb').read()
+        data = head + '\r\n'.join(rows[lang]).encode('utf-8') + b'\r\n'
+        c, p = editor(pw, base, events=empty_event())
+        open_import(p); upload(p, f'guest-list-{lang}.csv', data)
+        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(6)]
+        assert mapped == ['name', 'side', 'group', 'meal', 'kid', 'allergies'], (lang, mapped)
+        p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
+        g = {x['name']: x for x in S(p)['guests'].values()}
+        a, b = g[rows[lang][0].split(',')[0]], g[rows[lang][1].split(',')[0]]
+        assert (a['side'], a['meal'], a['kid']) == ('bride', 'fish', False), (lang, a)
+        assert (b['side'], b['meal'], b['kid'], b['allergies']) == ('groom', 'kids', True, rows[lang][1].split(',')[5]), (lang, b)
+        assert not c.errors, c.errors
+        c.close()
+
+@test
+def the_template_is_offered_in_the_page_language(pw, base):
+    c, p = editor(pw, base, events=empty_event())
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    p.evaluate("document.querySelectorAll('#left details').forEach(d=>d.open=true)")
+    hrefs = p.eval_on_selector_all('#left [data-tmpl]', 'as => as.map(a => a.getAttribute("href"))')
+    assert '/templates/guest-list-en.xlsx' in hrefs and '/templates/guest-list-en.csv' in hrefs, hrefs
+    r = p.request.get(base + '/templates/guest-list-en.xlsx'); assert r.ok and r.body()[:2] == b'PK'
+    p.click('[data-act=import]'); p.wait_for_selector('#xfile', state='attached')
+    assert p.get_attribute('#modalroot [data-tmpl]', 'href') == '/templates/guest-list-en.xlsx'
+    c.close()
+    c = Ctx(pw, base, events=empty_event(), extra="localStorage.setItem('supra.lang','ka');")
+    p = c.goto('/edit/ev1?panel=guests', wait='#find')
+    assert p.get_attribute('#left [data-tmpl=xlsx]', 'href') == '/templates/guest-list-ka.xlsx'
+    c.close()
+
+@test
+def empty_guest_list_starts_with_the_template(pw, base):
+    ev = empty_event(); d = ev[0]['data']
+    d['guests'] = {}; d['tables'][0]['seats'] = [None] * len(d['tables'][0]['seats'])
+    c = Ctx(pw, base, events=ev); p = c.goto('/edit/ev1?panel=guests', wait='#find')
+    assert p.is_visible('.tmplstart') and 'download the template' in p.inner_text('.tmplstart')
+    c.close()
+    c, p = editor(pw, base)                                                  # with guests: no start box
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    assert p.locator('.tmplstart').count() == 0
+    c.close()

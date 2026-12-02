@@ -1,4 +1,4 @@
-import { $, MEAL_LBL, appState, esc, skel, t, tn, uid } from './core.js';
+import { $, MEAL_LBL, UL, appState, esc, skel, t, tn, uid } from './core.js';
 import { commit, mkGuest, tName, toast } from './state.js';
 import { autoArrange } from './layout.js';
 import { XLSXLIB, loadScript } from './panels.js';
@@ -242,6 +242,7 @@ function apply(list, mode, dupes) {
 /* ---------- the dialog ---------- */
 function importModal() {
   modal(`<h2>${t('importTitle')}</h2><p class="muted">${t('imHint')}</p>
+  <p class="small">${esc(t('tmplNoFile'))} <a class="tmpllink" href="/templates/guest-list-${UL()}.xlsx" download data-tmpl="xlsx">${esc(t('tmplGet'))}</a></p>
   <div class="field"><span class="lbl" id="xfile-l">${t('chooseFile')}</span>${filePick()}</div>
   <p id="xinfo" class="muted" role="status"></p>
   <div id="xprev"></div>`);
