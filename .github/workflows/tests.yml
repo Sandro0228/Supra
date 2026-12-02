@@ -1,0 +1,81 @@
+# Runs on every pull request and on main: the browser tests in Chromium, Firefox and WebKit (Safari's engine),
+# the database tests against a scratch Postgres, and the Prettier check. Nothing here touches the live Supabase:
+# the browser tests use tests/e2e/mock-supabase.js, the SQL tests a throwaway Postgres service.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      SUPRA_BROWSER: ${{ matrix.browser }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/tests.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and openpyxl
+        run: pip install playwright==1.65.3 openpyxl==3.1.5
+      - name: Install ${{ matrix.browser }}
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Cache SheetJS for the real-Excel test
+        uses: actions/cache@v4
+        with:
+          path: tests/e2e/.cache
+          key: sheetjs-0.18.5
+      - name: Run the browser tests
+        run: python tests/e2e/run_all.py
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the SQL tests
+        env:
+          PGPASSWORD: test
+        run: sh tests/sql/run.sh -h 127.0.0.1 -p 5432 -U postgres
+
+  format:
+    name: Prettier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check formatting
+        run: npx --yes prettier@3.3.3 --check js/*.js dash.js i18n.js names.js brand.js config.js tests/e2e/mock-supabase.js
