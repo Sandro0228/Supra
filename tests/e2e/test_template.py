@@ -66,3 +66,41 @@ def empty_guest_list_starts_with_the_template(pw, base):
     p.click('#tab-guests'); p.wait_for_selector('#find')
     assert p.locator('.tmplstart').count() == 0
     c.close()
+
+# The other import tests swap SheetJS for a stub. This one reads the real Excel template with the real library
+# (the same version the app loads), cached in tests/e2e/.cache/ after the first download.
+XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+
+def real_sheetjs():
+    import urllib.request
+    path = os.path.join(ROOT, 'tests', 'e2e', '.cache', 'xlsx-0.18.5.full.min.js')
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        req = urllib.request.Request(XLSX_URL, headers={'User-Agent': 'supra-tests'})
+        data = urllib.request.urlopen(req, timeout=30).read()
+        assert b'XLSX' in data[:5000] or len(data) > 500000, 'unexpected download'
+        open(path, 'wb').write(data)
+    return open(path, 'rb').read()
+
+@test
+def real_excel_template_imports_through_sheetjs(pw, base):
+    from openpyxl import load_workbook   # fill the real template like a person would, then import it
+    import io
+    lib = real_sheetjs()
+    for lang, row in (('en', ['Tamar Beridze', "Groom's side", 'Cousins', 'Vegan', 'No', 'Gluten']),
+                      ('ka', ['თამარ ბერიძე', 'სიძის მხარე', 'ბიძაშვილები', 'ვეგანური მენიუ', 'არა', 'გლუტენი'])):
+        wb = load_workbook(os.path.join(TPL, f'guest-list-{lang}.xlsx'))
+        wb.worksheets[0].append(row)
+        buf = io.BytesIO(); wb.save(buf)
+        c, p = editor(pw, base, events=empty_event())
+        c.ctx.route('**/xlsx.full.min.js', lambda r: r.fulfill(body=lib, content_type='text/javascript'))
+        open_import(p)
+        upload(p, f'guest-list-{lang}.xlsx', buf.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        assert '1 guest in the file' in p.inner_text('.imstats'), p.inner_text('#xprev')
+        mapped = [p.eval_on_selector(f'[data-imcol="{i}"]', 'e=>e.value') for i in range(6)]
+        assert mapped == ['name', 'side', 'group', 'meal', 'kid', 'allergies'], (lang, mapped)
+        p.click('#xgo'); p.wait_for_selector('#modalroot .modal', state='detached')
+        g = [x for x in S(p)['guests'].values() if x['name'] == row[0]][0]
+        assert (g['side'], g['group'], g['meal'], g['kid'], g['allergies']) == ('groom', row[2], 'vegan', False, row[5]), (lang, g)
+        assert not c.errors, c.errors
+        c.close()

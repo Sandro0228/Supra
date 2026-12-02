@@ -4,3 +4,4 @@ build/
 !brand/*.png
 __pycache__/
 new-art/
+tests/e2e/.cache/
