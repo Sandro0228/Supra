@@ -50,7 +50,7 @@ Easy guest list (owner's idea, 2026-12-02: typing 300 names must not be tiring; 
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 The couple and the wedding party (owner's idea, 2026-12-02):
-- **H1 The couple are the hosts** — split in three: ✅ **H1a** (planner: hosts in new plans, names in the Event panel, kept in the middle of the head table, not counted, picked or invited); **H1b** migration 014 (the server's free-limit count and `find_seat` skip hosts; the owner runs it); **H1c** offer once, for older plans, to turn the two guests in a gown and tuxedo at the head table into the couple.
+- **H1 The couple are the hosts** — split in three: ✅ **H1a** (planner: hosts in new plans, names in the Event panel, kept in the middle of the head table, not counted, picked or invited); ✅ **H1b** migration 014 (the server's free-limit count and `find_seat` skip hosts); **H1c** offer once, for older plans, to turn the two guests in a gown and tuxedo at the head table into the couple.
 - **H2 Wedding party roles:** a Role on each guest: best man / witness (მეჯვარე), maid of honour, bridesmaid, groomsman (parents later). "Seat the wedding party" puts them at the head table beside the couple, each on their side's half. The role shows on the name tag, in the list view and in the import template.
 - Check before building: the guest page shows the couple at the head table, and guests can't search for the couple's seat.
 
@@ -105,7 +105,7 @@ All changes are additive, `create … if not exists` / `create or replace`, and 
 
 **Rollback (006):** the new columns/tables can stay (nothing reads them in older clients). To restore 005 behaviour, re-run `005_table_people.sql` and `004_seat_choice.sql` (they replace the two public functions), then `drop trigger events_share_defaults, events_share_guard on public.events`.
 
-Later migrations (all landed): 007 name skeleton, 008 RSVP, 009 trash, 010 plan version, 011 entitlements, 012 account deletion, 013 version history. Still open: `audit_log`, account settings (names for the greeting), bank checkout callback.
+Later migrations (all landed): 007 name skeleton, 008 RSVP, 009 trash, 010 plan version, 011 entitlements, 012 account deletion, 013 version history, 014 the couple as hosts. Still open: `audit_log`, account settings (names for the greeting), bank checkout callback.
 
 ## 4. Staged implementation plan
 
