@@ -144,3 +144,57 @@ def pick_all_on_a_phone_says_so(pw, base):
     p.wait_for_selector('.toast:has-text("2 guests picked")')
     assert not c.errors, c.errors
     c.close()
+
+# ---- bug hunt 2026-12-02: review findings on #42–#45 ----
+
+@test
+def picks_never_reach_printed_plans(pw, base):
+    c, p = open_plan(pw, base)
+    p.wait_for_selector('#plan .tbody')
+    p.click(seat('t2', 0), modifiers=['Shift'])
+    assert p.locator('#plan .pkring').count() == 1                      # on screen
+    printed = p.evaluate("import('/js/draw.js').then(m => m.planSVG().inner)")
+    assert 'pkring' not in printed and '(picked)' not in printed       # PDF / PNG exports use planSVG()
+    c.close()
+
+@test
+def set_group_needs_a_name(pw, base):
+    c, p = open_plan(pw, base, list_view=True)
+    p.check('[data-pick=g03]'); p.check('[data-pick=g04]')            # both in group Work
+    p.click('[data-bulk=group]')
+    S = state(p); assert S['guests']['g03']['group'] == S['guests']['g04']['group'] == 'Work'
+    assert p.evaluate('document.activeElement.id') == 'pk-group'
+    c.close()
+
+@test
+def typed_group_survives_picking_more(pw, base):
+    c, p = open_plan(pw, base, list_view=True)
+    p.check('[data-pick=g13]'); p.fill('#pk-group', 'Cousins')
+    p.check('[data-pick=g14]')
+    assert p.input_value('#pk-group') == 'Cousins'
+    c.close()
+    c, p = open_plan(pw, base)
+    p.wait_for_selector('#plan .tbody')
+    p.click(seat('t2', 0), modifiers=['Shift']); p.fill('#pickfloat #pk-group', 'Cousins')
+    p.click(seat('t2', 1), modifiers=['Shift'])
+    assert p.input_value('#pickfloat #pk-group') == 'Cousins'
+    p.click('#pickfloat [data-bulk=group]')
+    S = state(p); assert S['guests']['g13']['group'] == S['guests']['g14']['group'] == 'Cousins'
+    c.close()
+
+@test
+def pick_all_label_follows_picks_made_elsewhere(pw, base):
+    c, p = open_plan(pw, base)
+    p.click('#tab-guests'); p.click('[data-ff=unseated]'); p.click('#findres [data-ffpick]')
+    assert p.inner_text('#findres [data-ffpick]') == 'Unpick all 2'
+    p.click('#pickfloat [data-bulk=clear]')
+    assert p.inner_text('#findres [data-ffpick]') == 'Pick all 2'
+    c.close()
+
+@test
+def shift_click_moves_the_tables_tab_stop(pw, base):
+    c, p = open_plan(pw, base)
+    p.wait_for_selector('#plan .tbody')
+    p.click(seat('t2', 3), modifiers=['Shift'])
+    assert p.get_attribute(seat('t2', 3), 'tabindex') == '0' and p.get_attribute(seat('t2', 0), 'tabindex') == '-1'
+    c.close()
