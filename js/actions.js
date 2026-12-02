@@ -11,6 +11,7 @@ import {
   setLang,
   smartLook,
   t,
+  tn,
   uid,
   setDocLang
 } from './core.js';
@@ -34,6 +35,7 @@ import {
   OPEN,
   curTheme,
   doFind,
+  foundIds,
   drawerOpen,
   focusKeyOf,
   guestUrl,
@@ -1050,6 +1052,18 @@ document.addEventListener('click', e => {
       })
     );
   if (d.delrule) return commit(() => (appState.S.rules = appState.S.rules.filter(r => r.id !== d.delrule)));
+  if (d.ffpick) {
+    // C6c: pick (or unpick) every guest the search and filters found; the bar appears over the plan or the list
+    const on = d.ffpick === 'on';
+    foundIds().forEach(id => togglePick(id, on));
+    if (appState.confirmK === 'bulkdel') appState.confirmK = null;
+    renderPlan();
+    doFind();
+    $('#findres [data-ffpick]')?.focus();
+    // on a phone the panel covers the plan and its bar: say what happened
+    if (isPhone()) toast(tn('pkN', appState.pick.length));
+    return;
+  }
   if (d.ff) {
     const F = appState.FINDF;
     if (d.ff === 'clear') Object.assign(F, { unseated: false, side: '', group: '', allergy: false });

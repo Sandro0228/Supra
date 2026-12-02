@@ -482,7 +482,11 @@ function rulesList() {
   }).join('');
   return `${rows ? `<ul class="rules" role="list">${rows}</ul>` : ''}<p class="muted">${t('rulesHint')}</p>`;
 }
+// C6c: the guests the last search or filter found, for "Pick all"
+let FOUND = [];
+const foundIds = () => FOUND.filter(id => appState.S.guests[id]);
 function doFind() {
+  FOUND = [];
   const q = ($('#find')?.value || '').trim().toLowerCase(),
     box = $('#findres'),
     F = appState.FINDF,
@@ -517,7 +521,7 @@ function doFind() {
   appState.S.tables.forEach(x =>
     x.seats.forEach((id, i) => {
       const G = id && appState.S.guests[id];
-      if (G && (!q || has(G.name) || has(G.group)) && keep(G, true))
+      if (G && (!q || has(G.name) || has(G.group)) && keep(G, true) && FOUND.push(id))
         res.push(
           `<button type="button" data-goto="${x.id}:${i}"><span>${esc(G.name)}</span><small>${esc(tName(x))} · ${t('seat')} ${i + 1}${extra(G)}</small></button>`
         );
@@ -525,12 +529,18 @@ function doFind() {
   );
   appState.S.waiting.forEach(id => {
     const G = appState.S.guests[id];
-    if (G && (!q || has(G.name) || has(G.group)) && keep(G, false))
+    if (G && (!q || has(G.name) || has(G.group)) && keep(G, false) && FOUND.push(id))
       res.push(
         `<button type="button" data-wait="${id}"><span>${esc(G.name)}</span><small>${t('waiting')}${extra(G)}</small></button>`
       );
   });
-  if (on && res.length) res.unshift(`<span class="muted small ffcount">${esc(tn('ffCount', res.length))}</span>`);
+  if (FOUND.length && !appState.readOnly) {
+    const all = FOUND.every(id => appState.pick.includes(id));
+    res.unshift(
+      `<div class="ffhead">${on ? `<span class="muted small ffcount">${esc(tn('ffCount', FOUND.length))}</span>` : ''}<button type="button" class="linkbtn" data-ffpick="${all ? 'off' : 'on'}">${esc(tn(all ? 'ffUnpickAll' : 'ffPickAll', FOUND.length))}</button></div>`
+    );
+  } else if (on && res.length)
+    res.unshift(`<span class="muted small ffcount">${esc(tn('ffCount', res.length))}</span>`);
   const MAX = 50; // a one-letter search in a 1000-guest plan would otherwise list hundreds
   box.innerHTML =
     res.length > MAX
@@ -902,6 +912,7 @@ const focusKeyOf = el => {
 };
 
 export {
+  foundIds,
   portraitLook,
   ICON,
   OPEN,
