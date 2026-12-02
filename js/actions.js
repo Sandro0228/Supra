@@ -37,6 +37,7 @@ import {
   curTheme,
   doFind,
   foundIds,
+  hostOffer,
   drawerOpen,
   focusKeyOf,
   guestUrl,
@@ -731,6 +732,23 @@ function act(a) {
       toast(t('matchDone', { n }));
       break;
     }
+    case 'hosts-yes': {
+      // H1c: the guests in the gown and tuxedo become the bride and groom (one undoable step)
+      const o = hostOffer();
+      if (!o) return;
+      commit(() => {
+        Object.assign(appState.S.guests[o.b.id], { host: 'bride', side: 'bride' });
+        Object.assign(appState.S.guests[o.g.id], { host: 'groom', side: 'groom' });
+        appState.S.event.hostsAsked = true;
+      });
+      toast(t('hoDone'));
+      $(appState.panel === 'event' ? '#cp-bride' : '#find')?.focus();
+      return;
+    }
+    case 'hosts-no':
+      commit(() => (appState.S.event.hostsAsked = true));
+      $(appState.panel === 'event' ? '#ev-name' : '#find')?.focus();
+      return;
     case 'unseat':
       if (isHost(curGuest())) return;
       commit(() => {

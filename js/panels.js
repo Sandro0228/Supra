@@ -226,6 +226,7 @@ function renderLeft() {
     h =
       dhead(t('event')) +
       `
+    ${hostOfferBox()}
     <label class="field"><span class="lbl">${t('eventName')}</span><input id="ev-name" class="inp" value="${esc(e.name)}"></label>
     ${coupleFields()}
     <div class="row2 top"><div class="field"><span class="lbl">${t('eventType')}</span>${
@@ -298,6 +299,7 @@ function renderLeft() {
       dhead(t('tabGuests'), esc(t('statGuests', { seatedGuests: seatedG, totalGuests: total }))) +
       planMeter() +
       `
+    ${hostOfferBox()}
     ${(() => {
       const n = invSeatedNo().length;
       return n
@@ -489,6 +491,29 @@ function rulesList() {
     return `<li class="rule ${st.k}"><span class="rtxt"><span>${what}</span>${now ? `<small>${esc(now)}</small>` : ''}</span><span class="pill ${st.k === 'bad' ? 'bad' : ''}">${esc(t(st.k === 'bad' ? 'ruleBroken' : st.k === 'wait' ? 'ruleWait' : 'ruleOk'))}</span>${st.k === 'bad' ? `<button type="button" class="btn sm" data-rshow="${esc(r.id)}">${esc(t('ruleShow'))}</button>` : '<span></span>'}<button type="button" class="x" data-delrule="${esc(r.id)}" aria-label="${esc(t('ruleRemove'))}">×</button></li>`;
   }).join('');
   return `${rows ? `<ul class="rules" role="list">${rows}</ul>` : ''}<p class="muted">${t('rulesHint')}</p>`;
+}
+/* H1c: plans made before the couple were hosts. If the head table has exactly one guest in a gown, and a guest in a
+   tuxedo beside her (or the only one there), ask once whether they are the couple. "Not now" is remembered in
+   S.event.hostsAsked, so the question never comes back. */
+function hostOffer() {
+  const S = appState.S;
+  if (appState.readOnly || S.event.hostsAsked || Object.values(S.guests).some(isHost)) return null;
+  const head = S.tables.find(x => x.shape === 'head');
+  if (!head) return null;
+  const at = head.seats.map(id => id && S.guests[id]),
+    idx = o => at.map((g, i) => (g && g.look?.outfit === o ? i : -1)).filter(i => i >= 0),
+    gowns = idx('gown'),
+    tux = idx('tuxedo');
+  if (gowns.length !== 1) return null;
+  const bi = gowns[0],
+    gi = tux.find(i => Math.abs(i - bi) === 1) ?? (tux.length === 1 ? tux[0] : undefined);
+  return gi === undefined ? null : { b: at[bi], g: at[gi] };
+}
+function hostOfferBox() {
+  const o = hostOffer();
+  return o
+    ? `<div class="confirm hostoffer" role="region" aria-label="${esc(t('hoTitle'))}"><span>${esc(t('hoQ', { b: o.b.name, g: o.g.name }))}</span><div class="row"><button type="button" class="btn sm" data-act="hosts-yes">${esc(t('hoYes'))}</button><button type="button" class="btn sm" data-act="hosts-no">${esc(t('hoNo'))}</button></div></div>`
+    : '';
 }
 /* H1: the couple's names in the Event panel (their looks are changed on their seat like anyone's). Nothing shows
    for an older plan without hosts. */
@@ -947,6 +972,7 @@ const focusKeyOf = el => {
 
 export {
   foundIds,
+  hostOffer,
   portraitLook,
   ICON,
   OPEN,
