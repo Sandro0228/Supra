@@ -108,3 +108,39 @@ def pick_seats_from_the_keyboard(pw, base):
     assert p.is_hidden('#pickfloat')
     assert not c.errors, c.errors
     c.close()
+
+@test
+def pick_everyone_the_filters_found(pw, base):
+    c, p = open_plan(pw, base)
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    p.click('[data-ff=unseated]')
+    assert p.inner_text('#findres [data-ffpick]') == 'Pick all 2'
+    p.click('#findres [data-ffpick]')
+    assert p.inner_text('#pickfloat .lvbarn') == '2 guests picked'
+    assert p.inner_text('#findres [data-ffpick]') == 'Unpick all 2'
+    assert p.evaluate('document.activeElement.dataset.ffpick') == 'off'
+    p.select_option('#pickfloat #pk-table', 't1')                      # seat both at Table 1 from the bar
+    S = state(p); assert S['waiting'] == [] and {'g09', 'g10'} <= set(S['tables'][1]['seats'])
+    p.click('[data-ff=unseated]'); p.fill('#find', 'მარიამ')           # a plain name search can pick too
+    n = p.locator('#findres [data-goto], #findres [data-wait]').count()
+    p.click('#findres [data-ffpick]')
+    assert p.inner_text('#pickfloat .lvbarn') == f'{n + 2} guests picked'
+    p.click('#findres [data-ffpick]')                                   # unpick only these, the other two stay
+    assert p.inner_text('#pickfloat .lvbarn') == '2 guests picked'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def pick_all_in_georgian(pw, base):
+    c, p = open_plan(pw, base, lang='ka')
+    p.click('#tab-guests'); p.click('[data-ff=unseated]')
+    assert p.inner_text('#findres [data-ffpick]') == 'ყველას მონიშვნა (2)'
+    c.close()
+
+@test
+def pick_all_on_a_phone_says_so(pw, base):
+    c, p = open_plan(pw, base, vp=(390, 844))
+    p.click('#tab-guests'); p.click('[data-ff=unseated]'); p.click('#findres [data-ffpick]')
+    p.wait_for_selector('.toast:has-text("2 guests picked")')
+    assert not c.errors, c.errors
+    c.close()
