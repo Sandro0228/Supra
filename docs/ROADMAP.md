@@ -51,7 +51,7 @@ Easy guest list (owner's idea, 2026-12-02: typing 300 names must not be tiring; 
 
 The couple and the wedding party (owner's idea, 2026-12-02):
 - **H1 The couple are the hosts** — split in three: ✅ **H1a** (planner: hosts in new plans, names in the Event panel, kept in the middle of the head table, not counted, picked or invited); ✅ **H1b** migration 014 (the server's free-limit count and `find_seat` skip hosts); ✅ **H1c** older plans are asked once (Guests and Event panels) whether the guest in a gown at the head table and the tuxedo beside her are the couple; "Not now" is remembered (`event.hostsAsked`).
-- **H2 Wedding party roles** — in three: ✅ **H2a** a Role on each guest's card (best man / სიძის მეჯვარე, maid of honour / პატარძლის მეჯვარე, bridesmaid, groomsman), shown above the name tag and in the list view; the couple's tags say Bride / Groom. **H2b** "Seat the wedding party" puts them at the head table beside the couple, each on their side's half. **H2c** Role in the import and the template.
+- **H2 Wedding party roles** — in three: ✅ **H2a** a Role on each guest's card (best man / სიძის მეჯვარე, maid of honour / პატარძლის მეჯვარე, bridesmaid, groomsman), shown above the name tag and in the list view; the couple's tags say Bride / Groom. ✅ **H2b** "Seat the wedding party" (Quick tools, the Event panel's couple section) puts them beside the couple, each on their side's half, closest roles first. **H2c** Role in the import and the template.
 - Check before building: the guest page shows the couple at the head table, and guests can't search for the couple's seat.
 
 Needs owner input first:

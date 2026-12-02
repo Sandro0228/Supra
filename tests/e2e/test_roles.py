@@ -58,3 +58,50 @@ def roles_in_georgian(pw, base):
     tag = p.text_content('#plan .tgrp[data-tg="th"]')
     assert 'სიძის მეჯვარე' in tag and 'პატარძლის მეჯვარე' in tag and 'პატარძალი' in tag, tag
     c.close()
+
+# ---- H2b: seat the wedding party beside the couple ----
+
+def names_at_head(p):
+    s = S(p); h = next(t for t in s['tables'] if t['shape'] == 'head')
+    return [s['guests'][i]['name'] if i else None for i in h['seats']], h
+
+@test
+def the_wedding_party_sits_beside_the_couple(pw, base):
+    # fixture head table: g01 groom, g02 bride, g03, g04; party spread over other tables
+    P = plan(g05='maid', g06='bridesmaid', g13='bestman', g14='groomsman')
+    c, p = open_plan(pw, base, P)
+    p.click('#tab-guests'); p.evaluate("document.querySelectorAll('#left details').forEach(d=>d.open=true)")
+    btn = p.locator('[data-act=seatparty]')
+    assert btn.inner_text() == 'Seat the wedding party (4) beside the couple'
+    btn.click()
+    seats, h = names_at_head(p)
+    G = S(p)['guests']; n = lambda gid: G[gid]['name']
+    b = seats.index(n('g02')); g = seats.index(n('g01'))
+    assert g == b + 1 and b == (len(seats) - 2) // 2                     # the couple exactly in the middle
+    assert seats[b - 1] == n('g05') and seats[b - 2] == n('g06')        # maid of honour, then bridesmaid
+    assert seats[g + 1] == n('g13') and seats[g + 2] == n('g14')        # best man, then groomsman
+    assert n('g03') in seats and n('g04') in seats                      # who sat there before keeps a seat, further out
+    s = S(p)
+    for gid in ('g05', 'g06', 'g13', 'g14'):                            # nobody is in two seats
+        assert sum(t['seats'].count(gid) for t in s['tables']) == 1, gid
+    assert 'beside the couple' in p.inner_text('body')
+    p.click('#undo'); assert names_at_head(p)[0][:2] == [n('g01'), n('g02')]   # one undoable step
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def no_party_button_without_roles_or_couple(pw, base):
+    c, p = open_plan(pw, base, plan())                                   # couple, no roles
+    p.click('#tab-guests'); assert p.locator('[data-act=seatparty]').count() == 0
+    c.close()
+    P = copy.deepcopy(PLAN); P['guests']['g05']['role'] = 'maid'          # roles, no couple
+    c, p = open_plan(pw, base, P)
+    p.click('#tab-guests'); assert p.locator('[data-act=seatparty]').count() == 0
+    c.close()
+
+@test
+def party_button_in_the_event_panel_and_georgian(pw, base):
+    c, p = open_plan(pw, base, plan(g05='maid'), lang='ka')
+    p.click('#tab-event'); p.wait_for_selector('.couple')
+    assert 'წყვილის გვერდით' in p.inner_text('.couple [data-act=seatparty]')
+    c.close()
