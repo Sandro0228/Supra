@@ -160,11 +160,40 @@ function invUncovered() {
   const has = new Set((INV.list || []).filter(i => !i.revoked).flatMap(i => i.members || []));
   return Object.values(appState.S.guests).filter(g => g && !g.anon && g.name && !has.has(g.id));
 }
+/* G5: guests the quick list linked as one household (same `hh`: a couple, or a guest and their partner) share one
+   invitation, named after them. A group that has households in it was typed household by household, so its other
+   guests get one invitation each; groups without households work as before (one invitation per group). */
+const surname = n => (n.split(/\s+/).length > 1 ? n.split(/\s+/).slice(1).join(' ') : '');
+function hhName(gs) {
+  const [a, b] = gs.map(g => g.name.trim());
+  if (gs.length > 2 || b.startsWith(a + ' —')) return t('invHhPlus', { name: a, n: gs.length - 1 });
+  const sa = surname(a);
+  // "Giorgi Kapanadze" + "Ana Kapanadze" → "Giorgi & Ana Kapanadze"
+  return sa && sa === surname(b)
+    ? t('invHhTwo', { a: a.slice(0, a.length - sa.length).trim(), b })
+    : t('invHhTwo', { a, b });
+}
 function invGroupPlan() {
   const by = new Map(),
+    homes = new Map(),
     out = [];
-  invUncovered().forEach(g => {
+  const left = invUncovered();
+  left.forEach(g => g.hh && (homes.get(g.hh) || homes.set(g.hh, []).get(g.hh)).push(g));
+  homes.forEach((gs, k) => gs.length < 2 && homes.delete(k)); // a partner already invited: the other on their own
+  const withHomes = new Set(
+    [...homes.values()]
+      .flat()
+      .map(g => (g.group || '').trim())
+      .filter(Boolean)
+  );
+  homes.forEach(gs => out.push({ name: hhName(gs), members: gs.map(g => g.id) }));
+  left.forEach(g => {
+    if (g.hh && homes.has(g.hh)) return;
     const k = (g.group || '').trim();
+    if (withHomes.has(k)) {
+      out.push({ name: g.name, members: [g.id] });
+      return;
+    }
     if (!k) {
       out.push({ name: g.name, members: [g.id] });
       return;

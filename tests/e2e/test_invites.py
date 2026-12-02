@@ -66,7 +66,7 @@ def invitations_from_groups_with_a_preview(pw, base):
     c, p = open_tab(pw, base)
     n_guests = len(plan()['guests'])
     expected = 2 + (n_guests - 4)           # two families, everyone else on their own
-    assert p.inner_text('[data-inv="groups"]') == 'Make %d invitations from guest groups' % expected
+    assert p.inner_text('[data-inv="groups"]') == 'Make %d invitations from households and groups' % expected
     p.click('[data-inv="groups"]')
     assert '%d invitations will be made' % expected in p.inner_text('#ip-h')
     assert p.evaluate("document.activeElement.dataset.inv") == 'groups-yes'
@@ -209,4 +209,50 @@ def invitations_tab_on_a_phone_in_georgian(pw, base):
     assert p.get_attribute('#drawer', 'aria-modal') == 'true'
     bad = p.evaluate("""[...document.querySelectorAll('#left button')].filter(b=>!b.getAttribute('type')||!(b.getAttribute('aria-label')||b.textContent.trim())).map(b=>b.outerHTML.slice(0,80))""")
     assert not bad, bad
+    c.close()
+
+def household_event():
+    P = copy.deepcopy(PLAN)
+    for g in P['guests'].values(): g['group'] = ''
+    G = P['guests']
+    def set_(gid, name, group, hh=None):
+        G[gid].update(name=name, group=group)
+        if hh: G[gid]['hh'] = hh
+    set_('g13', 'Giorgi Kapanadze', "Bride's family", 'h1'); set_('g14', 'Ana Kapanadze', "Bride's family", 'h1')
+    set_('g15', 'Levan Lomidze', "Bride's family", 'h2'); set_('g16', 'Levan Lomidze — wife', "Bride's family", 'h2')
+    set_('g17', 'Nino Beridze', "Bride's family")                    # same group, no partner: her own invitation
+    set_('g18', 'Eka Abashidze', 'Neighbours'); set_('g12', 'Tamar Tsereteli', 'Neighbours')   # no households: one
+    return event(data=P)
+
+@test
+def households_become_one_invitation_each(pw, base):
+    c, p = open_tab(pw, base, ev=household_event())
+    expected = 2 + 1 + 1 + (18 - 7)                                     # households, Nino, Neighbours, everyone else
+    assert p.inner_text('[data-inv="groups"]') == 'Make %d invitations from households and groups' % expected
+    p.click('[data-inv="groups"]')
+    plan_txt = p.inner_text('.invplan')
+    assert 'Giorgi & Ana Kapanadze · 2 guests' in plan_txt and 'Levan Lomidze +1 · 2 guests' in plan_txt, plan_txt
+    p.click('[data-inv="groups-yes"]'); p.wait_for_selector('.invrow')
+    rows = {r['name']: sorted(r['members']) for r in db(p)}
+    assert rows['Giorgi & Ana Kapanadze'] == ['g13', 'g14'] and rows['Levan Lomidze +1'] == ['g15', 'g16']
+    assert rows['Nino Beridze'] == ['g17'] and "Bride's family" not in rows
+    assert rows['Neighbours'] == ['g12', 'g18']
+    assert len(rows) == expected
+    c.close()
+
+@test
+def a_partner_already_invited_leaves_the_other_on_their_own(pw, base):
+    c, p = open_tab(pw, base, ev=household_event(), invites=[invite(id='i9', token='tokG', name='Giorgi', members=['g13'])])
+    p.click('[data-inv="groups"]')
+    assert 'Ana Kapanadze · 1 guest' in p.inner_text('.invplan')
+    c.close()
+
+@test
+def household_invitations_in_georgian(pw, base):
+    ev = household_event(); G = ev['data']['guests']
+    G['g13']['name'] = 'გიორგი კაპანაძე'; G['g14']['name'] = 'ანა კაპანაძე'
+    c, p = open_tab(pw, base, ev=ev, extra="localStorage.setItem('supra.lang','ka');")
+    assert 'ოჯახებიდან და ჯგუფებიდან' in p.inner_text('[data-inv="groups"]')
+    p.click('[data-inv="groups"]')
+    assert 'გიორგი და ანა კაპანაძე' in p.inner_text('.invplan')
     c.close()
