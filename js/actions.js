@@ -1284,6 +1284,7 @@ document.addEventListener('change', e => {
   if (id === 'ev-type') commit(() => (appState.S.event.type = e.target.value));
   if (id === 'ev-date') commit(() => (appState.S.event.date = e.target.value));
   if (id === 'g-meal') commit(() => (curGuest().meal = e.target.value));
+  if (id === 'g-role') commit(() => (curGuest().role = e.target.value));
   if (id === 'g-kid') commit(() => (curGuest().kid = e.target.checked));
   if (e.target.name === 'lk-mode') {
     setLookup({ mode: e.target.value });
