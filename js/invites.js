@@ -6,6 +6,7 @@ import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
 import { needsPass, paywall } from './access.js';
 import { cardClick, cardPanel } from './cards.js';
+import { coupleDecidesFor, formParts, partsTable } from './timetable.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
    Invitations live in their own table (public.invites, migration 008), not in the plan, so they are saved
    right away and are not part of undo. Part of the planner (app.html); see js/README.md. */
@@ -324,6 +325,7 @@ function invForm() {
       <div class="invpick" id="if-pick">${shown.map(g => `<label class="check"><input type="checkbox" data-invm="${g.id}"${own.has(g.id) ? ' checked' : ''}> <span>${esc(g.name)}${other.has(g.id) ? ` <small class="muted">· ${esc(t('invAlsoIn', { name: other.get(g.id) }))}</small>` : ''}</span></label>`).join('') || `<p class="small muted">${t('invNoGuests')}</p>`}</div>
       <p class="small muted" id="if-n">${esc(tn('invNSelected', f.members.length))}</p></fieldset>
     <label class="field"><span class="lbl">${t('invExtra')}</span><select id="if-extra">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${f.extra === n ? ' selected' : ''}>${n}</option>`).join('')}</select><span class="small muted">${t('invExtraHint')}</span></label>
+    ${formParts(f)}
     <div class="row2"><label class="field"><span class="lbl">${t('invPhone')}</span><input id="if-phone" class="inp" type="tel" inputmode="tel" autocomplete="off" maxlength="32" value="${esc(f.phone)}" placeholder="5XX XX XX XX"></label>
       <label class="field"><span class="lbl">${t('invEmailLbl')}</span><input id="if-email" class="inp" type="email" autocomplete="off" maxlength="254" value="${esc(f.email)}"></label></div>
     <label class="field"><span class="lbl">${t('invLang')}</span><select id="if-lang"><option value="ka"${f.lang === 'ka' ? ' selected' : ''}>ქართული</option><option value="en"${f.lang === 'en' ? ' selected' : ''}>English</option></select></label>
@@ -392,6 +394,7 @@ function invPanel() {
       )}
       <ul class="invlist" aria-label="${esc(t('tabInvites'))}">${list.map(invRow).join('') || `<li class="small muted">${t('invNoneMatch')}</li>`}</ul>`;
   }
+  h += partsTable();
   const name = id => invById(id)?.name || '';
   h += det(
     'invlog',
@@ -438,7 +441,8 @@ function invOpenForm(i) {
         phone: i.phone || '',
         email: i.email || '',
         lang: i.lang || 'ka',
-        revoked: !!i.revoked
+        revoked: !!i.revoked,
+        parts: Array.isArray(i.parts) ? [...i.parts] : null
       }
     : {
         id: null,
@@ -448,7 +452,8 @@ function invOpenForm(i) {
         phone: '',
         email: '',
         lang: appState.S.event.lang === 'en' ? 'en' : 'ka',
-        revoked: false
+        revoked: false,
+        parts: null
       };
 }
 async function invSaveForm() {
@@ -474,6 +479,8 @@ async function invSaveForm() {
     email: f.email.trim() || null,
     lang: f.lang
   };
+  // T4: the parts of the day, only when the couple decide (so a database without migration 015 is never asked)
+  if (coupleDecidesFor(appState.S.event)) row.parts = f.parts;
   const q = f.id
     ? appState.SB.from('invites').update(row).eq('id', f.id)
     : appState.SB.from('invites').insert({ event_id: appState.ROW.id, ...row });
@@ -835,6 +842,8 @@ export {
   invLink,
   invDropGuests,
   invHolding,
+  invPut,
+  invRender,
   invGuestStatus,
   invInput,
   invOfGuest,
