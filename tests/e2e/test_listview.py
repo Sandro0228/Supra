@@ -70,3 +70,36 @@ def list_view_on_a_phone_and_in_georgian(pw, base):
     assert p.inner_text('[data-view=list]') == 'სია' and p.inner_text('[data-view=plan]') == 'გეგმა'
     assert p.get_attribute('#listview', 'aria-label') == 'სტუმრები მაგიდების მიხედვით'
     c.close()
+
+# ---- B3d: big plans open as the list on phones ----
+from bigplan import big_event
+
+PHONE = dict(viewport=(390, 844), has_touch=True, is_mobile=True)
+
+def open_ev(pw, base, events=None, extra='', **kw):
+    c = Ctx(pw, base, events=events, extra=extra, **kw)
+    p = c.goto('/edit/ev1', wait='#viewsw [aria-checked=true]'); p.wait_for_timeout(300)
+    return c, p
+
+def view(p): return p.get_attribute('#viewsw [aria-checked=true]', 'data-view')
+
+@test
+def a_big_plan_opens_as_the_list_on_a_phone(pw, base):
+    c, p = open_ev(pw, base, events=[big_event(150)], **PHONE)
+    assert view(p) == 'list' and p.is_visible('#listview') and p.is_hidden('#scroller')
+    assert 'shown as a list on this phone' in p.inner_text('body')
+    assert p.evaluate("localStorage.getItem('supra.view')") is None          # not saved as a choice
+    p.click('#viewsw [data-view=plan]'); assert view(p) == 'plan'             # a choice made by hand…
+    p.reload(); p.wait_for_selector('#viewsw [aria-checked=true]'); p.wait_for_timeout(300)
+    assert view(p) == 'plan'                                                  # …is kept
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def small_plans_and_computers_keep_the_drawing(pw, base):
+    c, p = open_ev(pw, base, **PHONE)                                      # the fixture: seats big enough
+    assert view(p) == 'plan' and 'shown as a list' not in p.inner_text('body')
+    c.close()
+    c, p = open_ev(pw, base, events=[big_event(150)])                      # a computer
+    assert view(p) == 'plan'
+    c.close()
