@@ -303,7 +303,7 @@ window.SUPRA_I18N = {
       "Your guest page shows only what you publish: the hall and the guests' drawings if you allow them, and a guest's own table and seat when they search for their name, one name at a time. Meals, allergies, groups, notes and the rest of the guest list are never sent to guests. You can unpublish the page or replace its link at any time.",
     'prvRsvpH': 'Invitations and RSVP',
     'prvRsvp':
-      'For each invited household we keep its name, its members and their answers (coming or not, meal, extra guests, allergies, a message), with a log of changes. A phone number or email you add to an invitation is deleted 90 days after the event, or at once when you choose “Delete contact details”. Removing a guest from your plan also removes them from their invitation; an invitation left with nobody and no answer is deleted, with its contact details. If you add a day timetable, each invitation link shows it: every part, or only the parts you invite that household to.',
+      'For each invited household we keep its name, its members and their answers (coming or not, meal, which parts of the day, extra guests, allergies, a message), with a log of changes. A phone number or email you add to an invitation is deleted 90 days after the event, or at once when you choose “Delete contact details”. Removing a guest from your plan also removes them from their invitation; an invitation left with nobody and no answer is deleted, with its contact details. If you add a day timetable, each invitation link shows it: every part, or only the parts you invite that household to.',
     'prvLookH': 'Seat searches',
     'prvLook':
       "To stop people guessing names, we count searches per guest link per hour, without names or addresses, and keep a scrambled (hashed) form of the searcher's internet address for one day to limit how often they can search.",
@@ -575,6 +575,7 @@ window.SUPRA_I18N = {
     'ipNone': 'Invite none',
     'ipCell': '{name}: {part}',
     'ipFormTitle': 'Invited to',
+    'ipCounts': 'Coming, by part of the day',
     'lvA11y': 'Guests by table',
     'lvSeat': 'Seat',
     'lvGuest': 'Guest',
@@ -1077,6 +1078,9 @@ window.SUPRA_I18N = {
     'rsvpAt': '{date}, {time}',
     'rsvpMap': 'Open map',
     'rsvpDay': 'The day',
+    'rsvpComingTo': 'Coming to',
+    'rsvpPickPart': 'Choose at least one part of the day for {name}.',
+    'rsvpOnlyParts': 'Coming to: {parts}',
     'rsvpLead': "We'd love to celebrate with you. Let us know who can come.",
     'rsvpYes': 'Coming',
     'rsvpNo': "Can't come",
@@ -1550,7 +1554,7 @@ window.SUPRA_I18N = {
       'სტუმრების გვერდზე მხოლოდ ის ჩანს, რასაც გამოაქვეყნებ: დარბაზი და სტუმრების ნახატები, თუ ამის ნებას დართავ, და სტუმრის საკუთარი მაგიდა და ადგილი, როცა თავის სახელს ეძებს, ერთ ჯერზე ერთ სახელს. კერძები, ალერგიები, ჯგუფები, შენიშვნები და სტუმრების დანარჩენი სია სტუმრებთან არასდროს იგზავნება. გვერდის გამოქვეყნების გაუქმება ან ბმულის შეცვლა ნებისმიერ დროს შეგიძლია.',
     'prvRsvpH': 'მოსაწვევები და პასუხები',
     'prvRsvp':
-      'თითოეული მოწვეული ოჯახისთვის ვინახავთ მის სახელს, წევრებს და მათ პასუხებს (მოდის თუ არა, კერძი, დამატებითი სტუმრები, ალერგიები, წერილი) და ცვლილებების ისტორიას. მოსაწვევზე დამატებული ტელეფონის ნომერი ან ელფოსტა ღონისძიებიდან 90 დღის შემდეგ იშლება, ან მაშინვე, როცა „საკონტაქტო მონაცემების წაშლას“ აირჩევ. გეგმიდან სტუმრის წაშლისას ის მოსაწვევიდანაც იშლება; მოსაწვევი, რომელშიც აღარავინაა დარჩენილი და პასუხი არ აქვს, საკონტაქტო მონაცემებიანად იშლება. თუ დღის განრიგს დაამატებ, ის ყველა მოსაწვევის ბმულზე ჩანს: მთლიანად ან მხოლოდ ის ნაწილები, რომლებზეც ამ ოჯახს იწვევ.',
+      'თითოეული მოწვეული ოჯახისთვის ვინახავთ მის სახელს, წევრებს და მათ პასუხებს (მოდის თუ არა, კერძი, დღის რომელ ნაწილზე, დამატებითი სტუმრები, ალერგიები, წერილი) და ცვლილებების ისტორიას. მოსაწვევზე დამატებული ტელეფონის ნომერი ან ელფოსტა ღონისძიებიდან 90 დღის შემდეგ იშლება, ან მაშინვე, როცა „საკონტაქტო მონაცემების წაშლას“ აირჩევ. გეგმიდან სტუმრის წაშლისას ის მოსაწვევიდანაც იშლება; მოსაწვევი, რომელშიც აღარავინაა დარჩენილი და პასუხი არ აქვს, საკონტაქტო მონაცემებიანად იშლება. თუ დღის განრიგს დაამატებ, ის ყველა მოსაწვევის ბმულზე ჩანს: მთლიანად ან მხოლოდ ის ნაწილები, რომლებზეც ამ ოჯახს იწვევ.',
     'prvLookH': 'ადგილის ძებნა',
     'prvLook':
       'სახელების გამოცნობის თავიდან ასაცილებლად ვითვლით ძებნებს თითოეული ბმულისთვის საათში, სახელებისა და მისამართების გარეშე, და მძებნელის ინტერნეტ-მისამართის დაშიფრულ (ჰეშირებულ) ფორმას ერთი დღე ვინახავთ, რომ ძებნების სიხშირე შევზღუდოთ.',
@@ -1824,6 +1828,7 @@ window.SUPRA_I18N = {
     'ipNone': 'არავის მოწვევა',
     'ipCell': '{name}: {part}',
     'ipFormTitle': 'მოწვეულია',
+    'ipCounts': 'ვინ მოდის, დღის ნაწილების მიხედვით',
     'lvA11y': 'სტუმრები მაგიდების მიხედვით',
     'lvSeat': 'ადგილი',
     'lvGuest': 'სტუმარი',
@@ -2329,6 +2334,9 @@ window.SUPRA_I18N = {
     'rsvpAt': '{date}, {time}',
     'rsvpMap': 'რუკაზე ნახვა',
     'rsvpDay': 'დღის განრიგი',
+    'rsvpComingTo': 'მოდის',
+    'rsvpPickPart': '{name}: აირჩიე დღის ერთი ნაწილი მაინც.',
+    'rsvpOnlyParts': 'მოდის: {parts}',
     'rsvpLead': 'სიხარულით გელით! მონიშნე, ვინ მოვა.',
     'rsvpYes': 'მოვა',
     'rsvpNo': 'ვერ მოვა',

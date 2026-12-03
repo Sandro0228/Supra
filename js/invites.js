@@ -6,7 +6,7 @@ import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
 import { needsPass, paywall } from './access.js';
 import { cardClick, cardPanel } from './cards.js';
-import { coupleDecidesFor, formParts, partsTable } from './timetable.js';
+import { coupleDecidesFor, formParts, partCounts, partsTable } from './timetable.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
    Invitations live in their own table (public.invites, migration 008), not in the plan, so they are saved
    right away and are not part of undo. Part of the planner (app.html); see js/README.md. */
@@ -360,6 +360,7 @@ function invPanel() {
   ]
     .map(([k, n]) => `<div class="invstat st-${k}"><b>${n}</b><span>${esc(t('invSt_' + k))}</span></div>`)
     .join('')}</div>`;
+  h += partCounts();
   if (INV.form) return h + invForm();
   const plan = INV.plan;
   if (plan)

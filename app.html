@@ -256,6 +256,7 @@ textarea{resize:vertical}
 .ttpart{border:1px solid var(--line);border-radius:var(--r-control);padding:10px 12px;margin:8px 0;background:var(--panel)}
 .ttpart .btn svg{width:14px;height:14px}.ttadd{flex-wrap:wrap}
 @media (max-width:900px){.ttfield .btn,.ttfield .chip,.cardprint .btn,.cardprint select,[data-card=back],[data-card-lang]{min-height:44px}}
+.ipcounts{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:4px;font-size:14px}.ipcounts li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:4px 0}.ipcounts b{font-variant-numeric:tabular-nums}
 .iptable{overflow-x:auto;margin-top:6px}.iptable table{border-collapse:collapse;font-size:13px;width:100%;table-layout:fixed}.iptable thead td{width:27%}
 .iptable th,.iptable td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;vertical-align:bottom}
 .iptable tbody th{text-align:left;font-weight:500;max-width:160px}.iptable thead th span{display:block;font-weight:600;font-size:12px;overflow-wrap:break-word;hyphens:auto}
@@ -504,6 +505,8 @@ body.swapping #plan .tbody{cursor:pointer}
 .rhead h1{margin:0}
 .rvenue{margin:0;color:var(--muted);font-size:15px}.rvenue a{color:var(--accent);font-weight:500;white-space:nowrap}
 /* T3: the day timetable on the RSVP page, between gold hairlines */
+.rparts{grid-column:2;border:0;margin:0;padding:0;display:grid;gap:0;min-width:0}.rextra .rparts{grid-column:auto}.rparts legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:2px}
+.rparts .check{min-height:44px;display:flex;align-items:center;gap:8px}.rsum li{flex-wrap:wrap}.rpartsum{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:400}
 .rtt{margin:18px 0 6px;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}
 .rtt h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .rtt ol{list-style:none;margin:0 auto;padding:0;display:grid;gap:10px;max-width:440px;text-align:left}
