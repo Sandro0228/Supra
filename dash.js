@@ -164,7 +164,7 @@
   function chrome() {
     // setting lang, even to the same value, restyles the whole page: only on change
     if (document.documentElement.lang !== lang) document.documentElement.lang = lang;
-    document.title = t('dTitle');
+    document.title = ROUTE === 'account' && A.state === 'authenticated' ? t('acTitle') + ' · Supra' : t('dTitle'); // B2: the page's own name
     const md = document.querySelector('meta[name=description]');
     if (md) md.content = t('dMeta');
     const th = $('#theme'),
@@ -883,7 +883,7 @@
     <section class="acsec" aria-labelledby="ac-signin"><h2 id="ac-signin">${esc(t('acSignIn'))}</h2>
       <p>${esc(t('acEmail'))}: <b>${esc(email)}</b></p>
       <form id="pwform" class="acform" novalidate aria-labelledby="ac-pw"><h3 id="ac-pw">${esc(t('acPwTitle'))}</h3>
-        <label class="field"><span class="lbl">${esc(t('acPwNew'))}</span><input class="inp" id="pw1" type="password" autocomplete="new-password" minlength="6"${AC.pwErr ? ' aria-invalid="true" aria-describedby="pwerr"' : ''}></label>
+        <label class="field"><span class="lbl">${esc(t('acPwNew'))}</span><input class="inp" id="pw1" type="password" autocomplete="new-password" minlength="6" aria-describedby="pwrule${AC.pwErr ? ' pwerr' : ''}"${AC.pwErr ? ' aria-invalid="true"' : ''}></label><p class="small" id="pwrule">${esc(t('acPwRule'))}</p>
         <label class="field"><span class="lbl">${esc(t('acPwAgain'))}</span><input class="inp" id="pw2" type="password" autocomplete="new-password" minlength="6"${AC.pwErr ? ' aria-invalid="true" aria-describedby="pwerr"' : ''}></label>
         ${AC.pwErr ? `<p class="msg err" id="pwerr" role="alert">${esc(AC.pwErr)}</p>` : ''}${AC.pwOk ? `<p class="msg" role="status">${esc(t('acPwDone'))}</p>` : ''}
         <div class="row"><button type="submit" class="btn">${esc(t('acPwSave'))}</button></div></form>

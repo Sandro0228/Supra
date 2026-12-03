@@ -206,6 +206,10 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .acform{display:grid;gap:10px;max-width:420px}
 .account .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .account a{color:var(--accent)}.account a.btn{color:var(--ink)}
+/* B2: long (Georgian) labels wrap instead of running off a 320 px screen; links are at least 24 px tall */
+.account .btn{white-space:normal;max-width:100%;text-align:center;height:auto;min-height:44px}
+.account .row>a:not(.btn),.account p>a{display:inline-flex;align-items:center;min-height:24px;overflow-wrap:anywhere}
+.account .acsec,.account .acform{min-width:0}.account .inp{max-width:100%}
 .aclist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 /* home: greeting, the next wedding and its next step; the feast painting above once it exists */
 .home{display:grid;gap:clamp(20px,3vw,32px)}
