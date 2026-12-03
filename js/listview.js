@@ -14,6 +14,14 @@ function storedView() {
     return 'plan';
   }
 }
+// whether this device has a Plan / List choice made by hand (B3d keeps it)
+function hasStoredView() {
+  try {
+    return localStorage.getItem(VIEW_KEY) !== null;
+  } catch (e) {
+    return false;
+  }
+}
 function setView(v) {
   appState.view = v === 'list' ? 'list' : 'plan';
   try {
@@ -264,5 +272,6 @@ export {
   renderViewSwitch,
   setView,
   storedView,
+  hasStoredView,
   togglePick
 };

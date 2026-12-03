@@ -13,17 +13,17 @@ import {
   UL,
   setDocLang
 } from './core.js';
-import { CFG, makeHosts, normalize } from './state.js';
+import { CFG, makeHosts, normalize, toast } from './state.js';
 import { autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
-import { renderPlan } from './actions.js';
+import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
 import { route } from './guest.js';
 import { rsvpDraftFrom } from './rsvp.js';
 import { invRefresh } from './invites.js';
 import { showConflict } from './conflict.js';
 import { loadAccess } from './access.js';
-import { storedView } from './listview.js';
+import { hasStoredView, storedView } from './listview.js';
 /* Startup: decides the page (planner, guest page or RSVP) and loads its data. Part of the planner (app.html); see js/README.md. */
 /* ---------------- boot ---------------- */
 function measure() {
@@ -269,6 +269,16 @@ async function boot() {
   if (appState.MODE === 'edit' && !appState.readOnly && ['event', 'guests', 'invites', 'share'].includes(startPanel))
     appState.panel = startPanel;
   route();
+  // B3d: on a phone, a plan whose seats would be too small to tap opens as the list (unless a view was chosen by hand
+  // on this device; the switch made here isn't saved as a choice)
+  if (appState.MODE === 'edit' && appState.view === 'plan' && isPhone() && !hasStoredView()) {
+    const s = document.querySelector('#plan .seat');
+    if (s && s.getBoundingClientRect().width < 24) {
+      appState.view = 'list';
+      renderAll();
+      toast(t('lvAuto'));
+    }
+  }
   document.fonts?.ready.then(() => {
     if (!appState.guestMode) renderPlan();
   });
