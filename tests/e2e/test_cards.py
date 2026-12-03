@@ -77,3 +77,74 @@ def georgian_planner_shows_a_georgian_card(pw, base):
     # every wording choice is a named radio, 44 px tall
     assert p.evaluate("[...document.querySelectorAll('[data-card-text]')].every(b => b.getAttribute('role') === 'radio' && b.textContent.trim() && b.getBoundingClientRect().height >= 44)")
     c.close()
+
+# F2b printing. Stand-ins for the CDN libraries: jsPDF records each page's format and images, QRCode records the
+# links it was asked to draw (and draws a small canvas).
+FAKE_PDF = """window.jspdf={jsPDF:function(o){window.__pdf={pages:[{format:o.format,images:[]}],unit:o.unit,props:null};
+  this.addPage=(f,orient)=>{window.__pdf.pages.push({format:f,images:[]});return this};
+  this.addImage=(url,type,x,y,w,h)=>{window.__pdf.pages[window.__pdf.pages.length-1].images.push({type,x,y,w,h,len:url.length});return this};
+  this.setProperties=p=>{window.__pdf.props=p};this.output=()=>new Blob(['%PDF-fake'],{type:'application/pdf'})}};"""
+FAKE_QR = """window.QRCode=function(el,o){window.__qr=(window.__qr||[]).concat(o.text);const c=document.createElement('canvas');
+  c.width=o.width;c.height=o.height;c.getContext('2d').fillRect(0,0,8,8);el.appendChild(c)};window.QRCode.CorrectLevel={M:0};"""
+CAPTURE = """window.__downloads=[];HTMLAnchorElement.prototype.click=function(){if(this.download)window.__downloads.push(this.download)};"""
+
+def five_invites():
+    names = ['Beridze family', 'Gelashvili family', 'Nino Kapanadze', 'Lasha & Teona', 'Colleagues']
+    return [invite(id='i%d' % k, token='tok%d' % k, name=n, members=[]) for k, n in enumerate(names)] + \
+           [invite(id='ix', token='tokOff', name='Turned off', members=[], revoked=True)]
+
+def printer(pw, base, invites):
+    P = plan(); P['event'].update(time='18:00', venue='Restaurant Iveria, Tbilisi')
+    c, p = open_tab(pw, base, invites=invites, ev=event(data=P))
+    for r, body in (('**/jspdf.umd.min.js', FAKE_PDF), ('**/qrcode.min.js', FAKE_QR)):
+        c.ctx.route(r, lambda route, *_, b=body: route.fulfill(body=b, content_type='text/javascript'))
+    p.evaluate(CAPTURE)
+    open_cards(p)
+    return c, p
+
+@test
+def four_cards_on_each_a4_sheet_with_their_own_codes(pw, base):
+    c, p = printer(pw, base, five_invites())
+    assert '5 cards' in p.inner_text('.cardprint'), p.inner_text('.cardprint')
+    p.click('[data-card=pdf4]')
+    p.wait_for_function("window.__downloads.length > 0", timeout=20000)
+    assert p.evaluate("window.__downloads[0]").endswith('.pdf')
+    pdf = p.evaluate("window.__pdf")
+    assert pdf['unit'] == 'mm' and [pg['format'] for pg in pdf['pages']] == ['a4', 'a4'], pdf['pages']
+    for pg in pdf['pages']:
+        im = pg['images']
+        assert len(im) == 1 and im[0]['type'] == 'JPEG' and (im[0]['w'], im[0]['h']) == (210, 297) and im[0]['len'] > 5000
+    assert p.evaluate("window.__qr") == ['%s/r/tok%d' % (base, k) for k in range(5)]
+    assert 'All 5 cards are in the PDF' in p.inner_text('#card-prog')
+    assert not p.is_disabled('[data-card=pdf4]')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def one_a6_card_per_page_and_one_picture(pw, base):
+    c, p = printer(pw, base, five_invites()[:2])
+    p.click('[data-card=pdf1]')
+    p.wait_for_function("window.__downloads.length > 0", timeout=20000)
+    pdf = p.evaluate("window.__pdf")
+    assert [pg['format'] for pg in pdf['pages']] == ['a6', 'a6']
+    assert all((pg['images'][0]['w'], pg['images'][0]['h']) == (105, 148) for pg in pdf['pages'])
+    # a picture of the second household's card
+    p.select_option('#card-hh', 'i1')
+    p.click('[data-card=png]')
+    p.wait_for_function("window.__downloads.length > 1", timeout=20000)
+    name = p.evaluate("window.__downloads[1]")
+    assert name.endswith('-gelashvili-family.png') or name.endswith('Gelashvili-family.png'), name
+    assert p.evaluate("window.__qr").pop() == base + '/r/tok1'
+    assert 'Gelashvili family' in p.inner_text('#card-prog')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def without_invitations_it_says_to_make_them_first(pw, base):
+    c, p = open_tab(pw, base)
+    open_cards(p)
+    assert 'Make the invitations first' in p.inner_text('.cardprint')
+    assert p.locator('[data-card=pdf4]').count() == 0
+    p.click('[data-lang=ka]'); p.wait_for_timeout(150)
+    assert 'ჯერ მოსაწვევები შექმენი' in p.inner_text('.cardprint')
+    c.close()

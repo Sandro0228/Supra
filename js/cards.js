@@ -1,12 +1,13 @@
-import { UL, appState, esc, isHost, t } from './core.js';
-import { P, commit, splitCouple } from './state.js';
-import { radios } from './panels.js';
+import { $, UL, appState, esc, isHost, t, tn } from './core.js';
+import { P, commit, splitCouple, toast } from './state.js';
+import { PDFLIB, QRLIB, loadScript, logSafe, radios } from './panels.js';
+import { fname, offerFile } from './files.js';
 import { fmtDate } from './guest.js';
-import { INV } from './invites.js';
+import { INV, invLink } from './invites.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
-   comes next (F2b). Part of the planner (app.html); see js/README.md. */
+   is F2b, at the end of this file. Part of the planner (app.html); see js/README.md. */
 const CW = 420,
   CH = 592,
   TEXTS = 3, // suggested wordings per language: cardT0Top/cardT0Bottom …
@@ -77,51 +78,57 @@ function cardWords(c, household) {
     scan: inLang(L, 'cardScan')
   };
 }
-/* One A6 card as SVG markup (no outer <svg>), viewBox 0 0 420 592. Design "classic": paper, a double gold
-   hairline frame, the couple's names in the event's accent colour. */
-function cardSVG(c, household) {
+const SERIF = "'Noto Serif Display', 'Noto Serif Georgian', Georgia, serif",
+  SANS = "'Noto Sans', 'Noto Sans Georgian', sans-serif",
+  QR = { x: CW / 2 - 42, y: 448, s: 84 }; // where the household's answer code goes
+/* One card as a layout: the picture (paper, frame, ornaments) as SVG without text, and the lines of text. The preview
+   draws both as SVG; printing draws the picture once and the text on a canvas with the page's own fonts (an SVG
+   turned into a picture can't use web fonts). Design "classic": a double gold hairline frame, the couple's names in
+   the event's accent colour. Units: 420 × 592, 4 per millimetre. */
+function cardLayout(c, household) {
   const p = P(),
     w = cardWords(c, household),
     mid = CW / 2,
-    serif = 'Noto Serif Display, Noto Serif Georgian, Georgia, serif',
-    sans = 'Noto Sans, Noto Sans Georgian, sans-serif',
-    txt = (y, s, size, more = '') =>
-      s ? `<text x="${mid}" y="${y}" text-anchor="middle" font-size="${size}" ${more}>${esc(s)}</text>` : '',
     diamond = (y, r = 5) =>
       `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${GOLD}"/>`;
-  let s = `<rect width="${CW}" height="${CH}" fill="${PAPER}"/>`;
-  s += `<rect x="14" y="14" width="${CW - 28}" height="${CH - 28}" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`;
-  s += `<rect x="21" y="21" width="${CW - 42}" height="${CH - 42}" fill="none" stroke="${GOLD}" stroke-width=".5"/>`;
-  s += diamond(48);
-  s += `<path d="M${mid - 60},48 H${mid - 12} M${mid + 12},48 H${mid + 60}" stroke="${GOLD}" stroke-width=".8"/>`;
-  s += `<g font-family="${sans}" fill="${p.ink}">${txt(84, w.forLine, 13, 'letter-spacing=".5" opacity=".75"')}</g>`;
-  s += `<g font-family="${serif}" fill="${p.ink}">`;
-  s += txt(148, w.top, 19);
+  let art = `<rect width="${CW}" height="${CH}" fill="${PAPER}"/>`;
+  art += `<rect x="14" y="14" width="${CW - 28}" height="${CH - 28}" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`;
+  art += `<rect x="21" y="21" width="${CW - 42}" height="${CH - 42}" fill="none" stroke="${GOLD}" stroke-width=".5"/>`;
+  art += diamond(48);
+  art += `<path d="M${mid - 60},48 H${mid - 12} M${mid + 12},48 H${mid + 60}" stroke="${GOLD}" stroke-width=".8"/>`;
+  art +=
+    `<path d="M${mid - 70},296 H${mid - 12} M${mid + 12},296 H${mid + 70}" stroke="${GOLD}" stroke-width=".8"/>` +
+    diamond(296, 4);
+  const texts = [],
+    add = (y, s, size, font, more) => s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1 }, more));
+  add(84, w.forLine, 13, SANS, { alpha: 0.75 });
+  add(148, w.top, 19, SERIF);
   // the names as large as fit in 360 units: Georgian letters are about 0.62 em wide, Latin ones about 0.5 em; at the
   // smallest size a still longer line is squeezed to the width rather than run off the card
   const em = /[Ⴀ-ჿ]/.test(w.couple) ? 0.62 : 0.5,
-    want = 360 / (Math.max(8, w.couple.length) * em),
-    nameSize = Math.round(Math.max(22, Math.min(42, want)));
-  s += txt(
-    210,
-    w.couple,
-    nameSize,
-    `fill="${p.accent}"${want < 22 ? ' textLength="360" lengthAdjust="spacingAndGlyphs"' : ''}`
+    want = 360 / (Math.max(8, w.couple.length) * em);
+  add(210, w.couple, Math.round(Math.max(22, Math.min(42, want))), SERIF, { fill: p.accent, fit: want < 22 ? 360 : 0 });
+  add(262, w.bottom, 19, SERIF);
+  add(340, w.date, 22, SERIF);
+  add(372, w.time, 18, SERIF);
+  wrap(w.venue, 34, 2).forEach((l, i) => add(404 + i * 20, l, 14, SANS));
+  add(554, w.scan, 11, SANS, { alpha: 0.75 });
+  return { art, texts };
+}
+/* The preview as SVG markup (no outer <svg>), viewBox 0 0 420 592; without a QR code, its place is marked. */
+function cardSVG(c, household) {
+  const { art, texts } = cardLayout(c, household);
+  return (
+    art +
+    `<rect x="${QR.x}" y="${QR.y}" width="${QR.s}" height="${QR.s}" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" stroke-dasharray="4 4"/>` +
+    `<text x="${CW / 2}" y="${QR.y + 47}" text-anchor="middle" font-family="${SANS}" font-size="13" fill="${GOLD}">QR</text>` +
+    texts
+      .map(
+        x =>
+          `<text x="${CW / 2}" y="${x.y}" text-anchor="middle" font-family="${esc(x.font)}" font-size="${x.size}" fill="${x.fill}"${x.alpha < 1 ? ` opacity="${x.alpha}"` : ''}${x.fit ? ` textLength="${x.fit}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(x.s)}</text>`
+      )
+      .join('')
   );
-  s += txt(262, w.bottom, 19);
-  s += '</g>';
-  s +=
-    `<path d="M${mid - 70},296 H${mid - 12} M${mid + 12},296 H${mid + 70}" stroke="${GOLD}" stroke-width=".8"/>` +
-    diamond(296, 4);
-  s += `<g font-family="${serif}" fill="${p.ink}">${txt(340, w.date, 22)}${txt(372, w.time, 18)}</g>`;
-  s += `<g font-family="${sans}" fill="${p.ink}">${wrap(w.venue, 34, 2)
-    .map((l, i) => txt(404 + i * 20, l, 14))
-    .join('')}</g>`;
-  // where each household's own answer QR code goes
-  s += `<rect x="${mid - 42}" y="448" width="84" height="84" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" stroke-dasharray="4 4"/>`;
-  s += `<text x="${mid}" y="495" text-anchor="middle" font-family="${sans}" font-size="13" fill="${GOLD}">QR</text>`;
-  s += `<g font-family="${sans}" fill="${p.ink}">${txt(554, w.scan, 11, 'opacity=".75"')}</g>`;
-  return s;
 }
 // The first invitation's household name for the preview, else a sample one.
 function sampleHousehold(lang) {
@@ -157,7 +164,162 @@ function cardPanel() {
       html: `${esc(inLang(c.lang, `cardT${k}Top`))} … ${esc(inLang(c.lang, `cardT${k}Bottom`))}`
     }))
   )}</div>`;
+  return h + printSection();
+}
+/* F2b: one card per invitation (household), each with its name and its own answer code. */
+function printSection() {
+  let h = `<section class="cardprint" aria-labelledby="cp-h"><h4 id="cp-h">${t('cardPrint')}</h4>`;
+  if (!INV.list) return h + `<p class="small muted" role="status">${t('invLoading')}</p></section>`;
+  const L = liveInvites(),
+    dis = PRINT.busy ? ' disabled aria-busy="true"' : '';
+  if (!L.length)
+    return (
+      h +
+      `<p class="small muted">${t('cardNoInv')}</p><div class="row"><button type="button" class="btn" data-card="back">${t('cardBack')}</button></div></section>`
+    );
+  h += `<p class="small muted">${esc(tn('cardPrintN', L.length))}</p>`;
+  h += `<div class="row"><button type="button" class="btn primary" data-card="pdf4"${dis}>${t('cardPdf4')}</button></div>`;
+  h += `<p class="small muted">${t('cardPdf4Hint')}</p>`;
+  h += `<div class="row"><button type="button" class="btn" data-card="pdf1"${dis}>${t('cardPdf1')}</button></div>`;
+  h += `<div class="field"><label class="lbl" for="card-hh">${t('cardPng')}</label><div class="row cardpng"><select id="card-hh" class="inp">${L.map(
+    i => `<option value="${esc(i.id)}"${i.id === PRINT.hh ? ' selected' : ''}>${esc(i.name || '')}</option>`
+  ).join('')}</select><button type="button" class="btn" data-card="png"${dis}>${t('cardPngBtn')}</button></div></div>`;
+  h += `<p id="card-prog" class="small muted" role="status" aria-live="polite">${esc(PRINT.msg)}</p></section>`;
   return h;
+}
+const PRINT = { busy: false, msg: '', hh: '' }; // only this file changes it
+const liveInvites = () => (INV.list || []).filter(i => !i.revoked);
+function setMsg(m) {
+  PRINT.msg = m;
+  const el = $('#card-prog');
+  if (el) el.textContent = m;
+}
+function setBusy(on) {
+  PRINT.busy = on;
+  document.querySelectorAll('[data-card=pdf4],[data-card=pdf1],[data-card=png]').forEach(b => {
+    b.disabled = on;
+    if (on) b.setAttribute('aria-busy', 'true');
+    else b.removeAttribute('aria-busy');
+  });
+}
+const loadImg = src =>
+  new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = no;
+    im.src = src;
+  });
+// The household's answer link as a QR code (the same library as the guest-link QR in the Share tab).
+function qrCanvas(text, px) {
+  const box = document.createElement('div');
+  new window.QRCode(box, {
+    text,
+    width: px,
+    height: px,
+    colorDark: '#24302A',
+    colorLight: '#FFFFFF',
+    correctLevel: window.QRCode.CorrectLevel.M
+  });
+  return box.querySelector('canvas');
+}
+/* Draws one household's card at S pixels per unit; `art` is the card's picture, drawn once per print. */
+function drawCard(x, art, c, inv, S) {
+  const { texts } = cardLayout(c, inv.name || '');
+  x.drawImage(art, 0, 0, CW * S, CH * S);
+  x.textAlign = 'center';
+  texts.forEach(l => {
+    x.globalAlpha = l.alpha;
+    x.fillStyle = l.fill;
+    x.font = `${l.size * S}px ${l.font}`;
+    x.fillText(l.s, (CW / 2) * S, l.y * S, (l.fit || CW - 60) * S);
+  });
+  x.globalAlpha = 1;
+  const q = qrCanvas(invLink(inv), Math.round(QR.s * S));
+  if (q) x.drawImage(q, QR.x * S, QR.y * S, QR.s * S, QR.s * S);
+}
+async function printCards(kind) {
+  if (PRINT.busy) return;
+  const L = liveInvites().filter(i => kind !== 'png' || i.id === ($('#card-hh')?.value || PRINT.hh));
+  if (!L.length) return;
+  const c = cardOf(appState.S.event);
+  setBusy(true);
+  try {
+    await loadScript(QRLIB);
+    if (kind !== 'png') await loadScript(PDFLIB);
+    // a4: four cards on an A4 sheet at 300 dpi (2480 × 3508); a6 and png: one card at 1260 × 1776 (about 300 dpi)
+    const S = kind === 'a4' ? 2480 / 2 / CW : 3,
+      art = await loadImg(
+        'data:image/svg+xml;charset=utf-8,' +
+          encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW * S}" height="${CH * S}">${cardLayout(c, '').art}</svg>`
+          )
+      );
+    if (document.fonts?.load)
+      await Promise.all(
+        L.slice(0, 1)
+          .flatMap(i => cardLayout(c, i.name || '').texts)
+          .map(l => document.fonts.load(`${l.size * S}px ${l.font}`, l.s).catch(() => {}))
+      );
+    const one = document.createElement('canvas');
+    one.width = Math.round(CW * S);
+    one.height = Math.round(CH * S);
+    const ox = one.getContext('2d');
+    if (kind === 'png') {
+      drawCard(ox, art, c, L[0], S);
+      const b = await new Promise(ok => one.toBlob(ok, 'image/png'));
+      offerFile(fname('-' + (L[0].name || t('cardFile')).replace(/[^\p{L}\p{N}]+/gu, '-') + '.png'), b);
+      setMsg(t('cardPngDone', { name: L[0].name || '' }));
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: kind, compress: true });
+    let sheet = null,
+      sx = null;
+    for (let k = 0; k < L.length; k++) {
+      setMsg(t('cardProg', { a: k + 1, b: L.length }));
+      await new Promise(r => setTimeout(r)); // let the progress line show
+      ox.clearRect(0, 0, one.width, one.height);
+      drawCard(ox, art, c, L[k], S);
+      if (kind === 'a6') {
+        if (k) doc.addPage('a6', 'portrait');
+        doc.addImage(one.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 105, 148, undefined, 'FAST');
+        continue;
+      }
+      // four to a sheet, two by two, with light cut lines between them
+      const pos = k % 4;
+      if (!pos) {
+        sheet = document.createElement('canvas');
+        sheet.width = 2480;
+        sheet.height = 3508;
+        sx = sheet.getContext('2d');
+        sx.fillStyle = '#FFFFFF';
+        sx.fillRect(0, 0, 2480, 3508);
+      }
+      sx.drawImage(one, (pos % 2) * 1240, Math.floor(pos / 2) * 1754);
+      if (pos === 3 || k === L.length - 1) {
+        sx.strokeStyle = '#BBBBBB';
+        sx.lineWidth = 2;
+        sx.setLineDash([18, 14]);
+        sx.beginPath();
+        sx.moveTo(1240, 0);
+        sx.lineTo(1240, 3508);
+        sx.moveTo(0, 1754);
+        sx.lineTo(2480, 1754);
+        sx.stroke();
+        if (k > 3) doc.addPage('a4', 'portrait');
+        doc.addImage(sheet.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      }
+    }
+    doc.setProperties({ title: t('cardTitle') + ' · ' + (appState.S.event.name || ''), creator: 'Supra' });
+    offerFile(fname('-' + t('cardFile') + '.pdf'), doc.output('blob'));
+    setMsg(tn('cardPdfDone', L.length));
+  } catch (e) {
+    logSafe('cards', e);
+    setMsg('');
+    toast(t('pdfFail'));
+  } finally {
+    setBusy(false);
+  }
 }
 function setCard(change) {
   commit(() => {
@@ -177,6 +339,11 @@ function cardClick(b) {
   }
   if (d.cardText != null) {
     setCard({ text: +d.cardText });
+    return true;
+  }
+  if (d.card === 'pdf4' || d.card === 'pdf1' || d.card === 'png') {
+    PRINT.hh = $('#card-hh')?.value || PRINT.hh;
+    printCards(d.card === 'pdf4' ? 'a4' : d.card === 'pdf1' ? 'a6' : 'png');
     return true;
   }
   return false;

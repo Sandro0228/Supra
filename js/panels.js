@@ -1035,6 +1035,7 @@ export {
   ICON,
   OPEN,
   PDFLIB,
+  QRLIB,
   XLSXLIB,
   curTheme,
   det,

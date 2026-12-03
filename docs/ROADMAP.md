@@ -69,7 +69,8 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.
 - **F2 Invitation card designer** (owner, 2026-12-03: the couple design them; A6, 105 × 148 mm):
   - **F2a** ✅ (2026-12-03) "Design the invitation cards" in the Invitations tab: a live A6 preview with the couple's names, date, time and place, one household's name and where its QR code goes; card language and three suggested wordings in en/ka, saved in the plan (`S.event.card`, `js/cards.js`).
-  - **F2b** printing: one card per household with its name and its own RSVP QR code, as a PDF (several A6 cards per A4 sheet, or one per page) and a PNG for WhatsApp.
+  - **F2b** ✅ (2026-12-03) printing: one card per invitation (turned-off ones skipped) with the household's name and its own RSVP QR code: a PDF with four A6 cards on each A4 sheet and grey cut lines (home printing), a PDF with one A6 card per page (print shops), and a PNG of one household's card for WhatsApp or Viber. Drawn on a canvas at about 300 dpi so the page's fonts print.
+  - Owner confirmed (2026-12-03) that the timetable offers both ways: each couple picks whether they choose who goes where (T4) or the guests do (T5).
   - **F2c** the couple's own words, colour and font choices.
   - **F2d** three or four more designs (new frames and ornaments from Gemini, like the feast painting).
   - **F2e** (later) AI-suggested wordings: needs a server function and an API key, with a running cost.
