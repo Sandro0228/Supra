@@ -150,3 +150,60 @@ def couple_offer_in_georgian(pw, base):
     assert 'ნინო კაპანაძე და ლაშა ბერიძე პატარძალი და სიძე არიან?' in p.inner_text('.hostoffer')
     assert p.inner_text('[data-act=hosts-yes]') == 'დიახ, ისინი წყვილი არიან'
     c.close()
+
+# ---- H1d: marking the couple by hand on a guest's card, when H1c can't tell ----
+
+def no_pair(pw, base, lang='', path='/edit/ev1'):
+    P = copy.deepcopy(PLAN); P['guests']['g03']['look']['outfit'] = 'gown'          # two gowns: H1c can't tell
+    P['guests']['g01']['role'] = 'bestman'
+    c = Ctx(pw, base, events=[new_event(data=P)], extra="localStorage.setItem('supra.lang','%s');" % lang if lang else '')
+    p = c.goto(path, wait='#plan .tbody')
+    return c, p
+
+def open_card(p, i):
+    p.click('#plan .seat[data-t="th"][data-i="%d"]' % i); p.wait_for_selector('#g-name')
+    p.evaluate("document.querySelectorAll('#right details').forEach(d=>d.open=true)")
+
+@test
+def the_couple_can_be_marked_by_hand(pw, base):
+    c, p = no_pair(pw, base, path='/edit/ev1?panel=event')
+    p.wait_for_selector('#left .dhead')
+    assert p.locator('.hostoffer').count() == 0
+    assert 'Open the seat of either of them' in p.inner_text('#left .mhhint')       # the Event panel says where
+    seats0 = head(S(p))['seats'][:]
+    open_card(p, 3)                                                                 # ანა ხუციშვილი, at the end
+    gid = seats0[3]
+    assert [p.inner_text(x) for x in ['[data-act=mkhost-bride]', '[data-act=mkhost-groom]']] == ['This is the bride', 'This is the groom']
+    p.click('[data-act=mkhost-bride]')
+    s = S(p); g = s['guests'][gid]
+    assert (g['host'], g['side'], g['look']['outfit']) == ('bride', 'bride', 'gown')
+    assert head(s)['seats'][1] == gid                                               # the middle of the head table (bride first)
+    assert p.input_value('#g-name') == g['name'] and p.evaluate("document.activeElement.id") == 'g-name'   # still her card
+    assert p.locator('[data-act^=mkhost]').count() == 0                             # nothing to mark on a host's card
+    assert 'is the bride now' in p.inner_text('body')
+    # the groom: only that choice is left; his role goes, he moves beside her
+    open_card(p, 0); gid2 = head(S(p))['seats'][0]
+    assert p.locator('[data-act=mkhost-bride]').count() == 0
+    p.click('[data-act=mkhost-groom]')
+    s = S(p); h = hosts(s)
+    assert (h['bride']['id'], h['groom']['id']) == (gid, gid2) and head(s)['seats'][1:3] == [gid, gid2]
+    assert 'role' not in h['groom'] and s['event']['hostsAsked'] is True
+    open_card(p, 0); assert p.locator('[data-act^=mkhost]').count() == 0            # both there: no more choices
+    p.click('#tab-event'); p.wait_for_selector('#cp-bride')
+    assert p.locator('.mhhint').count() == 0 and p.input_value('#cp-groom') == h['groom']['name']
+    p.click('#undo'); assert set(hosts(S(p))) == {'bride'}                          # one Undo each
+    p.click('#undo'); assert not hosts(S(p)) and head(S(p))['seats'] == seats0
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def marking_the_couple_in_georgian(pw, base):
+    c, p = no_pair(pw, base, lang='ka', path='/edit/ev1?panel=event')
+    p.wait_for_selector('#left .mhhint')
+    assert '„ეს პატარძალია“' in p.inner_text('#left .mhhint')
+    open_card(p, 3)
+    assert p.inner_text('[data-act=mkhost-groom]') == 'ეს სიძეა'
+    p.click('[data-act=mkhost-groom]')
+    assert 'ახლა სიძეა' in p.inner_text('body')
+    assert not c.errors, c.errors
+    c.close()
