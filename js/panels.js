@@ -90,7 +90,7 @@ function renderTop() {
   $('#evname').textContent = appState.S.event.name || 'Supra';
   if (!appState.guestMode) document.title = t('editTitle', { event: appState.S.event.name || 'Supra' });
   $('#stats').innerHTML =
-    `<span>${esc(t('statSeats', { occupied: seated, capacity: cap }))}${appState.S.waiting.length ? ` · ${esc(tn('nUnseated', appState.S.waiting.length))}` : ''}</span>${sides.bride || sides.groom ? `<span class="sides">${['bride', 'groom'].map(k => `<span title="${esc(t(k))}"><i style="background:${SIDE_COL[k]}" aria-hidden="true"></i>${esc(t(k === 'bride' ? 'statBride' : 'statGroom', { n: sides[k] }))}</span>`).join('')}</span>` : ''}${nb ? `<button type="button" class="warn" data-panel="guests" data-open="rules" aria-label="${esc(tn('rulesBrokenN', nb))}" title="${esc(tn('rulesBrokenN', nb))}"><span aria-hidden="true">⚠ ${nb}</span></button>` : ''}`;
+    `<span><span class="stlong">${esc(t('statSeats', { occupied: seated, capacity: cap }))}</span><span class="stshort">${esc(t('statSeatsShort', { occupied: seated, capacity: cap }))}</span>${appState.S.waiting.length ? ` · ${esc(tn('nUnseated', appState.S.waiting.length))}` : ''}</span>${sides.bride || sides.groom ? `<span class="sides">${['bride', 'groom'].map(k => `<span title="${esc(t(k))}"><i style="background:${SIDE_COL[k]}" aria-hidden="true"></i>${esc(t(k === 'bride' ? 'statBride' : 'statGroom', { n: sides[k] }))}</span>`).join('')}</span>` : ''}${nb ? `<button type="button" class="warn" data-panel="guests" data-open="rules" aria-label="${esc(tn('rulesBrokenN', nb))}" title="${esc(tn('rulesBrokenN', nb))}"><span aria-hidden="true">⚠ ${nb}</span></button>` : ''}`;
   const cur = !appState.sel.kind && appState.panel,
     tabs = [
       ['event', 'event'],
