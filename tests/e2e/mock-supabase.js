@@ -457,10 +457,26 @@
       closed: ev.rsvp_open === false || (dl !== null && Date.now() >= new Date(dl).getTime())
     });
   }
-  function rsvpClean(inv, a) {
+  // migration 016: parts in an answer are distinct ids of 1–40 characters, at most six (supra_clean_parts)
+  function cleanParts(v, strict, bad) {
+    if (v == null) return null;
+    if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) {
+      if (strict) bad('parts must be a list of part ids');
+      return null;
+    }
+    return [...new Set(v.filter(x => x.length >= 1 && x.length <= 40))].slice(0, 6);
+  }
+  function rsvpClean(inv, a, ids) {
     const bad = m => {
       throw { message: m, code: '22023' };
     };
+    // supra_answer_parts: only this household's parts, at least one when coming
+    if (ids && a && typeof a === 'object')
+      [...Object.values(a.members || {}), ...(Array.isArray(a.extras) ? a.extras : [])].forEach(v => {
+        if (!v || !Array.isArray(v.parts) || ('coming' in v && v.coming !== true)) return;
+        if (v.parts.some(p => !ids.includes(p))) bad('unknown part of the day');
+        if (!v.parts.length) bad('choose at least one part of the day');
+      });
     if (!a || typeof a !== 'object' || Array.isArray(a)) bad('answer must be an object');
     const members = {};
     for (const id of inv.members || []) {
@@ -469,6 +485,8 @@
       const meal = v.meal || '';
       if (!RMEALS.includes(meal)) bad('unknown meal');
       members[id] = { coming: v.coming, meal: v.coming ? meal : '' };
+      const ps = v.coming ? cleanParts(v.parts, true, bad) : null;
+      if (ps) members[id].parts = ps;
     }
     const ex = a.extras || [];
     if (!Array.isArray(ex)) bad('extras must be a list');
@@ -480,7 +498,8 @@
       if (!n || n.length > 80) bad('extra guest needs a name');
       const meal = x.meal || '';
       if (!RMEALS.includes(meal)) bad('unknown meal');
-      return { name: n, meal };
+      const ps = cleanParts(x.parts, true, bad);
+      return ps ? { name: n, meal, parts: ps } : { name: n, meal };
     });
     const al = String(a.allergies || '').trim(),
       msg = String(a.message || '').trim();
@@ -500,7 +519,11 @@
     if (cfg().rsvp === 'rate') return { data: { status: 'rate_limited', retry_after: 3600 }, error: null };
     if (cfg().rsvp === 'net') return { data: null, error: { message: 'network' } };
     try {
-      inv.answer = rsvpClean(inv, args.p_answer);
+      inv.answer = rsvpClean(
+        inv,
+        args.p_answer,
+        (p.event.parts || []).map(x => x.id)
+      );
     } catch (e) {
       return { data: null, error: e };
     }

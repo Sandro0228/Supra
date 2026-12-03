@@ -144,7 +144,28 @@ function ttChange(el) {
   return true;
 }
 
-/* ---------- the Invitations tab (T4) ---------- */
+/* ---------- the Invitations tab (T4, T5) ---------- */
+// T5: how many people are coming to each part: everyone coming whose household is invited to it and who didn't
+// leave it out (an answer without parts means the whole day).
+function partCounts() {
+  const e = appState.S.event,
+    P = shownParts(e);
+  if (P.length < 2 || !INV.list) return '';
+  const n = Object.fromEntries(P.map(x => [x.id, 0]));
+  INV.list
+    .filter(i => !i.revoked && i.answer)
+    .forEach(i => {
+      const people = [...Object.values(i.answer.members || {}).filter(m => m.coming), ...(i.answer.extras || [])];
+      people.forEach(m =>
+        P.forEach(x => {
+          if ((!coupleDecides(e) || invitedTo(i, x)) && (!Array.isArray(m.parts) || m.parts.includes(x.id))) n[x.id]++;
+        })
+      );
+    });
+  return `<h3 class="small lbl">${t('ipCounts')}</h3><ul class="ipcounts">${P.map(
+    x => `<li><span>${esc(partLabel(x))}</span><b>${n[x.id]}</b></li>`
+  ).join('')}</ul>`;
+}
 // The invitation form's "Invited to" boxes, when the couple decide.
 function formParts(f) {
   const e = appState.S.event;
@@ -221,6 +242,7 @@ async function ipColumn(pid) {
 export {
   coupleDecides as coupleDecidesFor,
   formParts,
+  partCounts,
   partsFor,
   partsOf,
   partsTable,

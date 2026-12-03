@@ -272,3 +272,75 @@ def who_goes_where_in_georgian(pw, base):
     p.click('[data-lang=ka]'); p.wait_for_timeout(150)
     assert p.locator('summary:has-text("ვინ სად მიდის")').count() == 1
     c.close()
+
+# T5: guests say which parts of the day they will come to.
+def stored_answer(p):
+    return p.evaluate("JSON.parse(localStorage.getItem('mockdb')).invites[0].answer")
+
+@test
+def guests_pick_parts_of_the_day(pw, base):
+    c, p = rsvp_with(pw, base)
+    m1 = p.locator('[data-mid=g01]')
+    assert m1.locator('.rparts').is_hidden(), 'asked only once someone is coming'
+    m1.locator('.rc-yes').click()
+    assert m1.locator('.rparts input:checked').count() == 3, 'the whole day at first'
+    m1.locator('.rparts input[value=p1]').uncheck()
+    p.locator('[data-mid=g09] .rc-no').click()
+    p.click('.rsend'); p.wait_for_selector('#rdone')
+    a = stored_answer(p)
+    assert a['members']['g01']['parts'] == ['p2', 'p3'] and 'parts' not in a['members']['g09'], a
+    assert 'Coming to: 15:00 Church ceremony, 19:00 Reception' in p.inner_text('#rdone')
+    # changing the answer keeps the picks
+    p.click('[data-rchange]'); p.wait_for_selector('#rform')
+    assert not p.locator('[data-mid=g01] .rparts input[value=p1]').is_checked()
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def someone_coming_must_pick_a_part(pw, base):
+    c, p = rsvp_with(pw, base)
+    p.locator('[data-mid=g09] .rc-yes').click()
+    p.locator('[data-mid=g01] .rc-yes').click()
+    for v in ('p1', 'p2', 'p3'):
+        p.locator('[data-mid=g01] .rparts input[value=%s]' % v).uncheck()
+    p.click('.rsend')
+    assert 'Choose at least one part of the day for' in p.inner_text('#rerr')
+    assert p.evaluate("document.activeElement.dataset.mpart") == 'g01'
+    assert stored_answer(p) is None
+    c.close()
+
+@test
+def the_whole_day_by_default_and_not_asked_when_the_couple_decide(pw, base):
+    c, p = rsvp_with(pw, base)
+    for gid in ('g01', 'g09'):
+        p.locator('[data-mid=%s] .rc-yes' % gid).click()
+    p.click('.rsend'); p.wait_for_selector('#rdone')
+    assert 'parts' not in stored_answer(p)['members']['g01'], 'the whole day = no list'
+    assert 'Coming to:' not in p.inner_text('#rdone'), 'the whole day needs no line'
+    c.close()
+    c, p = rsvp_with(pw, base, who='couple')
+    p.locator('[data-mid=g01] .rc-yes').click()
+    assert p.locator('.rparts').count() == 0
+    c.close()
+
+@test
+def the_couple_see_how_many_come_to_each_part(pw, base):
+    ans = lambda parts1, parts2: dict(members=dict(g01=dict(coming=True, meal='', **({'parts': parts1} if parts1 else {})),
+                                                   g09=dict(coming=True, meal='', **({'parts': parts2} if parts2 else {}))),
+                                      extras=[], allergies='', message='')
+    invs = [dict(five_invites()[0], members=['g01', 'g09'], answer=ans(['p3'], None), state='coming'),
+            dict(five_invites()[1], members=['g01', 'g09'], answer=ans(['p2', 'p3'], ['p1']), state='coming'),
+            dict(five_invites()[2], members=['g01'], answer=dict(members=dict(g01=dict(coming=False, meal='')), extras=[]), state='declined')]
+    c, p = inv_tab(pw, base, who=None, invites=invs)
+    rows = p.evaluate("[...document.querySelectorAll('.ipcounts li')].map(li => li.innerText.replace(/\\s+/g, ' '))")
+    # p1: g09 (whole day) + g09 (p1) = 2; p2: g09 + g01 = 2; p3: g01 + g09 + g01 = 3
+    assert rows == ['13:00 Civil registration 2', '15:00 Church ceremony 2', '19:00 Reception 3'], rows
+    c.close()
+
+@test
+def picking_parts_in_georgian(pw, base):
+    c, p = rsvp_with(pw, base)
+    p.click('[data-glang=ka]'); p.wait_for_timeout(100)
+    p.locator('[data-mid=g01] .rc-yes').click()
+    assert 'მოდის' in p.inner_text('[data-mid=g01] .rparts legend')
+    c.close()

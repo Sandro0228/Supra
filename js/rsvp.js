@@ -34,16 +34,39 @@ function fmtWhen(iso) {
   const p = tbParts(iso);
   return t('rsvpAt', { date: fmtDate(`${p.year}-${p.month}-${p.day}`), time: `${p.hour}:${p.minute}` });
 }
+/* T5: when guests decide and the day has more than one part, each person coming says which parts (all at first). */
+const dayParts = () => (appState.R?.event?.parts || []).filter(x => x && x.id && (x.name || x.place));
+const askParts = () => appState.R?.event?.partsWho !== 'couple' && dayParts().length >= 2;
+const partName = x => [x.time, x.name || x.place].filter(Boolean).join(' ');
+function partsBox(attr, picked, hidden) {
+  return `<fieldset class="rparts"${hidden ? ' hidden' : ''}><legend>${t('rsvpComingTo')}</legend>${dayParts()
+    .map(
+      x =>
+        `<label class="check"><input type="checkbox" ${attr} value="${esc(x.id)}"${!picked || picked.includes(x.id) ? ' checked' : ''}> <span>${esc(partName(x))}</span></label>`
+    )
+    .join('')}</fieldset>`;
+}
+// "Coming to: …" under a name in the summary, only when it isn't the whole day.
+function partsLine(p) {
+  const D = dayParts();
+  if (!Array.isArray(p) || !D.length || D.every(x => p.includes(x.id))) return '';
+  const names = D.filter(x => p.includes(x.id)).map(partName);
+  return `<small class="rpartsum">${esc(t('rsvpOnlyParts', { parts: names.join(', ') }))}</small>`;
+}
 function rsvpDraftFrom(a) {
   const inv = appState.R.invite;
   return {
     members: Object.fromEntries(
       inv.members.map(m => {
         const x = a?.members?.[m.id];
-        return [m.id, { coming: x ? !!x.coming : null, meal: x?.meal || '' }];
+        return [m.id, { coming: x ? !!x.coming : null, meal: x?.meal || '', parts: x?.parts ? [...x.parts] : null }];
       })
     ),
-    extras: (a?.extras || []).map(x => ({ name: x.name || '', meal: x.meal || '' })),
+    extras: (a?.extras || []).map(x => ({
+      name: x.name || '',
+      meal: x.meal || '',
+      parts: x.parts ? [...x.parts] : null
+    })),
     allergies: a?.allergies || '',
     message: a?.message || ''
   };
@@ -67,6 +90,7 @@ function rsvpForm() {
           <label class="rchoice rc-no"><input type="radio" name="c-${esc(m.id)}" value="no"${c === false ? ' checked' : ''}><span><svg class="ric" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>${t('rsvpNo')}</span></label>
         </fieldset>
         <label class="rmeal"${c === true ? '' : ' hidden'}><span>${t('meal')}</span>${mealSelect(`data-meal="${esc(m.id)}"`, x.meal)}</label>
+        ${askParts() ? partsBox(`data-mpart="${esc(m.id)}"`, x.parts, c !== true) : ''}
       </li>`;
       })
       .join('')}</ul>
@@ -81,6 +105,7 @@ function rsvpForm() {
             i
           ) => `<div class="rextra"><label class="gfield"><span>${t('rsvpExtraName')}</span><input class="ginput rin" data-xname="${i}" value="${esc(x.name)}" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
         <label class="rmeal"><span>${t('meal')}</span>${mealSelect(`data-xmeal="${i}"`, x.meal)}</label>
+        ${askParts() ? partsBox(`data-xpart="${i}"`, x.parts, false) : ''}
         <button type="button" class="linkbtn rdel" data-xdel="${i}" aria-label="${esc(t('rsvpExtraRemoveA11y', { name: x.name || t('rsvpExtraName') }))}">${t('rsvpExtraRemove')}</button></div>`
         )
         .join('')}
@@ -107,10 +132,10 @@ function rsvpDone() {
     <ul class="rsum">${inv.members
       .map(m => {
         const x = a.members[m.id];
-        return `<li><span class="rn">${esc(m.name)}</span><span class="${x?.coming ? 'ryes' : 'rnot'}">${!x ? t('rsvpNoAnswer') : x.coming ? t('rsvpYes') : t('rsvpNo')}${x?.coming && x.meal ? `<small>${esc(mealName(x.meal))}</small>` : ''}</span></li>`;
+        return `<li><span class="rn">${esc(m.name)}</span><span class="${x?.coming ? 'ryes' : 'rnot'}">${!x ? t('rsvpNoAnswer') : x.coming ? t('rsvpYes') : t('rsvpNo')}${x?.coming && x.meal ? `<small>${esc(mealName(x.meal))}</small>` : ''}</span>${x?.coming ? partsLine(x.parts) : ''}</li>`;
       })
       .join('')}
-      ${ex.map(x => `<li><span class="rn">${esc(x.name)}</span><span class="ryes">${t('rsvpYes')}${x.meal ? `<small>${esc(mealName(x.meal))}</small>` : ''}</span></li>`).join('')}</ul>
+      ${ex.map(x => `<li><span class="rn">${esc(x.name)}</span><span class="ryes">${t('rsvpYes')}${x.meal ? `<small>${esc(mealName(x.meal))}</small>` : ''}</span>${partsLine(x.parts)}</li>`).join('')}</ul>
     ${a.allergies ? `<div class="rextra-text"><h3>${t('rsvpAllergies')}</h3><p>${esc(a.allergies)}</p></div>` : ''}
     ${a.message ? `<div class="rextra-text"><h3>${t('rsvpMessage')}</h3><p>${esc(a.message)}</p></div>` : ''}
     <div class="racts">${appState.R.event.startsAt && n ? `<button type="button" class="btn primary" data-rics>${t('rsvpCalendar')}</button>` : ''}${appState.R.closed ? '' : `<button type="button" class="btn" data-rchange>${t('rsvpChange')}</button>`}</div>
@@ -171,11 +196,20 @@ function rsvpInput(e) {
     li.classList.toggle('rno', !yes);
     const ml = li.querySelector('.rmeal');
     if (ml) ml.hidden = !yes;
+    const pl = li.querySelector('.rparts');
+    if (pl) pl.hidden = !yes;
     if (RERR) {
       RERR = '';
       const p = $('#rerr');
       if (p) p.textContent = '';
     }
+    return;
+  }
+  if (el.dataset.mpart !== undefined || el.dataset.xpart !== undefined) {
+    const box = el.closest('.rparts'),
+      picked = [...box.querySelectorAll('input')].filter(c => c.checked).map(c => c.value);
+    if (el.dataset.mpart !== undefined) appState.RD.members[el.dataset.mpart].parts = picked;
+    else appState.RD.extras[+el.dataset.xpart].parts = picked;
     return;
   }
   if (el.dataset.meal !== undefined) {
@@ -199,6 +233,18 @@ function rsvpCheck() {
       return { msg: t('rsvpPickAll', { name: m.name }), focus: `input[name="c-${CSS.escape(m.id)}"]` };
   for (let i = 0; i < appState.RD.extras.length; i++)
     if (!appState.RD.extras[i].name.trim()) return { msg: t('rsvpNameNeeded'), focus: `[data-xname="${i}"]` };
+  if (askParts()) {
+    for (const m of appState.R.invite.members) {
+      const v = appState.RD.members[m.id];
+      if (v.coming && v.parts && !v.parts.length)
+        return { msg: t('rsvpPickPart', { name: m.name }), focus: `[data-mpart="${CSS.escape(m.id)}"]` };
+    }
+    for (let i = 0; i < appState.RD.extras.length; i++) {
+      const x = appState.RD.extras[i];
+      if (x.parts && !x.parts.length)
+        return { msg: t('rsvpPickPart', { name: x.name.trim() }), focus: `[data-xpart="${i}"]` };
+    }
+  }
   return null;
 }
 async function rsvpSend() {
@@ -213,11 +259,21 @@ async function rsvpSend() {
   RBUSY = true;
   RERR = '';
   rsvpRender();
+  // with parts to choose, each person coming who left some out sends the parts they picked; no list = the whole day
+  // (so a part the couple add later counts them too)
+  const ask = askParts(),
+    all = dayParts().map(x => x.id),
+    some = p => Array.isArray(p) && !all.every(id => p.includes(id)),
+    withParts = (o, p, coming) =>
+      ask && coming && some(p) ? Object.assign(o, { parts: all.filter(id => p.includes(id)) }) : o;
   const ans = {
     members: Object.fromEntries(
-      Object.entries(appState.RD.members).map(([k, v]) => [k, { coming: v.coming, meal: v.coming ? v.meal : '' }])
+      Object.entries(appState.RD.members).map(([k, v]) => [
+        k,
+        withParts({ coming: v.coming, meal: v.coming ? v.meal : '' }, v.parts, v.coming)
+      ])
     ),
-    extras: appState.RD.extras.map(x => ({ name: x.name.trim(), meal: x.meal })),
+    extras: appState.RD.extras.map(x => withParts({ name: x.name.trim(), meal: x.meal }, x.parts, true)),
     allergies: appState.RD.allergies.trim(),
     message: appState.RD.message.trim()
   };
