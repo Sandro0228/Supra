@@ -43,15 +43,15 @@ set role authenticated;
 insert into public.events (id, name, slug, data) values ('15151515-0000-0000-0000-000000000001', 'Ana & Luka', 'tt', (select d from tt_plan));
 insert into public.invites (event_id, name, members) values ('15151515-0000-0000-0000-000000000001', 'Beridze family', array['a1', 'a2']);
 insert into public.invites (event_id, name, members, parts) values ('15151515-0000-0000-0000-000000000001', 'Friends', array['a2'], array['p3']);
-insert into tt select 'all', token from public.invites where name = 'Beridze family';
-insert into tt select 'some', token from public.invites where name = 'Friends';
+insert into tt select 'all', token from public.invites where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Beridze family';
+insert into tt select 'some', token from public.invites where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Friends';
 do $$ begin
   begin
-    update public.invites set parts = array['1','2','3','4','5','6','7'] where name = 'Friends';
+    update public.invites set parts = array['1','2','3','4','5','6','7'] where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Friends';
     raise exception 'seven parts accepted';
   exception when check_violation then null; end;
   begin
-    update public.invites set parts = array[repeat('z', 241)] where name = 'Friends';
+    update public.invites set parts = array[repeat('z', 241)] where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Friends';
     raise exception 'long part ids accepted';
   exception when check_violation then null; end;
   raise notice 'ok B invites.parts is limited';
@@ -95,7 +95,7 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (select parts from public.invites where name = 'Friends') = array['p3'], 'anon changed parts';
+  assert (select parts from public.invites where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Friends') = array['p3'], 'anon changed parts';
 end $$;
 set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 set role authenticated;
@@ -105,6 +105,6 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (select parts from public.invites where name = 'Friends') = array['p3'], 'another user changed parts';
+  assert (select parts from public.invites where event_id = '15151515-0000-0000-0000-000000000001' and name = 'Friends') = array['p3'], 'another user changed parts';
   raise notice 'ok F only the owner can change which parts a household is invited to';
 end $$;
