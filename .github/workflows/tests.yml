@@ -1,5 +1,5 @@
 # Runs on every pull request and on main: the browser tests in Chromium, Firefox and WebKit (Safari's engine),
-# the database tests against a scratch Postgres, and the Prettier check. Nothing here touches the live Supabase:
+# the database tests against a scratch Postgres, the Prettier check and ESLint. Nothing here touches the live Supabase:
 # the browser tests use tests/e2e/mock-supabase.js, the SQL tests a throwaway Postgres service.
 name: Tests
 
@@ -78,4 +78,16 @@ jobs:
         with:
           node-version: '22'
       - name: Check formatting
-        run: npx --yes prettier@3.3.3 --check js/*.js dash.js i18n.js names.js brand.js config.js tests/e2e/mock-supabase.js
+        run: npx --yes prettier@3.3.3 --check js/*.js dash.js i18n.js names.js brand.js config.js eslint.config.js tests/e2e/mock-supabase.js
+
+  lint:
+    name: ESLint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Look for likely bugs (eslint.config.js)
+        run: npx --yes eslint@10.16.0 js/*.js dash.js i18n.js names.js brand.js config.js tests/e2e/mock-supabase.js

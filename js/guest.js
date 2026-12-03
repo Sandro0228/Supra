@@ -13,7 +13,6 @@ let GROOM = false,
   GQ = '',
   GPIN = '',
   gseq = 0,
-  gT = null,
   GS = { status: 'idle', matches: [], chosen: -1 };
 const gnorm = s =>
   String(s || '')
@@ -303,7 +302,7 @@ function guestClick(e) {
     return;
   }
   if (b.dataset.grot !== undefined) {
-    const n = turnView();
+    turnView();
     guestShow();
     $('[data-grot]')?.focus();
     return;
