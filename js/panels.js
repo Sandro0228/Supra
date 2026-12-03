@@ -36,6 +36,7 @@ import { fmtDate } from './guest.js';
 import { INV, INV_AT, invGuestStatus, invOfGuest, invPanel, invRefresh, invSeatedNo, okMapUrl } from './invites.js';
 import { needsPass, paywall, planMeter } from './access.js';
 import { historyBody } from './history.js';
+import { groupHintBox } from './groups.js';
 /* Top bar, side panels (Event, Guests, Share), guest-link settings and the inspector. Part of the planner (app.html); see js/README.md. */
 /* ---------------- top bar ---------------- */
 /* ---------------- top bar ---------------- */
@@ -301,6 +302,7 @@ function renderLeft() {
       planMeter() +
       `
     ${hostOfferBox()}
+    ${groupHintBox()}
     ${(() => {
       const n = invSeatedNo().length;
       return n

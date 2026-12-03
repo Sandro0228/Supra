@@ -5,6 +5,8 @@ import { XLSXLIB, loadScript } from './panels.js';
 import { isFree, guestLimit } from './access.js';
 import { addRestorePoint } from './history.js';
 import { modal } from './files.js';
+import { offerGroups } from './groups.js';
+import { renderLeft } from './panels.js';
 /* Importing guests from a spreadsheet (R10). Nothing changes until the organiser has seen a preview: which column
    is which (they can correct it), how many guests, which ones are already in the plan (skip, update or add again),
    rows without a name, and the free-plan limit. The import is one undoable change; "replace" also keeps a restore
@@ -449,9 +451,12 @@ function preview(st) {
   if (go)
     go.onclick = () => {
       if (st.mode === 'replace') addRestorePoint('import', appState.S);
+      const before = new Set(Object.keys(appState.S.guests));
       const res = apply(list, st.mode, st.dupes);
       if (!res) return; // over the free limit: the "get the pass" panel replaced this one
       $('#modalroot').innerHTML = '';
+      offerGroups(Object.keys(appState.S.guests).filter(id => !before.has(id)));
+      renderLeft();
       toast(
         res.added && res.updated
           ? t('imDoneBoth', { a: res.added, u: res.updated })
