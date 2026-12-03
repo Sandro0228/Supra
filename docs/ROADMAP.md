@@ -3,7 +3,7 @@
 This document is updated as work lands. Section 0 is the current status and the backlog; the rest is the original
 plan, findings and risk register.
 
-## 0. Status and what's next (2026-12-02)
+## 0. Status and what's next (2026-12-03)
 
 ### Done
 Foundations (before 2026-11-26):
@@ -41,6 +41,11 @@ Quality (2026-12-02):
 - A bug-focused review of the C6 work (six fixes, each with a test); tests also run in Firefox (`SUPRA_BROWSER`); the real Excel template is imported through the real SheetJS in a test.
 - **GitHub Actions CI** on every pull request and on main: browser tests in Chromium, Firefox and WebKit (Safari's engine), the SQL tests against Postgres 16, and the Prettier check. PRs are merged only when every check passes. 246 browser tests.
 
+Phones and follow-ups (2026-12-03):
+- **Phone planner (B3):** looked at on a 390×844 phone with the fixture and 150 guests, then in four steps: **B3a** "Move to another seat" on the guest card (a table with a free seat, or swap places with a guest; the couple stay put); **B3b** a one-row top bar with a ⋯ menu for language and theme, the layout tools behind "Edit layout", every control at least 44 px (the plan starts at 123 px instead of 200); **B3c** on touch, a swipe over a table scrolls, and a table moves once selected or while Edit layout is on; **B3d** big plans (seats under 24 px) open in the list view on phones unless a view was chosen by hand. Tab names and the counts fit on phones in both languages ("18/18 seats").
+- **H1d** the couple marked by hand on a guest's card for older plans H1c can't read; **D3** CI on the Node 24 actions; the import preview shows the Role column.
+- Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
+
 ### Waiting on the owner
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
@@ -49,22 +54,12 @@ Quality (2026-12-02):
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
 
 ### Next, in small steps (one PR each)
-Small follow-ups found on 2026-12-02:
-- **H1d** ✅ (2026-12-03) the couple marked by hand: for older plans H1c can't read, a guest's card offers "This is the bride" / "This is the groom" (only the ones missing); the Event panel says where to find it. One Undo each.
-- **D3** CI housekeeping: ✅ (2026-12-03) the workflow uses the Node 24 actions (`checkout` v7, `setup-python` v7, `setup-node` v7, `cache` v6). Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
-- ✅ (2026-12-03) the import preview shows the Role column when the file has roles.
-
 Easy guest list:
 - **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work: propose a split first).
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 Planner and pages:
 - **B2** accessibility pass of account, pricing and privacy.
-- **B3** phone planner priorities. Looked at on 2026-12-03 (390×844, the fixture and 150 guests): the sheets work; moving a guest needed a tiny drag or three steps; a swipe that starts on a table moves it; the top bar, layout toolbar, view switch, hint and zoom bar leave the plan under half the screen; 150 guests open unreadable (10 px seats); several controls are under 44 px. Split:
-  - **B3a** ✅ (2026-12-03) "Move to another seat" on the guest card: a table with a free seat, or swap places with a guest (the couple stay put). One Undo.
-  - **B3b** a shorter phone top bar: language and theme in a ⋯ menu, the layout tools behind one "Edit layout" button, every control at least 44 px.
-  - **B3c** on touch, a table moves only once it is selected, so a swipe over it scrolls.
-  - **B3d** big plans open in the list view on phones when seats would be too small to tap (a choice made by hand is kept).
 - **C3** simpler drawings when zoomed far out.
 - **C4** minimap.
 - **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
@@ -139,7 +134,7 @@ Each stage is one reviewable commit (or a few), tests included.
 6. **P1B** — ✅ (2026-11-26) partial redraws, roving-tabindex seats, search-and-zoom with tables, perf fixture (`tests/e2e/bigplan.py`); ✅ (2026-11-27) list view (C2); still to do: minimap, level-of-detail.
 7. **P1C** — ✅ (2026-11-26) import preview/mapping/validation/duplicates/undo; ✅ (2026-11-27) guest filters (C1); ✅ (2026-12-02) multi-select (C6), guest-list template, quick list, contacts/Word/WhatsApp import (G1–G3); still to do: conflict queue.
 8. **P1D** — ✅ (2026-11-24, migration 010) optimistic concurrency: a server-side plan `version` precondition and a "which version to keep" prompt (no field-level merge). ✅ (2026-11-24, migration 013) version history + restore points (History in the Event panel).
-9. **P2** — ✅ (2026-11-26) contrast of every theme colour checked (AA), sentence-case labels, choice icons on RSVP; ✅ (2026-11-26) side counts in words in the planner top bar (B1, R11); ✅ (2026-12-02) tests run in Chromium, Firefox and WebKit on every PR (CI); still to do: remaining WCAG 2.2 AA pass (B2), mobile organiser priorities (B3), real-device and screen-reader checks.
+9. **P2** — ✅ (2026-11-26) contrast of every theme colour checked (AA), sentence-case labels, choice icons on RSVP; ✅ (2026-11-26) side counts in words in the planner top bar (B1, R11); ✅ (2026-12-02) tests run in Chromium, Firefox and WebKit on every PR (CI); ✅ (2026-12-03) phone organiser priorities (B3); still to do: remaining WCAG 2.2 AA pass (B2), real-device and screen-reader checks.
 
 ## 4b. Deferred code work (agreed 2026-11-17, do when no feature is in progress)
 Do these between features, not during one, because each touches almost every line:
