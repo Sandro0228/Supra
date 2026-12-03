@@ -26,13 +26,25 @@ function withLang(lang, fn) {
   }
 }
 const inLang = (lang, key, vars) => withLang(lang, () => t(key, vars));
+/* F2c: the couple's own words (text 'own' with top/bottom), the colour of the names and the letters. Colours are
+   print colours, not the screen theme; 'event' follows the event's style (palette accent). */
+const COLORS = { event: null, wine: '#7B1F3E', green: '#4E6A4C', navy: '#2B3A55', ink: '#2A2326' },
+  FONTS = ['serif', 'sans'],
+  OWN_MAX = 60;
 function cardOf(e) {
-  const c = e.card || {};
+  const c = e.card || {},
+    line = v => String(v || '').slice(0, OWN_MAX);
   return {
     lang: c.lang === 'en' || c.lang === 'ka' ? c.lang : UL() === 'en' ? 'en' : 'ka',
-    text: Number.isInteger(c.text) && c.text >= 0 && c.text < TEXTS ? c.text : 0
+    text: c.text === 'own' || (Number.isInteger(c.text) && c.text >= 0 && c.text < TEXTS) ? c.text : 0,
+    top: line(c.top),
+    bottom: line(c.bottom),
+    color: c.color in COLORS ? c.color : 'event',
+    font: FONTS.includes(c.font) ? c.font : 'serif'
   };
 }
+// A suggested wording's lines, in the card's language (also the placeholders of the couple's own words).
+const suggested = (c, k, pos) => inLang(c.lang, `cardT${k}${pos}`);
 // "Nino & Giorgi": the couple's first names (bride first), else the event name split the same way, else as typed.
 function coupleLine(lang) {
   const S = appState.S,
@@ -70,9 +82,9 @@ function cardWords(c, household, inv) {
     L = c.lang;
   return {
     forLine: household ? inLang(L, 'cardFor', { name: household }) : '',
-    top: inLang(L, `cardT${c.text}Top`),
+    top: c.text === 'own' ? c.top.trim() : suggested(c, c.text, 'Top'),
     couple: coupleLine(L),
-    bottom: inLang(L, `cardT${c.text}Bottom`),
+    bottom: c.text === 'own' ? c.bottom.trim() : suggested(c, c.text, 'Bottom'),
     date: e.date ? withLang(L, () => fmtDate(e.date)) : '',
     time: e.time || '',
     venue: (e.venue || '').trim(),
@@ -106,16 +118,24 @@ function cardLayout(c, household, inv) {
     `<path d="M${mid - 70},296 H${mid - 12} M${mid + 12},296 H${mid + 70}" stroke="${GOLD}" stroke-width=".8"/>` +
     diamond(296, 4);
   const texts = [],
-    add = (y, s, size, font, more) => s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1 }, more));
+    add = (y, s, size, font, more) =>
+      s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1, weight: 400 }, more)),
+    // the letters of the words around the names (and the names): classic serif or modern sans
+    WORDS = c.font === 'sans' ? SANS : SERIF,
+    fitLine = (l, size) => (l.length * size * 0.55 > CW - 60 ? CW - 60 : 0);
   add(84, w.forLine, 13, SANS, { alpha: 0.75 });
-  add(148, w.top, 19, SERIF);
+  add(148, w.top, 19, WORDS, { fit: fitLine(w.top, 19) });
   // the names as large as fit in 360 units: Georgian letters are about 0.62 em wide, Latin ones about 0.5 em; at the
   // smallest size a still longer line is squeezed to the width rather than run off the card
   const em = /[Ⴀ-ჿ]/.test(w.couple) ? 0.62 : 0.5,
     want = 360 / (Math.max(8, w.couple.length) * em);
-  add(210, w.couple, Math.round(Math.max(22, Math.min(42, want))), SERIF, { fill: p.accent, fit: want < 22 ? 360 : 0 });
-  add(262, w.bottom, 19, SERIF);
-  add(340, w.date, 22, SERIF);
+  add(210, w.couple, Math.round(Math.max(22, Math.min(42, want))), WORDS, {
+    fill: COLORS[c.color] || p.accent,
+    fit: want < 22 ? 360 : 0,
+    weight: c.font === 'sans' ? 500 : 400
+  });
+  add(262, w.bottom, 19, WORDS, { fit: fitLine(w.bottom, 19) });
+  add(340, w.date, 22, WORDS);
   if (w.parts.length) {
     // up to six lines between the date (340) and the code (448)
     const n = w.parts.length,
@@ -125,7 +145,7 @@ function cardLayout(c, household, inv) {
       add(372 + i * gap, l, size, SANS, { fit: l.length * size * 0.55 > CW - 60 ? CW - 60 : 0 })
     );
   } else {
-    add(372, w.time, 18, SERIF);
+    add(372, w.time, 18, WORDS);
     wrap(w.venue, 34, 2).forEach((l, i) => add(404 + i * 20, l, 14, SANS));
   }
   add(554, w.scan, 11, SANS, { alpha: 0.75 });
@@ -141,7 +161,7 @@ function cardSVG(c, household, inv) {
     texts
       .map(
         x =>
-          `<text x="${CW / 2}" y="${x.y}" text-anchor="middle" font-family="${esc(x.font)}" font-size="${x.size}" fill="${x.fill}"${x.alpha < 1 ? ` opacity="${x.alpha}"` : ''}${x.fit ? ` textLength="${x.fit}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(x.s)}</text>`
+          `<text x="${CW / 2}" y="${x.y}" text-anchor="middle" font-family="${esc(x.font)}" font-size="${x.size}"${x.weight !== 400 ? ` font-weight="${x.weight}"` : ''} fill="${x.fill}"${x.alpha < 1 ? ` opacity="${x.alpha}"` : ''}${x.fit ? ` textLength="${x.fit}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(x.s)}</text>`
       )
       .join('')
   );
@@ -172,13 +192,36 @@ function cardPanel() {
       ['en', 'English']
     ].map(([k, l]) => ({ attr: `data-card-lang="${k}"`, on: c.lang === k, html: l }))
   )}</div>`;
-  h += `<div class="field"><span class="lbl">${t('cardWords')}</span>${radios(
-    t('cardWords'),
-    Array.from({ length: TEXTS }, (_, k) => ({
+  h += `<div class="field"><span class="lbl">${t('cardWords')}</span>${radios(t('cardWords'), [
+    ...Array.from({ length: TEXTS }, (_, k) => ({
       attr: `data-card-text="${k}" lang="${c.lang}"`,
       cls: 'chip cardtext',
       on: c.text === k,
-      html: `${esc(inLang(c.lang, `cardT${k}Top`))} … ${esc(inLang(c.lang, `cardT${k}Bottom`))}`
+      html: `${esc(suggested(c, k, 'Top'))} … ${esc(suggested(c, k, 'Bottom'))}`
+    })),
+    { attr: 'data-card-text="own"', cls: 'chip cardtext', on: c.text === 'own', html: esc(t('cardOwn')) }
+  ])}</div>`;
+  if (c.text === 'own') {
+    const k = 0;
+    h += `<div class="field cardown"><label class="field"><span class="lbl">${t('cardOwnTop')}</span><input id="card-top" class="inp" maxlength="${OWN_MAX}" lang="${c.lang}" value="${esc(c.top)}" placeholder="${esc(suggested(c, k, 'Top'))}"></label>
+      <label class="field"><span class="lbl">${t('cardOwnBottom')}</span><input id="card-bottom" class="inp" maxlength="${OWN_MAX}" lang="${c.lang}" value="${esc(c.bottom)}" placeholder="${esc(suggested(c, k, 'Bottom'))}"></label></div>`;
+  }
+  h += `<div class="field"><span class="lbl">${t('cardColor')}</span>${radios(
+    t('cardColor'),
+    Object.keys(COLORS).map(k => ({
+      attr: `data-card-color="${k}"`,
+      cls: 'chip cardcol',
+      on: c.color === k,
+      html: `<span class="dot" style="background:${COLORS[k] || P().accent}" aria-hidden="true"></span>${esc(t('cardCol_' + k))}`
+    }))
+  )}</div>`;
+  h += `<div class="field"><span class="lbl">${t('cardFont')}</span>${radios(
+    t('cardFont'),
+    FONTS.map(k => ({
+      attr: `data-card-font="${k}"`,
+      cls: `chip cardfont cf-${k}`,
+      on: c.font === k,
+      html: esc(t('cardFont_' + k))
     }))
   )}</div>`;
   return h + printSection();
@@ -247,7 +290,7 @@ function drawCard(x, art, c, inv, S) {
   texts.forEach(l => {
     x.globalAlpha = l.alpha;
     x.fillStyle = l.fill;
-    x.font = `${l.size * S}px ${l.font}`;
+    x.font = `${l.weight} ${l.size * S}px ${l.font}`;
     x.fillText(l.s, (CW / 2) * S, l.y * S, (l.fit || CW - 60) * S);
   });
   x.globalAlpha = 1;
@@ -275,7 +318,7 @@ async function printCards(kind) {
       await Promise.all(
         L.slice(0, 1)
           .flatMap(i => cardLayout(c, i.name || '', i).texts)
-          .map(l => document.fonts.load(`${l.size * S}px ${l.font}`, l.s).catch(() => {}))
+          .map(l => document.fonts.load(`${l.weight} ${l.size * S}px ${l.font}`, l.s).catch(() => {}))
       );
     const one = document.createElement('canvas');
     one.width = Math.round(CW * S);
@@ -355,7 +398,27 @@ function cardClick(b) {
     return true;
   }
   if (d.cardText != null) {
-    setCard({ text: +d.cardText });
+    const own = d.cardText === 'own',
+      c = cardOf(appState.S.event);
+    // the couple's own words start from the wording they had chosen, so they only change what they want
+    setCard(
+      own
+        ? {
+            text: 'own',
+            top: c.top || suggested(c, c.text === 'own' ? 0 : c.text, 'Top'),
+            bottom: c.bottom || suggested(c, c.text === 'own' ? 0 : c.text, 'Bottom')
+          }
+        : { text: +d.cardText }
+    );
+    if (own) $('#card-top')?.focus();
+    return true;
+  }
+  if (d.cardColor) {
+    setCard({ color: d.cardColor });
+    return true;
+  }
+  if (d.cardFont) {
+    setCard({ font: d.cardFont });
     return true;
   }
   if (d.card === 'pdf4' || d.card === 'pdf1' || d.card === 'png') {
@@ -365,4 +428,20 @@ function cardClick(b) {
   }
   return false;
 }
-export { cardClick, cardOf, cardPanel, cardSVG, cardWords };
+/* The couple's own words: the preview follows each letter; the plan changes (one undo step) when the field is left. */
+function cardInput(e) {
+  const el = e.target;
+  if (el.id !== 'card-top' && el.id !== 'card-bottom') return false;
+  const key = el.id === 'card-top' ? 'top' : 'bottom',
+    v = el.value.slice(0, OWN_MAX);
+  if (e.type === 'change') {
+    if (cardOf(appState.S.event)[key] !== v) setCard({ [key]: v }); // the redraw keeps focus where it went
+    return true;
+  }
+  const c = Object.assign(cardOf(appState.S.event), { [key]: v }),
+    svg = document.querySelector('.cardprev svg'),
+    inv = firstInvite();
+  if (svg) svg.innerHTML = cardSVG(c, sampleHousehold(c.lang), inv);
+  return true;
+}
+export { cardClick, cardInput, cardOf, cardPanel, cardSVG, cardWords };
