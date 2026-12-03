@@ -296,3 +296,55 @@ def phone_layout_tools_wait_behind_edit_layout(pw, base):
     assert p.is_hidden('#quickadd [data-act=layout-tgl]') and p.is_visible('#quickadd [data-act=addtable]')
     assert p.inner_text('#theme') == ''
     c.close()
+
+# ---- B3c: on touch, a swipe over a table scrolls instead of moving it ----
+
+TOUCH_DRAG = """([sel, dx, dy]) => {
+  const el = document.querySelector(sel), r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const ev = (type, cx, cy, tgt) => tgt.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, button: 0}));
+  ev('pointerdown', x, y, el);
+  for (let k = 1; k <= 5; k++) ev('pointermove', x + dx * k / 5, y + dy * k / 5, window);
+  ev('pointerup', x + dx, y + dy, window);
+}"""
+
+def table_xy(p, tid):
+    t = next(t for t in p.evaluate('window.__supraState()')['tables'] if t['id'] == tid)
+    return (t['x'], t['y'])
+
+@test
+def a_swipe_over_a_table_does_not_move_it(pw, base):
+    c, p = editor(pw, base, (390, 844), has_touch=True, is_mobile=True)
+    tb = '#plan .tbody[data-table="t1"]'
+    assert p.eval_on_selector(tb, 'e => getComputedStyle(e).touchAction') == 'pan-x pan-y'   # the browser may scroll
+    xy = table_xy(p, 't1')
+    p.evaluate(TOUCH_DRAG, [tb, 0, -120])
+    assert table_xy(p, 't1') == xy and p.is_hidden('#drawer')                              # not moved, not selected
+    p.evaluate(TOUCH_DRAG, [tb, 0, 0])                                                      # a tap still selects it
+    p.wait_for_selector('#drawer[aria-modal=true]'); assert 'Table 1' in p.inner_text('#dtitle')
+    p.click('[data-act=close]')
+    # with Edit layout on, a finger moves tables again
+    p.click('#quickadd [data-act=layout-tgl]')
+    assert p.eval_on_selector(tb, 'e => getComputedStyle(e).touchAction') == 'none'
+    p.evaluate(TOUCH_DRAG, [tb, 0, -120])
+    assert table_xy(p, 't1') != xy
+    p.click('#undo'); assert table_xy(p, 't1') == xy
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_selected_table_moves_by_touch_and_the_mouse_is_unchanged(pw, base):
+    c, p = editor(pw, base, (1180, 820), has_touch=True)                                    # a tablet: the drawer is beside the plan
+    tb = '#plan .tbody[data-table="t2"]'
+    xy = table_xy(p, 't2')
+    p.evaluate(TOUCH_DRAG, [tb, 0, 0]); p.wait_for_selector('#right .dhead')                # tap: selected
+    assert p.eval_on_selector(tb, 'e => e.classList.contains("sel") && getComputedStyle(e).touchAction') == 'none'
+    p.evaluate(TOUCH_DRAG, [tb, 60, 0])
+    assert table_xy(p, 't2') != xy
+    c.close()
+    c, p = editor(pw, base)                                                                  # a mouse drags any table, as before
+    xy = table_xy(p, 't1'); b = p.locator('#plan .tbody[data-table="t1"]').bounding_box()
+    p.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); p.mouse.down()
+    p.mouse.move(b['x'] + b['width'] / 2 + 80, b['y'] + b['height'] / 2, steps=5); p.mouse.up()
+    assert table_xy(p, 't1') != xy
+    c.close()

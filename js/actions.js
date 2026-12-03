@@ -1728,11 +1728,14 @@ $('#scroller').addEventListener('pointerdown', e => {
     };
     return;
   }
+  // B3c: a finger on a table that isn't selected (and Edit layout is off) only taps it; a swipe scrolls the plan
+  const touchTap = el => e.pointerType === 'touch' && !el.classList.contains('sel') && !appState.layoutOpen;
   const tb = e.target.closest('.tbody');
   if (tb) {
     const x = T(tb.dataset.table),
       p = wPt(e);
     drag = {
+      tap: touchTap(tb),
       kind: 'table',
       id: x.id,
       x: e.clientX,
@@ -1749,6 +1752,7 @@ $('#scroller').addEventListener('pointerdown', e => {
     const it = V(v.dataset.v),
       p = wPt(e);
     drag = {
+      tap: touchTap(v),
       kind: 'venue',
       id: it.id,
       x: e.clientX,
@@ -1803,6 +1807,11 @@ window.addEventListener('pointermove', e => {
     }
     return;
   }
+  if (drag.tap) {
+    // the browser scrolls (touch-action); a finger that wanders far is a swipe, not a tap
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) drag = null;
+    return;
+  }
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) {
     drag.moved = true;
     if (drag.kind !== 'seat') hist.push(JSON.stringify(appState.S));
@@ -1829,6 +1838,7 @@ window.addEventListener('pointermove', e => {
   drag.el.setAttribute('transform', `translate(${vx} ${vy})`);
 });
 window.addEventListener('pointercancel', () => {
+  if (drag && drag.tap) drag = null; // the browser took the swipe for scrolling
   if (drag && drag.kind === 'pan') {
     drag = null;
     $('#scroller').classList.remove('panning');

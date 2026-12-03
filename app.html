@@ -265,6 +265,9 @@ li.rule .rtxt{grid-column:1/4;grid-row:1}li.rule>.x{grid-column:4;grid-row:1;ali
 #plan{display:block;margin:0 auto}
 #plan .seat{cursor:pointer;touch-action:none}
 #plan .tbody,#plan .venue{cursor:grab;touch-action:none}
+/* B3c: on a touch screen a swipe over a table scrolls; a table moves once it is selected or while Edit layout is on */
+#plan .tbody:not(.sel),#plan .venue:not(.sel){touch-action:pan-x pan-y}
+.canvas.layoutopen #plan .tbody,.canvas.layoutopen #plan .venue{touch-action:none}
 body.dragging,body.dragging *{cursor:grabbing!important}
 #plan .seat:hover .ring{opacity:.45}
 .who{display:flex;gap:12px;align-items:center}

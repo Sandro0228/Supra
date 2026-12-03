@@ -169,7 +169,7 @@ function venueM(v, p, isSel, guest) {
     lw = Math.max(60, lbl.length * 8.4 + 24),
     ly = v.type === 'bar' ? y + Math.min(46, v.h * 0.55) / 2 + 4 : 0;
   const [lx, lyy] = rot(0, ly, r);
-  return `<g class="venue" data-v="${v.id}"${guest ? '' : ` role="button" tabindex="0" aria-label="${esc(lbl || t(v.type))}"`} transform="translate(${v.x} ${v.y})"><g transform="rotate(${r})">${body}${isSel ? `<rect x="${x - 6}" y="${y - 8}" width="${v.w + 12}" height="${v.h + 14}" rx="10" fill="none" stroke="${p.accent}" stroke-width="2" stroke-dasharray="6 4"/>` : ''}</g>
+  return `<g class="venue${isSel ? ' sel' : ''}" data-v="${v.id}"${guest ? '' : ` role="button" tabindex="0" aria-label="${esc(lbl || t(v.type))}"`} transform="translate(${v.x} ${v.y})"><g transform="rotate(${r})">${body}${isSel ? `<rect x="${x - 6}" y="${y - 8}" width="${v.w + 12}" height="${v.h + 14}" rx="10" fill="none" stroke="${p.accent}" stroke-width="2" stroke-dasharray="6 4"/>` : ''}</g>
   <g transform="translate(${lx.toFixed(1)} ${lyy.toFixed(1)})">${pill ? `<rect x="${-lw / 2}" y="-12" width="${lw}" height="24" rx="12" fill="#FFFFFF" stroke="${p.accent}" opacity=".95"/>` : ''}<text x="0" y="5" text-anchor="middle" font-family="Noto Serif Display, Noto Serif Georgian, Georgia, serif" font-size="15" fill="${p.ink}">${esc(lbl)}</text></g>
   ${
     isSel
@@ -365,7 +365,7 @@ function planSVG(opt = {}) {
     });
     if (g.shape.type === 'round') {
       const r = g.shape.r;
-      tb += `<g class="tbody" data-table="${x.id}"${tA}>` + clothRound(x.id, r, isSel, p);
+      tb += `<g class="tbody${isSel ? ' sel' : ''}" data-table="${x.id}"${tA}>` + clothRound(x.id, r, isSel, p);
       g.seats.forEach(
         st => (tb += setting(st.ox * (r - 24), st.oy * (r - 24), (Math.atan2(-st.oy, -st.ox) * 180) / Math.PI - 90))
       );
@@ -374,7 +374,8 @@ function planSVG(opt = {}) {
       else if (x.deco !== 'none') tb += decoAt(x.deco, 0, 6, Math.min(x.deco === 'greenery' ? 140 : 110, r * 1.2));
     } else {
       const { w, h } = g.shape;
-      tb += `<g class="tbody" data-table="${x.id}"${tA}>` + clothRect(x.id, x.shape, w, h, isSel, p);
+      tb +=
+        `<g class="tbody${isSel ? ' sel' : ''}" data-table="${x.id}"${tA}>` + clothRect(x.id, x.shape, w, h, isSel, p);
       g.seats.forEach(st => {
         const ang = (Math.atan2(-st.oy, -st.ox) * 180) / Math.PI - 90;
         tb += setting(st.x - st.ox * (26 + 22), st.y - st.oy * (26 + 21), ang);
