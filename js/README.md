@@ -22,6 +22,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `quicklist.js` | G2 quick list typing: `parseQuickList()` reads `# group` headings (side from bride/groom words), couples with `&` and partners with `+ wife` / `+1` (one household, `hh`), and the live counts under the Add guests box; `cleanLine()` cleans text pasted from WhatsApp or Notes (G3b) |
 | `groups.js` | G4 groups suggested from shared surnames after a paste or an import (`suggestGroups`, `offerGroups`, `groupHintBox`, `makeGroups`); the box then offers "Seat by groups" |
 | `minimap.js` | C4 minimap: a small overview of the room above the zoom bar while the plan is bigger than the view (desktop only); click or drag on it to move the view (`drawMinimap` from `renderPlan`, `updateMinimap` on scroll and zoom) |
+| `cards.js` | F2 invitation cards: the card designer in the Invitations tab (`cardPanel`, `cardClick`, `appState.cardOpen`), `cardSVG()` draws one A6 card (viewBox 0 0 420 592) in the card's own language from `S.event.card` (`cardOf`) |
 | `invites.js` | Invitations tab, `eventCols()`, and answers flowing into the plan (`invRefresh`, `invApply`) |
 | `boot.js` | `boot()`: picks the page (planner, guest page or RSVP) and loads its data |
 

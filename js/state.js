@@ -210,6 +210,7 @@ export {
   hist,
   keepHosts,
   makeHosts,
+  splitCouple,
   seatParty,
   markDirty,
   mkGuest,

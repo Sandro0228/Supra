@@ -5,6 +5,7 @@ import { renderPlan } from './actions.js';
 import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
 import { needsPass, paywall } from './access.js';
+import { cardClick, cardPanel } from './cards.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
    Invitations live in their own table (public.invites, migration 008), not in the plan, so they are saved
    right away and are not part of undo. Part of the planner (app.html); see js/README.md. */
@@ -343,6 +344,7 @@ function invPanel() {
     e = appState.S.event,
     r = rsvpOf(e);
   let h = dhead(t('tabInvites'), L ? esc(tn('invPeopleComing', tt.people)) : '');
+  if (appState.cardOpen) return h + cardPanel();
   if (INV.err)
     h += `<div class="confirm danger" role="alert"><span>${esc(INV.err)}</span><div class="row"><button type="button" class="btn sm" data-inv="reload">${t('invRetry')}</button></div></div>`;
   if (!L) return h + (INV.err ? '' : `<p class="muted" role="status">${t('invLoading')}</p>`);
@@ -371,6 +373,7 @@ function invPanel() {
     h += `<div class="row">${n ? `<button type="button" class="btn primary" data-inv="groups">${esc(tn('invFromGroups', n))}</button>` : ''}<button type="button" class="btn" data-inv="new">${t('invNewBtn')}</button></div>
       ${n ? '' : `<p class="small muted">${guestsOnly().length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
   }
+  h += `<div class="row"><button type="button" class="btn" data-card="open">${t('cardOpen')}</button></div>`;
   if (L.length) {
     const q = skel(INV.q),
       list = L.filter(
@@ -619,6 +622,11 @@ async function invAct(k, id) {
 /* Returns true when the event was the Invitations tab's, so the planner's own handlers skip it. */
 function invClick(b) {
   const d = b.dataset;
+  const card = cardClick(b);
+  if (card) {
+    if (card === 'refocus') invRender(appState.cardOpen ? '[data-card="back"]' : '[data-card="open"]');
+    return true;
+  }
   if (d.inv === 'move-declined') {
     invMoveDeclined();
     return true;

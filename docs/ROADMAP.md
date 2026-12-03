@@ -67,7 +67,18 @@ Planner and pages:
 
 New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.
-- **F2 Invitation card designer:** several designs, own text or suggested texts (fixed en/ka texts first, AI suggestions later), print/PDF, each household's RSVP QR on its card. Confirm who designs them (the couple, or guests too). About 4–6 PRs.
+- **F2 Invitation card designer** (owner, 2026-12-03: the couple design them; A6, 105 × 148 mm):
+  - **F2a** ✅ (2026-12-03) "Design the invitation cards" in the Invitations tab: a live A6 preview with the couple's names, date, time and place, one household's name and where its QR code goes; card language and three suggested wordings in en/ka, saved in the plan (`S.event.card`, `js/cards.js`).
+  - **F2b** printing: one card per household with its name and its own RSVP QR code, as a PDF (several A6 cards per A4 sheet, or one per page) and a PNG for WhatsApp.
+  - **F2c** the couple's own words, colour and font choices.
+  - **F2d** three or four more designs (new frames and ornaments from Gemini, like the feast painting).
+  - **F2e** (later) AI-suggested wordings: needs a server function and an API key, with a running cost.
+- **T Day timetable** (owner, 2026-12-03): a wedding day often has several places (church, civil registration, restaurant) and not every guest goes to all of them. Guests see the timetable on their invitation link; either the couple choose who is invited to which part, or the guests say which parts they will come to.
+  - **T1** the timetable in the Event panel: parts with a name, time, place and map link, in order; stored in the plan and printed on the cards. No migration.
+  - **T2** migration `015`: the timetable reaches the server with the event details (`eventCols()`), `rsvp_get` returns it, invitations get the parts they are invited to; SQL tests.
+  - **T3** the RSVP page (`/r/<token>`) shows the timetable with map links.
+  - **T4** "the couple choose": in the invitation form (and for several invitations at once) tick the parts each household is invited to; the household sees only those, and its card lists only those.
+  - **T5** "the guests choose": the RSVP answer asks each person which parts they will come to (the server's answer check learns the parts); counts per part in the Invitations tab.
 
 Needs owner input first:
 - **E1** bank checkout.
