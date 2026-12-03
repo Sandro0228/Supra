@@ -17,6 +17,7 @@ import './invites.js';
 import './listview.js';
 import './quicklist.js';
 import './groups.js';
+import './minimap.js';
 import { boot } from './boot.js';
 import { planSVG } from './draw.js';
 import { catererModal } from './files.js';

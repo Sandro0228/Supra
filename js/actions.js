@@ -52,6 +52,7 @@ import { catererModal, dlQR, exportX, placeCards, planImage, planPdf, savePlan }
 import { importModal } from './import.js';
 import { parseQuickList, renderQuickCounts } from './quicklist.js';
 import { makeGroups, offerGroups } from './groups.js';
+import { drawMinimap, updateMinimap } from './minimap.js';
 import {
   bulk,
   pickRoot,
@@ -143,6 +144,7 @@ function renderPlan() {
   if (appState.view === 'list') {
     renderList(); // the drawing waits until the plan view comes back
     renderSelBar();
+    drawMinimap();
     return;
   }
   const { B, parts } = withView(() => planSVG({ rsvp: true }));
@@ -161,6 +163,7 @@ function renderPlan() {
   if (all && wasAllSeated === false && !appState.readOnly) celebrate();
   wasAllSeated = all;
   applyZoom();
+  drawMinimap();
   renderSelBar();
   renderPickFloat();
 }
@@ -302,6 +305,7 @@ function sizePlan() {
   if (svg.classList.contains('far') !== far) svg.classList.toggle('far', far);
   const z = $('#zpct');
   if (z) z.textContent = zoomPct();
+  updateMinimap();
 }
 /* Scrolls so the occupied part of the room is centred, top first. */
 function centerContent() {

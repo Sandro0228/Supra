@@ -11,7 +11,7 @@ Foundations (before 2026-11-26):
 - **RSVP (008):** one link per household, answers flow into the plan.
 - **Safety (P0B, P1D):** trash with 30-day restore (009); saving from two tabs never overwrites newer work (010); version history with restore points (013).
 - **Plans and account (P0B):** free up to 40 guests, event pass 79 ₾, Pro 99 ₾/month, pricing page, launch passes (011); account page and privacy page (012).
-- **Big weddings (P1B):** partial redraws, one Tab stop per table, table search with zoom.
+- **Big weddings (P1B):** partial redraws, one Tab stop per table, table search with zoom; dots when zoomed far out (C3) and a minimap (C4).
 - **Safer import (P1C):** preview, column mapping, duplicates, seats, Georgian CSV.
 - **Redesign, direction A** ("a calm table, warm guests"), nine steps: shared theme, sentence-case labels, the guest's seat reveal, RSVP thank-you, landing, event cards with ⋯ menu, planner top bar, selection toolbar, pricing/account/privacy.
 
@@ -61,7 +61,7 @@ Easy guest list:
 Planner and pages:
 - **B2** ✅ (2026-12-03) accessibility pass of account, pricing and privacy (en/ka, light/dark, 1280 and 320 px): pricing and privacy passed; the account page got its own title, reflows at 320 px in Georgian, shows the password rule up front and has 24 px links (#71).
 - **C3** ✅ (2026-12-03) zoomed far out (a seat under 14 px), guests are dots in their side's colour and empty seats rings, without the drawings and name cards; zooming a 1000-guest plan takes about half the time. On screen only: printed plans keep the drawings.
-- **C4** minimap.
+- **C4** ✅ (2026-12-03) minimap: while the plan is bigger than the view (desktop), a small overview of the room sits above the zoom bar with a frame around the part on screen; clicking or dragging on it moves the view there. Full tables are green, tables with free seats grey.
 - **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
 - **D2** reuse unchanged table drawings in big plans.
 
@@ -131,7 +131,7 @@ Each stage is one reviewable commit (or a few), tests included.
 3. **P0A-3 Guest page** — submit-only search, empty/short validation (`aria-invalid`, live), generic no-match, retry-after on rate limit, layout-off card. ✅ this round
 4. **P0B** — ✅ (2026-11-24, migration 009) soft delete + trash (30 days), typed confirmation; ✅ (2026-11-26) overflow menu (⋯ on event cards); ✅ (2026-11-24, migration 011) entitlements: free up to 40 guests, event pass 79 ₾, Pro 99 ₾/month, pricing page, launch passes for existing events; ✅ (2026-11-24, migration 012) account page (password, sign out everywhere, plans, download all data, delete account) and privacy page; next: bank checkout (TBC / Bank of Georgia), terms of service; entitlement interface; audit events.
 5. **P1A** — ✅ (2026-11-26) card metadata (guest page, plan, seated, free seats, last edited); ✅ (2026-11-26) next step on the signed-in home; ✅ (2026-11-26) checklist on cards; ✅ (2026-11-26) sample wedding (`event.sample`, its own card label, skipped by the home hero).
-6. **P1B** — ✅ (2026-11-26) partial redraws, roving-tabindex seats, search-and-zoom with tables, perf fixture (`tests/e2e/bigplan.py`); ✅ (2026-11-27) list view (C2); still to do: minimap, level-of-detail.
+6. **P1B** — ✅ (2026-11-26) partial redraws, roving-tabindex seats, search-and-zoom with tables, perf fixture (`tests/e2e/bigplan.py`); ✅ (2026-11-27) list view (C2); ✅ (2026-12-03) level-of-detail dots (C3) and minimap (C4).
 7. **P1C** — ✅ (2026-11-26) import preview/mapping/validation/duplicates/undo; ✅ (2026-11-27) guest filters (C1); ✅ (2026-12-02) multi-select (C6), guest-list template, quick list, contacts/Word/WhatsApp import (G1–G3); still to do: conflict queue.
 8. **P1D** — ✅ (2026-11-24, migration 010) optimistic concurrency: a server-side plan `version` precondition and a "which version to keep" prompt (no field-level merge). ✅ (2026-11-24, migration 013) version history + restore points (History in the Event panel).
 9. **P2** — ✅ (2026-11-26) contrast of every theme colour checked (AA), sentence-case labels, choice icons on RSVP; ✅ (2026-11-26) side counts in words in the planner top bar (B1, R11); ✅ (2026-12-02) tests run in Chromium, Firefox and WebKit on every PR (CI); ✅ (2026-12-03) phone organiser priorities (B3); still to do: remaining WCAG 2.2 AA pass (B2), real-device and screen-reader checks.
