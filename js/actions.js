@@ -121,24 +121,53 @@ function celebrate() {
   $('#canvas').append(box);
   setTimeout(() => box.remove(), 4200);
 }
-/* The plan is drawn in pieces (planSVG().parts). When the pieces are the same ones as last time (same tables and
-   room items in the same order, same viewBox), only pieces whose markup changed are replaced; otherwise the whole
-   drawing is rebuilt. A 500-guest hall no longer rebuilds ~14 000 elements for each typed letter. */
+/* The plan is drawn in pieces (planSVG().parts), keyed: hall, title, pools, each venue item `v:id`, each table
+   `t:id`, legend. A piece whose markup is the same as last time keeps its elements, even when other pieces were added,
+   removed or reordered or the viewBox changed (D2), and a table that only moved just gets its new position. Adding a
+   table to a 1000-guest hall (which pushes the tables below it down) parses one table, not all of them. Only new or
+   changed pieces are parsed, in one go. A 500-guest hall no longer rebuilds ~14 000 elements for
+   each typed letter. */
 let lastParts = null,
-  lastKey = '',
   liveT = 0;
 const SVGNS = 'http://www.w3.org/2000/svg';
-function patchPlan(svg, parts, key) {
-  if (lastParts && key === lastKey && svg.children.length === parts.length) {
-    const tmp = document.createElementNS(SVGNS, 'svg');
-    parts.forEach((c, i) => {
-      if (c.h === lastParts[i].h) return;
-      tmp.innerHTML = `<g data-chunk="${esc(c.k)}">${c.h}</g>`;
-      svg.children[i].replaceWith(tmp.firstChild);
+const chunk = c => `<g data-chunk="${esc(c.k)}">${c.h}</g>`;
+function patchPlan(svg, parts) {
+  // what is on screen now, by key (only when it is still what we drew last time)
+  const old = new Map();
+  if (lastParts && svg.children.length === lastParts.length)
+    lastParts.forEach((c, i) => {
+      const el = svg.children[i];
+      if (el.dataset.chunk === c.k) old.set(c.k, { el, c });
     });
-  } else svg.innerHTML = parts.map(c => `<g data-chunk="${esc(c.k)}">${c.h}</g>`).join('');
+  if (!old.size) {
+    svg.innerHTML = parts.map(chunk).join('');
+    lastParts = parts;
+    return;
+  }
+  // a table that only moved (same markup after its position) keeps its elements: one attribute changes
+  const kept = c => {
+    const o = old.get(c.k);
+    if (!o) return null;
+    if (o.c.h === c.h) return o.el;
+    if (c.rest == null || o.c.rest !== c.rest) return null;
+    o.el.firstElementChild.setAttribute('transform', c.at);
+    return o.el;
+  };
+  const els = parts.map(kept),
+    fresh = parts.filter((c, i) => !els[i]);
+  if (fresh.length) {
+    const tmp = document.createElementNS(SVGNS, 'svg');
+    tmp.innerHTML = fresh.map(chunk).join('');
+    const made = [...tmp.children];
+    parts.forEach((c, i) => els[i] || (els[i] = made.shift()));
+  }
+  // take out replaced and removed pieces first: left in place, each would make the pieces after it move (and a moved
+  // piece is laid out again from scratch, which at 1000 guests is most of a second)
+  const used = new Set(els);
+  old.forEach(o => used.has(o.el) || o.el.remove());
+  [...svg.children].forEach(el => used.has(el) || el.remove());
+  els.forEach((el, i) => svg.children[i] !== el && svg.insertBefore(el, svg.children[i] || null));
   lastParts = parts;
-  lastKey = key;
 }
 function renderPlan() {
   if (appState.view === 'list') {
@@ -154,7 +183,7 @@ function renderPlan() {
   if (svg.getAttribute('viewBox') !== vb) svg.setAttribute('viewBox', vb);
   if (svg.dataset.w !== String(B.w)) svg.dataset.w = B.w;
   if (svg.dataset.h !== String(B.h)) svg.dataset.h = B.h;
-  patchPlan(svg, parts, vb + '|' + parts.map(c => c.k).join('|'));
+  patchPlan(svg, parts);
   svg.classList.toggle('seekseat', !!appState.waitSel);
   const now = seatMap();
   settleNew(svg, lastSeats, now);

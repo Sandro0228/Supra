@@ -63,7 +63,7 @@ Planner and pages:
 - **C3** ✅ (2026-12-03) zoomed far out (a seat under 14 px), guests are dots in their side's colour and empty seats rings, without the drawings and name cards; zooming a 1000-guest plan takes about half the time. On screen only: printed plans keep the drawings.
 - **C4** ✅ (2026-12-03) minimap: while the plan is bigger than the view (desktop), a small overview of the room sits above the zoom bar with a frame around the part on screen; clicking or dragging on it moves the view there. Full tables are green, tables with free seats grey.
 - **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
-- **D2** reuse unchanged table drawings in big plans.
+- **D2** ✅ (2026-12-03) unchanged tables keep their drawings when tables are added, removed or reordered or the room grows, and a table that only moved just gets its new position. At 1000 guests adding a table takes about 0.25 s instead of 0.8 s, undo about 0.18 s instead of 0.75 s.
 
 New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 - **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.

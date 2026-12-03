@@ -296,7 +296,7 @@ function planSVG(opt = {}) {
   // The drawing is a list of pieces (hall, title, each venue item, each table, legend). renderPlan() replaces only
   // the pieces whose markup changed, so typing a name or seating one guest doesn't rebuild a 1000-guest hall.
   const parts = [],
-    add = (k, h) => parts.push({ k, h });
+    add = (k, h, more) => parts.push(Object.assign({ k, h }, more));
   add('hall', hall(B, p));
   let s = '';
   // guests seated, without the couple (hosts, H1); the guest page can't tell them apart, so it counts everyone
@@ -330,7 +330,10 @@ function planSVG(opt = {}) {
       ? ''
       : ` role="button" tabindex="0" aria-label="${esc(t('tableA11y', { n: tName(x), occupied: x.seats.filter(Boolean).length, capacity: x.seats.length }))}"`;
     const R0 = x.rot || 0;
-    let tb = `<g class="tgrp" data-tg="${x.id}" transform="translate(${x.x} ${x.y})" opacity="${dim ? 0.3 : 1}"><g transform="rotate(${R0})">`;
+    // D2: everything after the table's position is drawn relative to it, so a table that only moved keeps its
+    // elements on screen and renderPlan() just updates this transform (`at`; `rest` is the markup after it)
+    const at = `translate(${x.x} ${x.y})`;
+    let tb = `" opacity="${dim ? 0.3 : 1}"><g transform="rotate(${R0})">`;
     g.seats.forEach((st, i) => {
       const gid = x.seats[i],
         G = gid && appState.S.guests[gid],
@@ -437,7 +440,8 @@ function planSVG(opt = {}) {
         `<path d="M0,0 L${hx.toFixed(1)},${hy.toFixed(1)}" stroke="${p.accent}" stroke-width="1" stroke-dasharray="3 3" opacity=".5" pointer-events="none"/>` +
         handle('table', x.id, hx, hy, p);
     }
-    add('t:' + x.id, tb + `</g>`);
+    const rest = tb + `</g>`;
+    add('t:' + x.id, `<g class="tgrp" data-tg="${x.id}" transform="${at}${rest}`, { at, rest });
   });
   s = '';
   if (Object.values(appState.S.guests).some(g => g.side)) {

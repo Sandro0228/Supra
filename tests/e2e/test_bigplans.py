@@ -116,3 +116,43 @@ def a_small_plan_keeps_its_drawings(pw, base):
     assert not far(p)
     p.click('#zall'); p.wait_for_timeout(100); assert not far(p)
     c.close()
+
+TABLES = "[...document.querySelectorAll('#plan > [data-chunk^=\"t:\"]')]"
+
+@test
+def adding_a_table_and_undo_keep_the_other_tables(pw, base):
+    # D2: a new table changes the list of pieces (and can push tables down): the other tables keep their elements
+    c, p = editor(pw, base)
+    before = p.evaluate(TABLES + ".length")
+    p.evaluate(MARK)
+    p.click('#quickadd [data-act=addtable]')
+    p.wait_for_function(TABLES + ".length === %d" % (before + 1))
+    new = p.evaluate(TABLES + ".filter(g => !g.__old).map(g => g.dataset.chunk)")
+    assert len(new) == 1, new
+    assert set(p.evaluate(OLD)) <= {'hall', 'title', 'pools', 'legend', new[0]}, p.evaluate(OLD)
+    # pieces are in the same order as the drawing (tables follow S.tables)
+    order = p.evaluate("[...document.querySelectorAll('#plan > [data-chunk]')].map(g => g.dataset.chunk)")
+    assert order[:3] == ['hall', 'title', 'pools'] and order[-1] == 'legend', order[:4]
+    assert order == p.evaluate("window.__supra.planSVG({rsvp: true}).parts.map(c => c.k)")
+    p.evaluate(MARK)
+    p.keyboard.press('Control+z')
+    p.wait_for_function(TABLES + ".length === %d" % before)
+    assert p.evaluate(TABLES + ".filter(g => !g.__old).length") == 0
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_table_that_only_moved_keeps_its_elements(pw, base):
+    c, p = editor(pw, base)
+    p.focus('#plan .tbody[data-table="bt7"]'); p.keyboard.press('Enter'); p.wait_for_timeout(200)
+    p.evaluate(MARK)
+    tf = p.evaluate("document.querySelector('#plan .tgrp[data-tg=bt7]').getAttribute('transform')")
+    p.focus('#plan .tbody[data-table="bt7"]'); p.keyboard.press('Shift+ArrowRight'); p.wait_for_timeout(200)
+    g = "document.querySelector('#plan .tgrp[data-tg=bt7]')"
+    assert p.evaluate(g + ".getAttribute('transform')") != tf
+    assert p.evaluate(g + ".closest('[data-chunk]').__old"), 'moved, not redrawn'
+    # and the drawing is exactly what a full redraw would give
+    assert p.evaluate("""(() => { const t = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      t.innerHTML = window.__supra.planSVG({rsvp: true}).parts.find(c => c.k === 't:bt7').h;
+      return t.innerHTML === document.querySelector('#plan [data-chunk="t:bt7"]').innerHTML })()""")
+    c.close()
