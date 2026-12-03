@@ -157,7 +157,8 @@ const appState = {
   SB: null,
   SLUG: '',
   confirmK: null,
-  groupHint: null, // G4: groups suggested after an import or paste (js/groups.js)
+  groupHint: null,
+  layoutOpen: false, // B3b: the phone's layout tools shown (js/panels.js renderTop) // G4: groups suggested after an import or paste (js/groups.js)
   conflict: null, // the newer row from the server while the organiser chooses a version (js/conflict.js)
   dirty: false,
   drawerOpener: null,

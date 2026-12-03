@@ -156,6 +156,33 @@ body.focus .bar{display:none}
   .row2{grid-template-columns:1fr}
 }
 @media (max-width:520px){#savestate{display:none}.seg button{padding:6px 8px}}
+/* B3b: language and theme sit in the bar on wider screens; on phones they move into the ⋯ menu, the layout tools
+   wait behind "Edit layout", and every control is at least 44 px */
+#more,#quickadd .layouttgl,#theme .mtxt{display:none}
+.morepop{display:contents}
+@media (max-width:900px){
+  .bar{flex-wrap:wrap;row-gap:0}
+  .back .backtxt{display:none}
+  .back{padding-right:4px;border-right:0;min-width:44px;justify-content:center}
+  .title{flex:1}
+  #evname{max-width:none}
+  .tools{padding-block:4px;position:relative;margin-left:auto}
+  .tools .icon{width:44px;height:44px}
+  #more{display:inline-flex}
+  .morepop{display:none;position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel,12px);box-shadow:0 8px 24px rgba(0,0,0,.16);padding:10px;flex-direction:column;align-items:stretch;gap:8px;min-width:200px}
+  .morepop.open{display:flex}
+  .morepop .seg{display:flex}.morepop .seg button{flex:1;min-height:44px}
+  .morepop #theme{width:auto;height:44px;justify-content:flex-start;gap:10px;padding:0 12px;border:1px solid var(--line)}
+  #theme .mtxt{display:inline}
+  .f-add:not(.open){right:auto}
+  .f-add:not(.open)>:not(.layouttgl){display:none}
+  #quickadd .layouttgl{display:inline-flex}
+  .f-add .btn{min-height:44px}
+  .f-view{top:8px}.canvas.layoutopen .f-view{top:64px}
+  .f-view button{min-height:44px}
+  .warn{position:relative}.warn::after{content:"";position:absolute;inset:-12px -6px}
+  #hint button{min-width:44px;min-height:44px}
+}
 /* tablets: tabs and tools share one row */
 @media (min-width:901px) and (max-width:1180px){.nav button svg{display:none}.nav button{padding:0 9px}}
 /* Georgian labels are longer: the same compact tabs up to 1500px */
@@ -538,8 +565,11 @@ p.err,span.err{color:var(--danger);font-size:13px;margin:0}p.err:empty{display:n
   <div class="tools">
     <span id="savestate" role="status"></span><button type="button" class="btn primary sm" id="save" hidden>Save</button>
     <button type="button" class="icon" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-    <div class="seg" id="lang" role="radiogroup" aria-label="Language"></div>
-    <button type="button" class="icon" id="theme" aria-label="Dark mode" aria-pressed="false"></button>
+    <button type="button" class="icon" id="more" aria-label="Language and theme" aria-expanded="false" aria-controls="morepop"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    <div class="morepop" id="morepop">
+      <div class="seg" id="lang" role="radiogroup" aria-label="Language"></div>
+      <button type="button" class="icon" id="theme" aria-label="Dark mode" aria-pressed="false"></button>
+    </div>
   </div>
 </header>
 <main class="work" id="work">

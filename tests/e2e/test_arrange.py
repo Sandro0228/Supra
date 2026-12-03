@@ -86,6 +86,7 @@ def swap_two_tables_by_clicking(pw, base):
 @test
 def arrange_panel_on_phone_in_georgian(pw, base):
     c, p = editor(pw, base, viewport=(320, 640), has_touch=True, is_mobile=True, extra="localStorage.setItem('supra.lang','ka');")
+    p.click('#quickadd [data-act=layout-tgl]')                          # B3b: phones keep the layout tools behind this
     p.click('#quickadd [data-act=arr-open]'); p.wait_for_selector('#drawer[aria-modal=true] .arrprev')
     assert p.evaluate('document.documentElement.scrollWidth') <= 320
     assert 'მაგიდების განლაგება' in p.inner_text('#dtitle')

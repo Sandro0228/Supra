@@ -119,8 +119,10 @@ function renderTop() {
   $('#undo').setAttribute('aria-label', t('undo'));
   $('#undo').disabled = !hist.length;
   const th = $('#theme');
-  th.innerHTML = curTheme() === 'dark' ? ICON.sun : ICON.moon;
   const tl = t(curTheme() === 'dark' ? 'toLight' : 'toDark');
+  th.innerHTML = (curTheme() === 'dark' ? ICON.sun : ICON.moon) + `<span class="mtxt">${esc(tl)}</span>`; // words in the phone menu
+  $('#more').setAttribute('aria-label', t('barMore'));
+  $('#more').title = t('barMore');
   th.setAttribute('aria-label', tl);
   th.title = tl;
   th.removeAttribute('aria-pressed');
@@ -159,8 +161,10 @@ function renderTop() {
   hn.innerHTML = `<span>${esc(t(touch ? 'hintTouch' : 'hintPlan'))}</span><button type="button" data-act="hintok" aria-label="${esc(t('hintClose'))}">×</button>`;
   $('#help').setAttribute('aria-expanded', !hn.hidden);
   $('#quickadd').setAttribute('aria-label', t('addToRoom'));
+  $('#quickadd').classList.toggle('open', !!appState.layoutOpen);
+  $('#canvas').classList.toggle('layoutopen', !!appState.layoutOpen);
   $('#quickadd').innerHTML =
-    `<button type="button" class="btn" data-act="arr-open" aria-pressed="${appState.panel === 'arrange'}">${ICON.arrange}<span>${t('arrOpenShort')}</span></button><span class="tsep" aria-hidden="true"></span><button type="button" class="btn" data-act="addtable">${t('addTable')}</button>${['stage', 'bar', 'dance'].map(k => `<button type="button" class="btn" data-addvenue="${k}">+ ${t(k)}</button>`).join('')}`;
+    `<button type="button" class="btn layouttgl" data-act="layout-tgl" aria-expanded="${!!appState.layoutOpen}">${ICON.arrange}<span>${t(appState.layoutOpen ? 'layoutDone' : 'layoutEdit')}</span></button><button type="button" class="btn" data-act="arr-open" aria-pressed="${appState.panel === 'arrange'}">${ICON.arrange}<span>${t('arrOpenShort')}</span></button><span class="tsep" aria-hidden="true"></span><button type="button" class="btn" data-act="addtable">${t('addTable')}</button>${['stage', 'bar', 'dance'].map(k => `<button type="button" class="btn" data-addvenue="${k}">+ ${t(k)}</button>`).join('')}`;
   [
     ['zout', 'zoomOut'],
     ['zin', 'zoomIn'],

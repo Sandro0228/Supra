@@ -570,6 +570,12 @@ function act(a) {
         $('#swapbar button')?.focus();
       }
       break;
+    case 'layout-tgl':
+      // B3b: on phones the layout tools (Arrange, + Table …) wait behind one button
+      appState.layoutOpen = !appState.layoutOpen;
+      renderTop();
+      $('#quickadd .layouttgl')?.focus();
+      break;
     case 'swap-cancel':
       appState.swapFrom = null;
       renderAll();
@@ -1948,6 +1954,26 @@ $('#scroller').addEventListener(
 );
 $('#scroller').addEventListener('touchend', e => {
   if (e.touches.length < 2) pinch = null;
+});
+/* B3b: the phone's ⋯ menu (language and theme); on wider screens the button is hidden and they sit in the bar */
+const moreOpen = on => {
+  $('#morepop').classList.toggle('open', on);
+  $('#more').setAttribute('aria-expanded', on);
+};
+$('#more').onclick = e => {
+  e.stopPropagation();
+  const on = !$('#morepop').classList.contains('open');
+  moreOpen(on);
+  if (on) $('#morepop [aria-checked=true]')?.focus();
+};
+document.addEventListener('click', e => {
+  if ($('#morepop').classList.contains('open') && !e.target.closest('#morepop')) moreOpen(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#morepop').classList.contains('open')) {
+    moreOpen(false);
+    $('#more').focus();
+  }
 });
 $('#theme').onclick = () => {
   const n = curTheme() === 'dark' ? 'light' : 'dark';

@@ -240,3 +240,59 @@ def the_couple_are_not_moved_or_swapped(pw, base):
     assert p.locator('#g-move option[value="g:g02"], #g-move option[value="g:g01"]').count() == 0
     assert not c.errors, c.errors
     c.close()
+
+# ---- B3b: a shorter top bar on phones ----
+
+@test
+def the_phone_bar_is_one_row_with_a_menu(pw, base):
+    for vp in PHONES:
+        c, p = editor(pw, base, vp, has_touch=True, is_mobile=True)
+        assert p.is_hidden('#lang') and p.is_hidden('#theme') and p.is_visible('#more')
+        assert p.is_hidden('#quickadd [data-act=addtable]') and p.is_visible('#quickadd [data-act=layout-tgl]')
+        top = p.evaluate("Math.round(document.querySelector('#scroller').getBoundingClientRect().top)")
+        assert top <= (150 if vp[0] < 360 else 130), (vp, top)                  # was about 200 before B3b (320 px: the counts wrap)
+        small = p.evaluate("""[...document.querySelectorAll('.bar button, .bar a, .float button')].filter(b => b.offsetParent && !b.classList.contains('warn'))
+            .filter(b => { const r = b.getBoundingClientRect(); return r.height < 43.5 || r.width < 40 }).map(b => b.id || b.textContent.trim())""")
+        assert not small, (vp, small)                                           # every control at least 44 px tall
+        w = p.evaluate('document.documentElement.scrollWidth'); assert w <= vp[0], (vp, w)
+        c.close()
+
+@test
+def the_phone_menu_holds_language_and_theme(pw, base):
+    c, p = editor(pw, base, (390, 844), has_touch=True, is_mobile=True)
+    assert p.get_attribute('#more', 'aria-expanded') == 'false' and p.get_attribute('#more', 'aria-label') == 'Language and theme'
+    p.click('#more')
+    assert p.get_attribute('#more', 'aria-expanded') == 'true' and p.is_visible('#lang')
+    assert p.evaluate("document.activeElement.dataset.lang") == 'en'           # focus on the current language
+    assert 'Switch to dark theme' in p.inner_text('#theme')                    # words, not just the moon
+    p.keyboard.press('Escape')
+    assert p.is_hidden('#lang') and p.evaluate("document.activeElement.id") == 'more'
+    p.click('#more'); p.click('#theme')
+    assert p.evaluate("document.documentElement.dataset.theme") == 'dark'
+    p.click('#scroller', position={'x': 5, 'y': 300})                         # a tap elsewhere closes it
+    assert p.is_hidden('#morepop #lang')
+    p.click('#more'); p.click('[data-lang=ka]'); p.wait_for_timeout(150)
+    assert p.get_attribute('#more', 'aria-label') == 'ენა და თემა'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def phone_layout_tools_wait_behind_edit_layout(pw, base):
+    c, p = editor(pw, base, (390, 844), has_touch=True, is_mobile=True)
+    tg = '#quickadd [data-act=layout-tgl]'
+    assert p.get_attribute(tg, 'aria-expanded') == 'false' and p.inner_text(tg) == 'Edit layout'
+    p.click(tg)
+    assert p.get_attribute(tg, 'aria-expanded') == 'true' and p.inner_text(tg) == 'Done'
+    assert p.is_visible('#quickadd [data-act=addtable]') and p.evaluate("document.activeElement.dataset.act") == 'layout-tgl'
+    n = len(p.evaluate('window.__supraState()')['tables'])
+    p.click('#quickadd [data-act=addtable]'); assert len(p.evaluate('window.__supraState()')['tables']) == n + 1
+    vs = p.locator('#viewsw').bounding_box(); qa = p.locator('#quickadd').bounding_box()
+    assert vs['y'] >= qa['y'] + qa['height'] - 1, (vs, qa)                     # Plan / List moves below the tools
+    p.keyboard.press('Escape')
+    p.click(tg); assert p.is_hidden('#quickadd [data-act=addtable]')
+    c.close()
+    c, p = editor(pw, base)                                                     # a computer: everything in the bar, no menu
+    assert p.is_hidden('#more') and p.is_visible('#lang') and p.is_visible('#theme')
+    assert p.is_hidden('#quickadd [data-act=layout-tgl]') and p.is_visible('#quickadd [data-act=addtable]')
+    assert p.inner_text('#theme') == ''
+    c.close()
