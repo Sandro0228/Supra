@@ -67,7 +67,7 @@ Planner and pages:
   - **B3d** big plans open in the list view on phones when seats would be too small to tap (a choice made by hand is kept).
 - **C3** simpler drawings when zoomed far out.
 - **C4** minimap.
-- **D1** ESLint in the test run (now that CI exists, add it there too).
+- **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
 - **D2** reuse unchanged table drawings in big plans.
 
 New features (owner's ideas, 2026-11-26; propose a PR split before starting):

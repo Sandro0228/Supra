@@ -21,7 +21,6 @@ import {
   applyArrangement,
   arrangeDefaults,
   autoArrange,
-  bounds,
   dims,
   geo,
   rbox,
@@ -1135,7 +1134,6 @@ document.addEventListener('click', e => {
   if (d.addvenue) {
     const k = d.addvenue;
     commit(() => {
-      const B = bounds();
       const v = { id: uid(), type: k, label: '', w: VENUE[k].w, h: VENUE[k].h, x: 0, y: 0 };
       [v.x, v.y] = freeSpot(v.w, v.h);
       appState.S.venue.push(v);

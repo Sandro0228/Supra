@@ -1,5 +1,5 @@
-import { PALETTES, appState, guessKind, guestsOnly, isHost, randLook, rng, smartLook, t, uid } from './core.js';
-import { autoArrange, resolveOverlaps } from './layout.js';
+import { PALETTES, appState, guestsOnly, isHost, randLook, rng, smartLook, t, uid } from './core.js';
+import { resolveOverlaps } from './layout.js';
 import { renderTop } from './panels.js';
 import { renderAll } from './actions.js';
 import { savePlan } from './files.js';
@@ -9,10 +9,7 @@ import { overAfter, paywall } from './access.js';
 
 const CFG = window.SUPRA_CONFIG || {};
 
-let PUB = null,
-  hist = [],
-  ART = undefined,
-  DL = undefined;
+let hist = [];
 function mkGuest(name, look, extra) {
   const id = uid();
   appState.S.guests[id] = Object.assign(
@@ -20,61 +17,6 @@ function mkGuest(name, look, extra) {
     extra || {}
   );
   return id;
-}
-function sample() {
-  appState.S = {
-    event: { name: 'Sandro & Tamta', type: 'wedding', date: '2026-10-31', palette: 'blush', lang: 'en', shareLink: '' },
-    guests: {},
-    waiting: [],
-    rules: [],
-    venue: [],
-    tables: []
-  };
-  const mk = (n, o, ex) => mkGuest(n, Object.assign(randLook(guessKind(n), rng(n)), o || {}), ex);
-  const head = [
-    mk(
-      'გივი გურესაშვილი',
-      { hair: 'curly', beard: 'full', outfit: 'suit', outfitColor: '#3D7EA6', glasses: 'none' },
-      { side: 'groom' }
-    ),
-    mk(
-      'სანდრო მაისურაძე',
-      {
-        hair: 'sidepart',
-        hairColor: '#1E1916',
-        beard: 'short',
-        beardColor: '#1E1916',
-        outfit: 'tuxedo',
-        glasses: 'none'
-      },
-      { side: 'groom' }
-    ),
-    mk('თამთა თუნგია', { hair: 'bun', hairColor: '#9C6430', outfit: 'gown', glasses: 'none' }, { side: 'bride' }),
-    mk(
-      'მარიამ ბერძული',
-      { hair: 'curly', hairColor: '#1E1916', outfit: 'dress', outfitColor: '#E2A9BA', glasses: 'none' },
-      { side: 'bride' }
-    )
-  ];
-  const t1 =
-    'ნოე ჯანელიძე|მარიამ სურმანიძე|ლევან გასვიანი|ქეთი ხაჭაპურიძე|მარიამ გასვიანი|რამაზ აფხაძე|მექი უგულავა|გიორგი ჭეიშვილი|შალვა ამურველაშვილი|ჯემალ თუთბერიძე|თიკო თევზაძე|გიორგი ქაშიბაძე|ეკა სულაშვილი|ხატია მათურელი|დავით ჯიქურაშვილი|მარიამ ლოლუა'
-      .split('|')
-      .map(n => mk(n));
-  const t2 =
-    'ირაკლი შალამბერიძე|შალვა ომანაძე|თიკო ომანაძე|დიმიტრი ილურიძე|ნანა კენჭიაშვილი|ალექს კაპატაძე|საბა ლურსმანაშვილი|გოგა ძაძუა|ირაკლი ჟორჟოლიანი|სალომე გაბელია'
-      .split('|')
-      .map(n => mk(n));
-  appState.S.tables = [
-    { id: uid(), name: 'Head table', shape: 'head', deco: 'flowers', seats: head },
-    { id: uid(), name: 'Table 1', shape: 'rect', deco: 'mixed', seats: t1 },
-    { id: uid(), name: 'Table 2', shape: 'rect', deco: 'greenery', seats: t2 }
-  ];
-  autoArrange();
-  const ht = appState.S.tables[0];
-  appState.S.venue.push({ id: uid(), type: 'dance', label: '', x: ht.x, y: ht.y + 250, w: 300, h: 180 });
-  appState.S.tables.slice(1).forEach(x => (x.y += 260));
-  appState.S.venue.push({ id: uid(), type: 'cake', label: '', x: ht.x + 390, y: ht.y, w: 110, h: 110 });
-  return appState.S;
 }
 function normalize(o) {
   o.waiting = o.waiting || [];
