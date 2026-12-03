@@ -37,6 +37,7 @@ import { INV, INV_AT, invGuestStatus, invOfGuest, invPanel, invRefresh, invSeate
 import { needsPass, paywall, planMeter } from './access.js';
 import { historyBody } from './history.js';
 import { groupHintBox } from './groups.js';
+import { timetableField } from './timetable.js';
 /* Top bar, side panels (Event, Guests, Share), guest-link settings and the inspector. Part of the planner (app.html); see js/README.md. */
 /* ---------------- top bar ---------------- */
 /* ---------------- top bar ---------------- */
@@ -246,6 +247,7 @@ function renderLeft() {
     <div class="row2 top"><label class="field"><span class="lbl">${t('evTime')}</span><input id="ev-time" class="inp" type="time" value="${esc(e.time || '')}" aria-describedby="ev-time-h"><span class="muted small" id="ev-time-h">${t('evTimeHint')}</span></label>
       <label class="field"><span class="lbl">${t('evVenue')}</span><input id="ev-venue" class="inp" maxlength="200" value="${esc(e.venue || '')}" placeholder="${esc(t('evVenuePh'))}"></label></div>
     <label class="field"><span class="lbl">${t('evMap')}</span><input id="ev-map" class="inp" type="url" inputmode="url" maxlength="500" value="${esc(e.mapUrl || '')}" placeholder="https://maps.app.goo.gl/…" aria-describedby="ev-map-h"${okMapUrl(e.mapUrl) ? '' : ' aria-invalid="true"'}><span class="muted small${okMapUrl(e.mapUrl) ? '' : ' err'}" id="ev-map-h">${okMapUrl(e.mapUrl) ? t('evMapHint') : t('evMapBad')}</span></label>
+    ${timetableField(e)}
     <p class="muted small">${t('soonLine')} ${EVENT_TYPES.filter(([, on]) => !on)
       .map(([k]) => t(k))
       .join(', ')}.</p>

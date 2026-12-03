@@ -18,6 +18,7 @@ import './listview.js';
 import './quicklist.js';
 import './groups.js';
 import './cards.js';
+import './timetable.js';
 import './minimap.js';
 import { boot } from './boot.js';
 import { planSVG } from './draw.js';

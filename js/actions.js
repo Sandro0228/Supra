@@ -53,6 +53,7 @@ import { importModal } from './import.js';
 import { parseQuickList, renderQuickCounts } from './quicklist.js';
 import { makeGroups, offerGroups } from './groups.js';
 import { drawMinimap, updateMinimap } from './minimap.js';
+import { ttChange, ttClick } from './timetable.js';
 import {
   bulk,
   pickRoot,
@@ -1082,6 +1083,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (invClick(b)) return;
+  if (ttClick(b)) return;
   if (d.act) return act(d.act);
   if (d.ver) {
     b.disabled = true;
@@ -1395,6 +1397,7 @@ document.addEventListener('change', e => {
     $('#ffgroup')?.focus();
     return;
   }
+  if (ttChange(e.target)) return;
   if (id === 'ev-time') {
     commit(() => (appState.S.event.time = e.target.value));
     return;
