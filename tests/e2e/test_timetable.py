@@ -194,3 +194,81 @@ def the_day_in_georgian(pw, base):
     assert p.inner_text('#rtt-h') == 'დღის განრიგი'
     assert 'რუკაზე ნახვა' in p.inner_text('.rtt')
     c.close()
+
+# T4: the couple choose which parts each household is invited to.
+def couple_plan(who='couple'):
+    from test_invites import plan
+    P = plan(); P['event'].update(parts=DAY, date='2027-06-12')
+    if who: P['event']['partsWho'] = who
+    return P
+
+def inv_tab(pw, base, who='couple', invites=None):
+    from test_invites import event
+    return open_tab(pw, base, ev=event(data=couple_plan(who)), invites=invites if invites is not None else five_invites()[:3])
+
+PARTS = "id => (JSON.parse(localStorage.getItem('mockdb')).invites.find(i => i.id === id) || {}).parts ?? null"
+
+@test
+def the_couple_choose_who_decides_in_the_event_panel(pw, base):
+    c, p = event_tab(pw, base, ev=__import__('test_invites').event(data=couple_plan(None)))
+    assert p.get_attribute('[data-ttwho=guests]', 'aria-checked') == 'true'
+    assert 'Every invitation shows the whole day' in p.inner_text('.ttwho')
+    p.click('[data-ttwho=couple]'); p.wait_for_timeout(150)
+    assert last_save(p, 'data')['data']['event']['partsWho'] == 'couple'
+    assert p.evaluate("document.activeElement.dataset.ttwho") == 'couple'
+    assert p.locator('.ttwho [data-panel=invites]').count() == 1
+    p.click('[data-ttwho=guests]'); p.wait_for_timeout(1800)
+    assert 'partsWho' not in last_save(p, 'data')['data']['event']
+    c.close()
+
+@test
+def who_goes_where_table_saves_each_household(pw, base):
+    c, p = inv_tab(pw, base)
+    p.click('summary:has-text("Who goes where")')
+    assert p.locator('.iptable tbody tr').count() == 3
+    assert p.locator('.iptable input:checked').count() == 9, 'nobody ticked yet = every part'
+    # one box: Friends no longer goes to the church
+    p.click('[data-ipinv="i1"][data-ippart="p2"]'); p.wait_for_function("id => JSON.parse(localStorage.getItem('mockdb')).invites.find(i => i.id === id).parts", arg='i1')
+    assert p.evaluate(PARTS, 'i1') == ['p1', 'p3']
+    assert p.evaluate("document.activeElement.dataset.ipinv") == 'i1', 'focus stays on the box'
+    # a column: nobody to the civil registration, then everyone again
+    p.click('[data-ipall=p1]'); p.wait_for_timeout(300)
+    assert [p.evaluate(PARTS, i) for i in ('i0', 'i1', 'i2')] == [['p2', 'p3'], ['p3'], ['p2', 'p3']]
+    assert 'Invite all' in p.inner_text('[data-ipall=p1]')
+    p.click('[data-ipall=p1]'); p.wait_for_timeout(300)
+    assert [p.evaluate(PARTS, i) for i in ('i0', 'i1', 'i2')] == [None, ['p1', 'p3'], None], 'all ticked = every part (null)'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def the_invitation_form_ticks_parts_and_cards_follow(pw, base):
+    c, p = inv_tab(pw, base, invites=[dict(five_invites()[0], members=['g01'])])
+    p.click('[data-inv=edit][data-id=i0]'); p.wait_for_selector('#if-name')
+    assert p.inner_text('.invform').count('Invited to') == 1
+    p.uncheck('[data-ifpart=p1]'); p.uncheck('[data-ifpart=p2]')
+    p.click('[data-inv=save]'); p.wait_for_selector('[data-inv-row=i0]')
+    assert p.evaluate(PARTS, 'i0') == ['p3']
+    # the card shows only this household's part
+    p.click('[data-card=open]'); p.wait_for_selector('.cardprev svg')
+    p.click('[data-card-lang=en]'); p.wait_for_timeout(150)
+    txt = card_text(p)
+    assert '19:00  Reception' in txt and 'Civil' not in txt and 'Church' not in txt, txt
+    c.close()
+
+@test
+def when_guests_decide_nothing_asks_and_nothing_is_sent(pw, base):
+    c, p = inv_tab(pw, base, who=None, invites=[dict(five_invites()[0], members=['g01'])])
+    assert p.locator('summary:has-text("Who goes where")').count() == 0
+    p.click('[data-inv=edit][data-id=i0]'); p.wait_for_selector('#if-name')
+    assert p.locator('[data-ifpart]').count() == 0
+    p.fill('#if-name', 'Beridze family!'); p.click('[data-inv=save]'); p.wait_for_selector('[data-inv-row=i0]')
+    sent = p.evaluate("window.__mockCalls.filter(c => c[0] === 'update:invites').map(c => c[1]).pop()")
+    assert 'parts' not in sent, sent
+    c.close()
+
+@test
+def who_goes_where_in_georgian(pw, base):
+    c, p = inv_tab(pw, base)
+    p.click('[data-lang=ka]'); p.wait_for_timeout(150)
+    assert p.locator('summary:has-text("ვინ სად მიდის")').count() == 1
+    c.close()

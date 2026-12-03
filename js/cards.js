@@ -4,7 +4,7 @@ import { PDFLIB, QRLIB, loadScript, logSafe, radios } from './panels.js';
 import { fname, offerFile } from './files.js';
 import { fmtDate } from './guest.js';
 import { INV, invLink } from './invites.js';
-import { shownParts } from './timetable.js';
+import { partsFor, shownParts } from './timetable.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -65,7 +65,7 @@ function wrap(s, n, max) {
   return out;
 }
 /* The words on one card, in reading order (also the preview's accessible name). */
-function cardWords(c, household) {
+function cardWords(c, household, inv) {
   const e = appState.S.event,
     L = c.lang;
   return {
@@ -78,7 +78,7 @@ function cardWords(c, household) {
     venue: (e.venue || '').trim(),
     // T1: with a day timetable, one line per part ("15:00  Church ceremony · Sameba Cathedral") replaces the
     // start time and venue
-    parts: shownParts(e).map(x =>
+    parts: partsFor(e, inv).map(x =>
       [x.time, [x.name.trim(), x.place.trim()].filter(Boolean).join(' · ')].filter(Boolean).join('  ')
     ),
     scan: inLang(L, 'cardScan')
@@ -91,9 +91,9 @@ const SERIF = "'Noto Serif Display', 'Noto Serif Georgian', Georgia, serif",
    draws both as SVG; printing draws the picture once and the text on a canvas with the page's own fonts (an SVG
    turned into a picture can't use web fonts). Design "classic": a double gold hairline frame, the couple's names in
    the event's accent colour. Units: 420 × 592, 4 per millimetre. */
-function cardLayout(c, household) {
+function cardLayout(c, household, inv) {
   const p = P(),
-    w = cardWords(c, household),
+    w = cardWords(c, household, inv),
     mid = CW / 2,
     diamond = (y, r = 5) =>
       `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${GOLD}"/>`;
@@ -132,8 +132,8 @@ function cardLayout(c, household) {
   return { art, texts };
 }
 /* The preview as SVG markup (no outer <svg>), viewBox 0 0 420 592; without a QR code, its place is marked. */
-function cardSVG(c, household) {
-  const { art, texts } = cardLayout(c, household);
+function cardSVG(c, household, inv) {
+  const { art, texts } = cardLayout(c, household, inv);
   return (
     art +
     `<rect x="${QR.x}" y="${QR.y}" width="${QR.s}" height="${QR.s}" rx="4" fill="none" stroke="${GOLD}" stroke-width="1" stroke-dasharray="4 4"/>` +
@@ -146,18 +146,17 @@ function cardSVG(c, household) {
       .join('')
   );
 }
-// The first invitation's household name for the preview, else a sample one.
-function sampleHousehold(lang) {
-  const first = (INV.list || []).find(i => !i.revoked && i.name);
-  return first ? first.name : inLang(lang, 'cardSample');
-}
+// The preview shows the first invitation (its name and, when the couple decide, its parts), else a sample household.
+const firstInvite = () => (INV.list || []).find(i => !i.revoked && i.name) || null;
+const sampleHousehold = lang => firstInvite()?.name || inLang(lang, 'cardSample');
 
 /* ---------- the panel (Invitations tab) ---------- */
 function cardPanel() {
   const e = appState.S.event,
     c = cardOf(e),
     hh = sampleHousehold(c.lang),
-    w = cardWords(c, hh),
+    inv = firstInvite(),
+    w = cardWords(c, hh, inv),
     label = [w.forLine, w.top, w.couple, w.bottom, w.date, ...(w.parts.length ? w.parts : [w.time, w.venue])]
       .filter(Boolean)
       .join('. ');
@@ -165,7 +164,7 @@ function cardPanel() {
   h += `<h3 class="cardh">${t('cardTitle')}</h3><p class="small muted">${t('cardHint')}</p>`;
   if (!e.date || (!shownParts(e).length && (!e.time || !(e.venue || '').trim())))
     h += `<p class="notice small">${t('cardNeedInfo')} <button type="button" class="linkbtn" data-panel="event">${t('invOpenEvent')}</button></p>`;
-  h += `<figure class="cardprev"><svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(t('cardA11y') + ': ' + label)}" xmlns="http://www.w3.org/2000/svg">${cardSVG(c, hh)}</svg></figure>`;
+  h += `<figure class="cardprev"><svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(t('cardA11y') + ': ' + label)}" xmlns="http://www.w3.org/2000/svg">${cardSVG(c, hh, inv)}</svg></figure>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(
     t('cardLang'),
     [
@@ -242,7 +241,7 @@ function qrCanvas(text, px) {
 }
 /* Draws one household's card at S pixels per unit; `art` is the card's picture, drawn once per print. */
 function drawCard(x, art, c, inv, S) {
-  const { texts } = cardLayout(c, inv.name || '');
+  const { texts } = cardLayout(c, inv.name || '', inv);
   x.drawImage(art, 0, 0, CW * S, CH * S);
   x.textAlign = 'center';
   texts.forEach(l => {
@@ -275,7 +274,7 @@ async function printCards(kind) {
     if (document.fonts?.load)
       await Promise.all(
         L.slice(0, 1)
-          .flatMap(i => cardLayout(c, i.name || '').texts)
+          .flatMap(i => cardLayout(c, i.name || '', i).texts)
           .map(l => document.fonts.load(`${l.size * S}px ${l.font}`, l.s).catch(() => {}))
       );
     const one = document.createElement('canvas');
