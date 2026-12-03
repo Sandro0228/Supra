@@ -45,7 +45,8 @@ def language_and_words_are_saved_in_the_plan_and_undo(pw, base):
     assert 'With joy in our hearts' in card_text(p)
     assert p.get_attribute('[data-card-text="1"]', 'aria-checked') == 'true'
     saved = last_save(p, 'data')
-    assert saved['data']['event']['card'] == {'lang': 'en', 'text': 1}, saved['data']['event'].get('card')
+    card = saved['data']['event']['card']
+    assert (card['lang'], card['text']) == ('en', 1), card
     p.click('[data-card-lang=ka]'); p.wait_for_timeout(150)
     txt = card_text(p)
     assert 'Nino და Giorgi' in txt and 'დიდი სიხარულით' in txt and '12 ივნისი, 2027' in txt, txt
@@ -147,4 +148,56 @@ def without_invitations_it_says_to_make_them_first(pw, base):
     assert p.locator('[data-card=pdf4]').count() == 0
     p.click('[data-lang=ka]'); p.wait_for_timeout(150)
     assert 'ჯერ მოსაწვევები შექმენი' in p.inner_text('.cardprint')
+    c.close()
+
+# F2c: the couple's own words, the colour of the names and the letters.
+def svg_texts(p):
+    return p.evaluate("[...document.querySelectorAll('.cardprev svg text')].map(t => [t.textContent, t.getAttribute('fill'), t.getAttribute('font-family'), t.getAttribute('font-weight')])")
+
+@test
+def own_words_follow_each_letter_and_save_on_leaving(pw, base):
+    c, p = open_tab(pw, base)
+    open_cards(p)
+    p.click('[data-card-lang=en]'); p.wait_for_timeout(100)
+    p.click('[data-card-text="1"]'); p.wait_for_timeout(100)
+    p.click('[data-card-text=own]'); p.wait_for_selector('#card-top')
+    # starts from the wording that was chosen
+    assert p.input_value('#card-top') == 'With joy in our hearts' and p.evaluate("document.activeElement.id") == 'card-top'
+    p.fill('#card-top', 'Two families, one table')
+    assert 'Two families, one table' in card_text(p), 'the preview follows the typing'
+    p.keyboard.press('Tab'); p.wait_for_timeout(150)
+    card = last_save(p, 'data')['data']['event']['card']
+    assert card['text'] == 'own' and card['top'] == 'Two families, one table', card
+    p.fill('#card-bottom', ''); p.keyboard.press('Tab'); p.wait_for_timeout(150)
+    assert 'we invite you to our wedding' not in card_text(p), 'an empty line stays empty'
+    p.keyboard.press('Control+z'); p.wait_for_timeout(150)
+    assert p.input_value('#card-bottom') == 'we invite you to our wedding'
+    assert p.get_attribute('#card-top', 'maxlength') == '60'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def colour_and_letters_change_the_names_and_the_print(pw, base):
+    c, p = open_tab(pw, base)
+    open_cards(p)
+    names = lambda: next(x for x in svg_texts(p) if 'Nino' in x[0])
+    assert names()[1] == '#C46A88', 'the wedding colour (blush accent) by default'
+    p.click('[data-card-color=navy]'); p.wait_for_timeout(100)
+    assert names()[1] == '#2B3A55'
+    p.click('[data-card-font=sans]'); p.wait_for_timeout(100)
+    n = names()
+    assert 'Noto Sans' in n[2] and n[3] == '500', n
+    assert p.get_attribute('[data-card-font=sans]', 'aria-checked') == 'true'
+    card = last_save(p, 'data')['data']['event']['card']
+    assert (card['color'], card['font']) == ('navy', 'sans'), card
+    c.close()
+
+@test
+def the_choices_in_georgian(pw, base):
+    c, p = open_tab(pw, base)
+    p.click('[data-lang=ka]'); p.wait_for_timeout(100)
+    open_cards(p)
+    txt = p.inner_text('#left')
+    for s in ('საკუთარი ტექსტი', 'სახელების ფერი', 'შრიფტი', 'თანამედროვე'):
+        assert s in txt, s
     c.close()

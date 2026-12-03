@@ -5,7 +5,7 @@ import { renderPlan } from './actions.js';
 import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
 import { needsPass, paywall } from './access.js';
-import { cardClick, cardPanel } from './cards.js';
+import { cardClick, cardInput, cardPanel } from './cards.js';
 import { coupleDecidesFor, formParts, partCounts, partsTable } from './timetable.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
    Invitations live in their own table (public.invites, migration 008), not in the plan, so they are saved
@@ -651,6 +651,7 @@ function invClick(b) {
   return false;
 }
 function invInput(e) {
+  if (cardInput(e)) return true;
   const el = e.target,
     id = el.id || '',
     f = INV.form;
