@@ -348,3 +348,15 @@ def a_selected_table_moves_by_touch_and_the_mouse_is_unchanged(pw, base):
     p.mouse.move(b['x'] + b['width'] / 2 + 80, b['y'] + b['height'] / 2, steps=5); p.mouse.up()
     assert table_xy(p, 't1') != xy
     c.close()
+
+@test
+def tab_names_fit_on_phones_in_both_languages(pw, base):
+    for vp, lang in [(vp, lang) for vp in PHONES for lang in ('en', 'ka')]:
+        c, p = editor(pw, base, vp, has_touch=True, is_mobile=True, extra="localStorage.setItem('supra.lang','%s');" % lang)
+        cut = p.evaluate("[...document.querySelectorAll('#nav button span')].filter(s => s.scrollWidth > s.clientWidth).map(s => s.textContent)")
+        assert not cut, (vp, lang, cut)
+        long_ = p.evaluate("[...document.querySelectorAll('#stats, #stats span')].filter(s => getComputedStyle(s).display !== 'inline' && s.scrollWidth > s.clientWidth + 1).length")
+        assert not long_, (vp, lang)                                             # the counts aren't cut off either
+        assert min(p.evaluate("[...document.querySelectorAll('#nav button')].map(b => b.getBoundingClientRect().height)")) >= 44
+        w = p.evaluate('document.documentElement.scrollWidth'); assert w <= vp[0], (vp, w)
+        c.close()

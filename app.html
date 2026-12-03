@@ -434,6 +434,13 @@ a.btn{text-decoration:none;color:inherit}
 .chip{white-space:normal;text-align:left}
 .nav button{min-width:0}.nav button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:400px){.nav button svg{display:none}.nav button{padding:7px 6px}}
+/* On phones each tab takes the width its name needs (Georgian names are longer, and so is "Invitations"), Georgian
+   without icons, and the narrowest phones use a slightly smaller size, so no name is cut off */
+@media (max-width:900px){.nav button{flex:1 1 auto;padding:0 4px}:lang(ka) .nav button svg{display:none}}
+@media (max-width:370px){.nav button{font-size:13px}:lang(ka) .nav button{font-size:12px;padding:0 2px}}
+/* the seat count in short on phones ("18/18 seats"); the side counts may wrap rather than be cut off */
+.stshort{display:none}
+@media (max-width:900px){.stlong{display:none}.stshort{display:inline}#stats .sides{flex-wrap:wrap;white-space:normal;row-gap:0}}
 .gpowered{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px}
 .gplogo{--bw:100px}
 .swapbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--ink);color:var(--panel);border-radius:999px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:13px;max-width:calc(100% - 24px);box-shadow:0 4px 18px rgba(0,0,0,.2)}
