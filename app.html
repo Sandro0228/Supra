@@ -61,6 +61,17 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .float .icon:hover{background:var(--soft)}
 .f-add{top:12px;left:12px}
 .f-zoom{bottom:calc(12px + env(safe-area-inset-bottom,0px));right:max(12px,env(safe-area-inset-right,0px))}
+/* C4 minimap: above the zoom bar, only while the plan is bigger than the view (js/minimap.js) */
+.minimap{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-control);box-shadow:0 6px 20px -8px rgba(36,23,31,.25);overflow:hidden;cursor:pointer;touch-action:none;box-sizing:content-box}
+.minimap.drag{cursor:grabbing}
+.minimap svg{display:block;width:100%;height:100%}
+.minimap .mmroom{fill:var(--soft)}
+.minimap .mmv{fill:var(--line)}
+.minimap .mmt{fill:var(--muted);opacity:.45}
+.minimap .mmt.full{fill:var(--vine,var(--muted));opacity:.7}
+.minimap .mmt.sel{fill:var(--accent);opacity:.9}
+.minimap .mmview{fill:var(--ink);fill-opacity:.06;stroke:var(--ink);stroke-width:1.5}
+.canvas.listmode #minimap{display:none!important}
 .f-view{top:12px;right:max(12px,env(safe-area-inset-right,0px));padding:3px;border-radius:10px}
 .f-view button{min-height:32px;padding:6px 14px;border-radius:7px}
 /* list view (C2): the plan as tables of guests */
@@ -595,6 +606,7 @@ p.err,span.err{color:var(--danger);font-size:13px;margin:0}p.err:empty{display:n
     <div id="swapbar" class="swapbar" role="status" hidden></div>
     <div id="selbar" class="selbar" role="toolbar" hidden></div>
     <div id="pickfloat" class="pickfloat" hidden></div>
+    <div id="minimap" class="minimap" aria-hidden="true" hidden></div>
     <div class="float f-zoom" id="zoombar" role="toolbar" aria-label="Zoom">
       <button type="button" class="icon" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <output id="zpct" aria-live="polite">100%</output>
