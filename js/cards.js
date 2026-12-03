@@ -4,6 +4,7 @@ import { PDFLIB, QRLIB, loadScript, logSafe, radios } from './panels.js';
 import { fname, offerFile } from './files.js';
 import { fmtDate } from './guest.js';
 import { INV, invLink } from './invites.js';
+import { shownParts } from './timetable.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -75,6 +76,11 @@ function cardWords(c, household) {
     date: e.date ? withLang(L, () => fmtDate(e.date)) : '',
     time: e.time || '',
     venue: (e.venue || '').trim(),
+    // T1: with a day timetable, one line per part ("15:00  Church ceremony · Sameba Cathedral") replaces the
+    // start time and venue
+    parts: shownParts(e).map(x =>
+      [x.time, [x.name.trim(), x.place.trim()].filter(Boolean).join(' · ')].filter(Boolean).join('  ')
+    ),
     scan: inLang(L, 'cardScan')
   };
 }
@@ -110,8 +116,18 @@ function cardLayout(c, household) {
   add(210, w.couple, Math.round(Math.max(22, Math.min(42, want))), SERIF, { fill: p.accent, fit: want < 22 ? 360 : 0 });
   add(262, w.bottom, 19, SERIF);
   add(340, w.date, 22, SERIF);
-  add(372, w.time, 18, SERIF);
-  wrap(w.venue, 34, 2).forEach((l, i) => add(404 + i * 20, l, 14, SANS));
+  if (w.parts.length) {
+    // up to six lines between the date (340) and the code (448)
+    const n = w.parts.length,
+      size = n <= 3 ? 14 : n === 4 ? 13 : 12,
+      gap = n <= 3 ? 24 : n === 4 ? 20 : 15;
+    w.parts.forEach((l, i) =>
+      add(372 + i * gap, l, size, SANS, { fit: l.length * size * 0.55 > CW - 60 ? CW - 60 : 0 })
+    );
+  } else {
+    add(372, w.time, 18, SERIF);
+    wrap(w.venue, 34, 2).forEach((l, i) => add(404 + i * 20, l, 14, SANS));
+  }
   add(554, w.scan, 11, SANS, { alpha: 0.75 });
   return { art, texts };
 }
@@ -142,10 +158,12 @@ function cardPanel() {
     c = cardOf(e),
     hh = sampleHousehold(c.lang),
     w = cardWords(c, hh),
-    label = [w.forLine, w.top, w.couple, w.bottom, w.date, w.time, w.venue].filter(Boolean).join('. ');
+    label = [w.forLine, w.top, w.couple, w.bottom, w.date, ...(w.parts.length ? w.parts : [w.time, w.venue])]
+      .filter(Boolean)
+      .join('. ');
   let h = `<div class="row"><button type="button" class="btn sm" data-card="back">← ${t('cardBack')}</button></div>`;
   h += `<h3 class="cardh">${t('cardTitle')}</h3><p class="small muted">${t('cardHint')}</p>`;
-  if (!e.date || !e.time || !(e.venue || '').trim())
+  if (!e.date || (!shownParts(e).length && (!e.time || !(e.venue || '').trim())))
     h += `<p class="notice small">${t('cardNeedInfo')} <button type="button" class="linkbtn" data-panel="event">${t('invOpenEvent')}</button></p>`;
   h += `<figure class="cardprev"><svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(t('cardA11y') + ': ' + label)}" xmlns="http://www.w3.org/2000/svg">${cardSVG(c, hh)}</svg></figure>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(

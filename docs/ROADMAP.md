@@ -75,7 +75,7 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
   - **F2d** three or four more designs (new frames and ornaments from Gemini, like the feast painting).
   - **F2e** (later) AI-suggested wordings: needs a server function and an API key, with a running cost.
 - **T Day timetable** (owner, 2026-12-03): a wedding day often has several places (church, civil registration, restaurant) and not every guest goes to all of them. Guests see the timetable on their invitation link; either the couple choose who is invited to which part, or the guests say which parts they will come to.
-  - **T1** the timetable in the Event panel: parts with a name, time, place and map link, in order; stored in the plan and printed on the cards. No migration.
+  - **T1** ✅ (2026-12-03) "Day timetable" in the Event panel: up to six parts with a name, time, place and map link, kept in time order, with one-tap suggestions (church ceremony, civil registration, photos, reception); stored in the plan (`S.event.parts`, `js/timetable.js`). The cards list the parts instead of the start time and venue. Map links are checked like the event's (`okMapUrl`); T3 must show guests only valid ones.
   - **T2** migration `015`: the timetable reaches the server with the event details (`eventCols()`), `rsvp_get` returns it, invitations get the parts they are invited to; SQL tests.
   - **T3** the RSVP page (`/r/<token>`) shows the timetable with map links.
   - **T4** "the couple choose": in the invitation form (and for several invitations at once) tick the parts each household is invited to; the household sees only those, and its card lists only those.
