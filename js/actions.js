@@ -770,6 +770,41 @@ function act(a) {
       $('#g-name')?.focus();
       return;
     }
+    case 'gmove': {
+      // B3a: to the first free seat of a table, or swap places with another guest (one undoable step)
+      const g = curGuest(),
+        v = $('#g-move')?.value || '',
+        from = T(appState.sel.t),
+        fi = appState.sel.i;
+      if (!g || isHost(g)) return;
+      if (!v) return $('#g-move')?.focus();
+      let msg = '';
+      if (v.startsWith('t:')) {
+        const x = T(v.slice(2)),
+          i = x ? x.seats.indexOf(null) : -1;
+        if (i < 0) return;
+        commit(() => {
+          from.seats[fi] = null;
+          x.seats[i] = g.id;
+        });
+        msg = t('mvDoneTable', { n: g.name, t: tName(x) });
+      } else {
+        const o = appState.S.guests[v.slice(2)],
+          w = o && where(o.id);
+        if (!w || isHost(o)) return;
+        commit(() => {
+          from.seats[fi] = o.id;
+          w.t.seats[w.i] = g.id;
+        });
+        msg = t('mvDoneSwap', { a: g.name, b: o.name });
+      }
+      const w = where(g.id);
+      appState.sel = w ? { kind: 'seat', t: w.t.id, i: w.i } : { kind: null };
+      renderAll();
+      toast(msg);
+      $('#g-move')?.focus();
+      return;
+    }
     case 'seatparty': {
       let n = 0;
       commit(() => (n = seatParty(appState.S)));
