@@ -832,6 +832,7 @@ export {
   INV_AT,
   eventCols,
   invClick,
+  invLink,
   invDropGuests,
   invHolding,
   invGuestStatus,
