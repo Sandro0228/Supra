@@ -35,6 +35,7 @@ Easy guest list (G):
 - **G2** quick list typing: `# heading` lines set the group (and side), "Giorgi & Ana Kapanadze" adds a couple, "+ wife" / "+1" a partner, each pair one household (`hh`); live counts per side and group.
 - **G3** more ways in: phone contacts (.vcf) and Word (.docx) through the import preview; text pasted from WhatsApp or Notes is cleaned (timestamps, senders, bullets, numbers).
 - **G5** "Make invitations" gives each household one invitation ("Giorgi & Ana Kapanadze", "Levan Lomidze +1").
+- **G4** (2026-12-03) groups suggested for you: after a paste or an import, guests without a group who share a surname (Latin and Georgian spellings, Ivanov/Ivanova as one family; three or more) are offered as groups, one checkbox per family; once made, "Seat by groups" seats them together. Each step is one Undo.
 
 Quality (2026-12-02):
 - A bug-focused review of the C6 work (six fixes, each with a test); tests also run in Firefox (`SUPRA_BROWSER`); the real Excel template is imported through the real SheetJS in a test.
@@ -54,7 +55,6 @@ Small follow-ups found on 2026-12-02:
 - The import preview table doesn't show the Role column yet (the role is imported; it is just not previewed).
 
 Easy guest list:
-- **G4 Groups suggested for you:** after an import or paste, suggest groups from shared surnames ("8 Beridzes: make them a group?") and offer "Seat by groups" straight away.
 - **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work: propose a split first).
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 

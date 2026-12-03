@@ -157,6 +157,7 @@ const appState = {
   SB: null,
   SLUG: '',
   confirmK: null,
+  groupHint: null, // G4: groups suggested after an import or paste (js/groups.js)
   conflict: null, // the newer row from the server while the organiser chooses a version (js/conflict.js)
   dirty: false,
   drawerOpener: null,
@@ -562,6 +563,7 @@ const isHost = g => !!g && (g.host === 'bride' || g.host === 'groom');
 const guestsOnly = S =>
   Object.values(((S || appState.S) && (S || appState.S).guests) || {}).filter(g => g && !isHost(g));
 export {
+  familyOf,
   guestsOnly,
   isHost,
   setDocLang,

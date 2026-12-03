@@ -52,6 +52,7 @@ import {
 import { catererModal, dlQR, exportX, placeCards, planImage, planPdf, savePlan } from './files.js';
 import { importModal } from './import.js';
 import { parseQuickList, renderQuickCounts } from './quicklist.js';
+import { makeGroups, offerGroups } from './groups.js';
 import {
   bulk,
   pickRoot,
@@ -580,7 +581,12 @@ function act(a) {
         return;
       }
       const tid = $('#bulk-t').value;
-      if (commit(() => placeNames(names, tid))) toast(t('added', { n: names.length }));
+      const before = new Set(Object.keys(appState.S.guests));
+      if (commit(() => placeNames(names, tid))) {
+        offerGroups(Object.keys(appState.S.guests).filter(id => !before.has(id)));
+        renderLeft();
+        toast(t('added', { n: names.length }));
+      }
       break;
     }
     case 'randall': {
@@ -751,6 +757,27 @@ function act(a) {
       if (n) toast(tn('partyDone', n));
       return;
     }
+    case 'gs-yes': {
+      const keys = [...document.querySelectorAll('[name=gsfam]:checked')].map(x => x.value);
+      let n = 0;
+      if (keys.length && commit(() => (n = makeGroups(keys))) && n) {
+        appState.groupHint = { made: n };
+        renderLeft();
+        $('[data-act=gs-seat]')?.focus();
+      }
+      return;
+    }
+    case 'gs-no':
+      appState.groupHint = null;
+      renderLeft();
+      $('#find')?.focus();
+      return;
+    case 'gs-seat':
+      appState.groupHint = null;
+      commit(autoSeat);
+      toast(t('autoDone'));
+      $('#find')?.focus();
+      return;
     case 'hosts-no':
       commit(() => (appState.S.event.hostsAsked = true));
       $(appState.panel === 'event' ? '#ev-name' : '#find')?.focus();
