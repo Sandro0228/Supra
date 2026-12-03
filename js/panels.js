@@ -524,12 +524,24 @@ function coupleFields() {
   const hs = Object.values(appState.S.guests).filter(isHost),
     b = hs.find(h => h.host === 'bride'),
     g = hs.find(h => h.host === 'groom');
-  if (!b && !g) return '';
+  if (!b && !g) return hostOffer() ? '' : `<p class="muted small mhhint">${esc(t('mhHint'))}</p>`;
   const f = (id, h, k) =>
     h
       ? `<label class="field"><span class="lbl">${esc(t(k))}</span><input id="${id}" class="inp" value="${esc(h.name)}"></label>`
       : '';
   return `<fieldset class="couple"><legend>${esc(t('hostCouple'))}</legend><div class="row2">${f('cp-bride', b, 'hostBride')}${f('cp-groom', g, 'hostGroom')}</div><p class="muted small">${esc(t('hostHint'))}</p>${partyButton()}</fieldset>`;
+}
+/* H1d: older plans where H1c can't tell who the couple are. A guest's card offers the host the plan is missing
+   ("This is the bride" / "This is the groom"); nothing shows once both are there. */
+function missingHosts() {
+  const hs = Object.values(appState.S.guests).filter(isHost);
+  return appState.readOnly ? [] : ['bride', 'groom'].filter(k => !hs.some(h => h.host === k));
+}
+function markHostRow(G) {
+  const m = missingHosts();
+  return m.length && !isHost(G)
+    ? `<div class="row markhost">${m.map(k => `<button type="button" class="btn sm" data-act="mkhost-${k}">${esc(t(k === 'bride' ? 'mhBride' : 'mhGroom'))}</button>`).join('')}</div>`
+    : '';
 }
 // H2b: shown when there is a couple, a head table and at least one guest with a wedding-party role
 function partyButton() {
@@ -861,7 +873,7 @@ function renderRight() {
       `${
         isHost(G)
           ? ''
-          : `<label class="field"><span class="lbl">${t('roleLbl')}</span><select id="g-role">${ROLES.map(k => `<option value="${k}" ${(G.role || '') === k ? 'selected' : ''}>${esc(t(k ? 'role_' + k : 'roleNone'))}</option>`).join('')}</select></label>`
+          : `<label class="field"><span class="lbl">${t('roleLbl')}</span><select id="g-role">${ROLES.map(k => `<option value="${k}" ${(G.role || '') === k ? 'selected' : ''}>${esc(t(k ? 'role_' + k : 'roleNone'))}</option>`).join('')}</select></label>${markHostRow(G)}`
       }
       <label class="field"><span class="lbl">${t('group')}</span><input id="g-group" class="inp" list="grouplist" value="${esc(G.group)}" placeholder="${t('groupPh')}"><datalist id="grouplist">${groups.map(v => `<option value="${esc(v)}">`).join('')}</datalist></label>
       <div class="row2"><label class="field"><span class="lbl">${t('meal')}</span><select id="g-meal">${MEALS.map(k => `<option value="${k}" ${G.meal === k ? 'selected' : ''}>${t(MEAL_LBL[k] || k)}</option>`).join('')}</select></label>

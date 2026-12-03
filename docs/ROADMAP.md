@@ -50,9 +50,9 @@ Quality (2026-12-02):
 
 ### Next, in small steps (one PR each)
 Small follow-ups found on 2026-12-02:
-- **H1d** a way to mark the couple by hand ("This is the bride / groom" on a guest's card) for older plans whose head table has no clear gown-and-tuxedo pair, so H1c doesn't ask.
+- **H1d** ✅ (2026-12-03) the couple marked by hand: for older plans H1c can't read, a guest's card offers "This is the bride" / "This is the groom" (only the ones missing); the Event panel says where to find it. One Undo each.
 - **D3** CI housekeeping: ✅ (2026-12-03) the workflow uses the Node 24 actions (`checkout` v7, `setup-python` v7, `setup-node` v7, `cache` v6). Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
-- The import preview table doesn't show the Role column yet (the role is imported; it is just not previewed).
+- ✅ (2026-12-03) the import preview shows the Role column when the file has roles.
 
 Easy guest list:
 - **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work: propose a split first).

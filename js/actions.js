@@ -751,6 +751,25 @@ function act(a) {
       $(appState.panel === 'event' ? '#cp-bride' : '#find')?.focus();
       return;
     }
+    case 'mkhost-bride':
+    case 'mkhost-groom': {
+      // H1d: this guest becomes the bride or groom: dressed for it, no role, moved to the middle of the head table
+      const g = curGuest(),
+        k = a.slice(7);
+      if (!g || isHost(g) || hostOf(k)) return;
+      commit(() => {
+        Object.assign(g, { host: k, side: k });
+        delete g.role;
+        g.look = Object.assign({}, g.look, { outfit: k === 'bride' ? 'gown' : 'tuxedo' });
+        appState.S.event.hostsAsked = true;
+      });
+      const w = where(g.id);
+      appState.sel = w ? { kind: 'seat', t: w.t.id, i: w.i } : { kind: null };
+      renderAll();
+      toast(t(k === 'bride' ? 'mhDoneBride' : 'mhDoneGroom', { n: g.name }));
+      $('#g-name')?.focus();
+      return;
+    }
     case 'seatparty': {
       let n = 0;
       commit(() => (n = seatParty(appState.S)));

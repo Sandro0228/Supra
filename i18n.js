@@ -647,6 +647,12 @@ window.SUPRA_I18N = {
     'gsMade_other': '{count} groups made.',
     'gsSeatQ': 'Seat everyone by group now? Everyone except the head table is re-seated, and Undo brings it back.',
     'gsSeat': 'Seat by groups',
+    'mhBride': 'This is the bride',
+    'mhGroom': 'This is the groom',
+    'mhDoneBride': '{n} is the bride now: in the middle of the head table, not counted as a guest.',
+    'mhDoneGroom': '{n} is the groom now: in the middle of the head table, not counted as a guest.',
+    'mhHint':
+      'No bride or groom in this plan yet. Open the seat of either of them and choose “This is the bride” or “This is the groom” under “Group, meal and allergies”.',
     'roleLbl': 'Role in the wedding',
     'roleNone': 'Guest',
     'role_bestman': 'Best man',
@@ -1816,6 +1822,12 @@ window.SUPRA_I18N = {
     'gsSeatQ':
       'ახლავე დავსვათ სტუმრები ჯგუფების მიხედვით? ნეფე-პატარძლის მაგიდის გარდა ყველა თავიდან განაწილდება; ამის გაუქმება შეგიძლია ღილაკით „ბოლო მოქმედების გაუქმება“.',
     'gsSeat': 'ჯგუფების მიხედვით დასმა',
+    'mhBride': 'ეს პატარძალია',
+    'mhGroom': 'ეს სიძეა',
+    'mhDoneBride': '{n} ახლა პატარძალია: მთავარი მაგიდის შუაში ზის და სტუმრად არ ითვლება.',
+    'mhDoneGroom': '{n} ახლა სიძეა: მთავარი მაგიდის შუაში ზის და სტუმრად არ ითვლება.',
+    'mhHint':
+      'ამ გეგმაში პატარძალი და სიძე ჯერ მონიშნული არ არის. გახსენი რომელიმე მათგანის ადგილი და განყოფილებაში „ჯგუფი, კვება და ალერგიები“ აირჩიე „ეს პატარძალია“ ან „ეს სიძეა“.',
     'roleLbl': 'როლი ქორწილში',
     'roleNone': 'სტუმარი',
     'role_bestman': 'სიძის მეჯვარე',
