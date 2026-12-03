@@ -355,7 +355,7 @@ def tab_names_fit_on_phones_in_both_languages(pw, base):
         c, p = editor(pw, base, vp, has_touch=True, is_mobile=True, extra="localStorage.setItem('supra.lang','%s');" % lang)
         cut = p.evaluate("[...document.querySelectorAll('#nav button span')].filter(s => s.scrollWidth > s.clientWidth).map(s => s.textContent)")
         assert not cut, (vp, lang, cut)
-        long_ = p.evaluate("[...document.querySelectorAll('#stats span')].filter(s => s.scrollWidth > s.clientWidth + 1).length")
+        long_ = p.evaluate("[...document.querySelectorAll('#stats, #stats span')].filter(s => getComputedStyle(s).display !== 'inline' && s.scrollWidth > s.clientWidth + 1).length")
         assert not long_, (vp, lang)                                             # the counts aren't cut off either
         assert min(p.evaluate("[...document.querySelectorAll('#nav button')].map(b => b.getBoundingClientRect().height)")) >= 44
         w = p.evaluate('document.documentElement.scrollWidth'); assert w <= vp[0], (vp, w)
