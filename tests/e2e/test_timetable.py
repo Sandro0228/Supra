@@ -133,3 +133,64 @@ def invitation_links_get_a_cleaned_timetable(pw, base):
     assert [x['id'] for x in p.evaluate(RSVP, 'tokFriends')['event']['parts']] == ['p3']
     assert len(p.evaluate(RSVP, 'tokBeridze')['event']['parts']) == 6
     c.close()
+
+# T3: the RSVP page shows the household's timetable.
+DAY = [dict(id='p1', name='Civil registration', time='13:00', place='Palace of Rituals', map='https://maps.example/rituals'),
+       dict(id='p2', name='Church ceremony', time='15:00', place='Sameba Cathedral', map='javascript:alert(1)'),
+       dict(id='p3', name='Reception', time='19:00', place='Restaurant Iveria', map='https://maps.example/iveria')]
+
+def rsvp_with(pw, base, who='guests', parts_of=None, vp=(390, 844)):
+    import copy
+    from harness import PLAN
+    import test_rsvp as R
+    P = copy.deepcopy(PLAN); P['event']['parts'] = DAY
+    if who == 'couple': P['event']['partsWho'] = 'couple'
+    inv = R.invite(parts=parts_of) if parts_of is not None else R.invite()
+    return R.rsvp(pw, base, inv=inv, ev=R.event(data=P), vp=vp)
+
+ROWS = "[...document.querySelectorAll('.rtt li')].map(li => li.innerText.replace(/\\s+/g, ' ').trim())"
+
+@test
+def the_rsvp_page_shows_the_day(pw, base):
+    c, p = rsvp_with(pw, base)
+    assert p.inner_text('#rtt-h') == 'The day'
+    rows = p.evaluate(ROWS)
+    assert len(rows) == 3 and rows[0].startswith('13:00 Civil registration Palace of Rituals'), rows
+    # map links: only https ones, each named after its part for screen readers
+    links = p.evaluate("[...document.querySelectorAll('.rtt a')].map(a => [a.getAttribute('href'), a.textContent, a.target, a.rel])")
+    assert links == [['https://maps.example/rituals', 'Open map: Civil registration', '_blank', 'noopener noreferrer'],
+                     ['https://maps.example/iveria', 'Open map: Reception', '_blank', 'noopener noreferrer']], links
+    # the timetable says where and when: the header keeps the date only, without the single venue line
+    head = p.inner_text('.rhead')
+    assert '12 June 2027' in head and '18:00' not in head and p.locator('.rvenue').count() == 0, head
+    # it stays after answering
+    for gid in ('g01', 'g09'):
+        p.locator('[data-mid="%s"] .rc-yes' % gid).click()
+    p.click('.rsend'); p.wait_for_selector('#rdone')
+    assert len(p.evaluate(ROWS)) == 3
+    assert p.evaluate("[...document.querySelectorAll('.rtt a')].every(a => a.getBoundingClientRect().height >= 44)")
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_household_sees_only_its_parts_when_the_couple_decide(pw, base):
+    c, p = rsvp_with(pw, base, who='couple', parts_of=['p3'])
+    rows = p.evaluate(ROWS)
+    assert len(rows) == 1 and 'Reception' in rows[0] and 'Church' not in p.inner_text('body'), rows
+    c.close()
+
+@test
+def without_a_timetable_the_page_is_as_before(pw, base):
+    import test_rsvp as R
+    c, p = R.rsvp(pw, base)
+    assert p.locator('.rtt').count() == 0 and p.locator('.rvenue').count() == 1
+    assert '18:00' in p.inner_text('.rhead')
+    c.close()
+
+@test
+def the_day_in_georgian(pw, base):
+    c, p = rsvp_with(pw, base)
+    p.click('[data-glang=ka]'); p.wait_for_timeout(100)
+    assert p.inner_text('#rtt-h') == 'დღის განრიგი'
+    assert 'რუკაზე ნახვა' in p.inner_text('.rtt')
+    c.close()

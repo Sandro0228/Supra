@@ -117,13 +117,26 @@ function rsvpDone() {
     <p class="rnote">${appState.R.closed ? t('rsvpClosed') : appState.R.deadline ? esc(t('rsvpUntil', { when: fmtWhen(appState.R.deadline) })) : ''}</p>
   </section>`;
 }
+/* T3: the day timetable (church, civil registration, reception…) as the server sends it: cleaned, and only this
+   household's parts when the couple decide who goes where (migration 015). Map links are https only. */
+const okMap = u => /^https:\/\/\S+$/.test(u || '') && u.length <= 500;
+function rsvpParts(parts) {
+  return `<section class="rtt" aria-labelledby="rtt-h"><h2 id="rtt-h">${t('rsvpDay')}</h2><ol>${parts
+    .map(x => {
+      const what = x.name || x.place || '';
+      return `<li>${x.time ? `<span class="rttime">${esc(x.time)}</span>` : '<span class="rttime"></span>'}<div><b>${esc(what)}</b>${x.name && x.place ? `<span class="rtplace">${esc(x.place)}</span>` : ''}${okMap(x.map) ? `<a href="${esc(x.map)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}<span class="sr">: ${esc(what)}</span></a>` : ''}</div></li>`;
+    })
+    .join('')}</ol></section>`;
+}
 function rsvpRender() {
   document.body.classList.add('guestmode');
   setDocLang(UL());
   const ev = appState.R.event,
     a = appState.R.invite.answer;
   document.title = [t('rsvpTitle'), ev.name, 'Supra'].filter(Boolean).join(' · ');
-  const when = ev.startsAt ? fmtWhen(ev.startsAt) : fmtDate(ev.date);
+  const parts = Array.isArray(ev.parts) ? ev.parts.filter(x => x && (x.name || x.place)) : [];
+  // with a timetable, its parts say where and when: the header keeps only the date (as on the printed cards)
+  const when = parts.length ? fmtDate(ev.date) : ev.startsAt ? fmtWhen(ev.startsAt) : fmtDate(ev.date);
   const body = appState.R.closed
     ? a
       ? rsvpDone()
@@ -142,7 +155,8 @@ function rsvpRender() {
       )
       .join('')}</div>
     <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
-      ${ev.venue || ev.mapUrl ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
+      ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
+    ${parts.length ? rsvpParts(parts) : ''}
     ${body}
     <footer class="gpowered"><span>${esc(t('poweredBy'))}</span>${SupraLogo({ kind: 'full', width: 100, alt: UL() === 'ka' ? '' : 'Supra', cls: 'gplogo' })}</footer></div>`;
 }
