@@ -391,6 +391,32 @@
     if (ev.rsvp_deadline) return ev.rsvp_deadline;
     return ev.starts_at ? new Date(new Date(ev.starts_at).getTime() - 864e5).toISOString() : null;
   }
+  // migration 015: what guests may see of the day timetable (supra_parts), only their own parts when the couple decide
+  function rsvpParts(d, invited) {
+    const txt = (v, n) =>
+      String(v || '')
+        .trim()
+        .slice(0, n) || null;
+    // the plan's first six parts with an id and a name or place
+    return (Array.isArray(d.event?.parts) ? d.event.parts : [])
+      .filter(
+        p =>
+          p &&
+          typeof p === 'object' &&
+          !Array.isArray(p) &&
+          p.id &&
+          (String(p.name || '').trim() || String(p.place || '').trim())
+      )
+      .slice(0, 6)
+      .filter(p => !invited || invited.includes(p.id))
+      .map(p => ({
+        id: String(p.id).slice(0, 40),
+        name: txt(p.name, 60),
+        time: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(p.time || '') ? p.time : null,
+        place: txt(p.place, 200),
+        map: /^https:\/\/\S+$/.test(p.map || '') && p.map.length <= 500 ? p.map : null
+      }));
+  }
   function rsvpPayload(inv, ev, status) {
     const d = ev.data || {},
       dl = rsvpDeadline(ev);
@@ -404,7 +430,9 @@
         lang: d.event?.lang,
         startsAt: ev.starts_at || null,
         venue: ev.venue_name || null,
-        mapUrl: ev.venue_map_url || null
+        mapUrl: ev.venue_map_url || null,
+        parts: rsvpParts(d, d.event?.partsWho === 'couple' ? inv.parts || null : null),
+        partsWho: d.event?.partsWho === 'couple' ? 'couple' : 'guests'
       },
       invite: {
         name: inv.name || '',
