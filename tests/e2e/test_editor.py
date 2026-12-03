@@ -185,3 +185,58 @@ def side_counts_say_which_side_in_words(pw, base):
         c, p = editor(pw, base, vp=vp)
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), vp
         c.close()
+
+# ---- B3a: moving a guest from their card, without dragging ----
+
+def St(p): return p.evaluate('window.__supraState()')
+def tab(s, tid): return next(t for t in s['tables'] if t['id'] == tid)
+def seat_card(p, t, i):
+    p.click('#plan .seat[data-t="%s"][data-i="%d"]' % (t, i)); p.wait_for_selector('#g-move')
+
+@test
+def a_guest_moves_to_another_table_from_their_card(pw, base):
+    c, p = editor(pw, base)
+    seat_card(p, 't1', 0); p.click('[data-act=unseat]'); p.wait_for_timeout(100)      # Table 1 now has a free seat
+    gid = tab(St(p), 't2')['seats'][0]
+    seat_card(p, 't2', 0)
+    labels = p.eval_on_selector_all('#g-move optgroup', 'e => e.map(g => g.label)')
+    assert labels == ['Tables with a free seat', 'Swap places with'], labels
+    assert 'Table 1 · 1 free seat' in p.eval_on_selector('#g-move optgroup', 'g => g.textContent')
+    p.click('[data-act=gmove]')                                                         # nothing chosen: focus the choice
+    assert p.evaluate('document.activeElement.id') == 'g-move' and tab(St(p), 't2')['seats'][0] == gid
+    p.select_option('#g-move', 't:t1'); p.click('[data-act=gmove]')
+    s = St(p)
+    assert tab(s, 't1')['seats'][0] == gid and tab(s, 't2')['seats'][0] is None
+    assert p.input_value('#g-name') == s['guests'][gid]['name'] and 'Table 1' in p.inner_text('#right .dhead')   # the card follows them
+    assert 'moved to Table 1' in p.inner_text('body') and p.evaluate('document.activeElement.id') == 'g-move'
+    p.click('#undo'); assert tab(St(p), 't2')['seats'][0] == gid                       # one Undo
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def two_guests_swap_places_from_a_card(pw, base):
+    c, p = editor(pw, base)
+    s0 = St(p); a, b = tab(s0, 't1')['seats'][2], tab(s0, 't2')['seats'][3]
+    seat_card(p, 't1', 2)
+    assert p.locator('#g-move optgroup').count() == 1                                   # every table is full: swaps only
+    assert p.locator('#g-move option[value="g:%s"]' % a).count() == 0                  # not themselves
+    p.select_option('#g-move', 'g:' + b); p.click('[data-act=gmove]')
+    s = St(p)
+    assert tab(s, 't1')['seats'][2] == b and tab(s, 't2')['seats'][3] == a
+    assert 'swapped places' in p.inner_text('body')
+    p.click('#undo'); s = St(p); assert tab(s, 't1')['seats'][2] == a and tab(s, 't2')['seats'][3] == b
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def the_couple_are_not_moved_or_swapped(pw, base):
+    c, p = editor(pw, base)
+    p.evaluate("""() => import('/js/core.js').then(c => import('/js/state.js').then(m => m.commit(() => {
+        Object.assign(c.appState.S.guests.g02, {host: 'bride'}); Object.assign(c.appState.S.guests.g01, {host: 'groom'}); })))""")
+    head = tab(St(p), 'th')['seats']; bi = head.index('g02')
+    p.click('#plan .seat[data-t="th"][data-i="%d"]' % bi); p.wait_for_selector('#g-name')
+    assert p.locator('#g-move').count() == 0                                            # the bride's card: no move
+    seat_card(p, 't1', 0)
+    assert p.locator('#g-move option[value="g:g02"], #g-move option[value="g:g01"]').count() == 0
+    assert not c.errors, c.errors
+    c.close()

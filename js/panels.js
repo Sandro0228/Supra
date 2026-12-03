@@ -543,6 +543,30 @@ function markHostRow(G) {
     ? `<div class="row markhost">${m.map(k => `<button type="button" class="btn sm" data-act="mkhost-${k}">${esc(t(k === 'bride' ? 'mhBride' : 'mhGroom'))}</button>`).join('')}</div>`
     : '';
 }
+/* B3a: move a seated guest without dragging (a seat is tiny on a phone): to a table with a free seat, or swap
+   places with another guest. The couple stay where they are. */
+function moveField(G) {
+  if (isHost(G) || appState.readOnly) return '';
+  const S = appState.S,
+    tables = S.tables.filter(x => x.seats.includes(null)),
+    others = S.tables
+      .flatMap(x =>
+        x.seats.map(id => id && id !== G.id && S.guests[id] && !isHost(S.guests[id]) && { g: S.guests[id], x })
+      )
+      .filter(Boolean)
+      .sort((a, b) => a.g.name.localeCompare(b.g.name));
+  if (!tables.length && !others.length) return '';
+  const opt = (v, txt) => `<option value="${v}">${esc(txt)}</option>`;
+  return `<div class="field"><label class="lbl" for="g-move">${esc(t('mvLbl'))}</label><div class="row mvrow"><select id="g-move">${opt('', t('mvPick'))}${
+    tables.length
+      ? `<optgroup label="${esc(t('mvTables'))}">${tables.map(x => opt('t:' + x.id, `${tName(x)} · ${tn('nFree', x.seats.filter(v => !v).length)}`)).join('')}</optgroup>`
+      : ''
+  }${
+    others.length
+      ? `<optgroup label="${esc(t('mvSwap'))}">${others.map(o => opt('g:' + o.g.id, `${o.g.name} · ${tName(o.x)}`)).join('')}</optgroup>`
+      : ''
+  }</select><button type="button" class="btn sm" data-act="gmove">${esc(t('mvGo'))}</button></div></div>`;
+}
 // H2b: shown when there is a couple, a head table and at least one guest with a wedding-party role
 function partyButton() {
   const S = appState.S,
@@ -854,6 +878,7 @@ function renderRight() {
             }))
           )}</div>`
     }
+    ${moveField(G)}
     ${det(
       'look',
       t('appearance'),

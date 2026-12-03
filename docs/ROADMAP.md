@@ -60,7 +60,11 @@ Easy guest list:
 
 Planner and pages:
 - **B2** accessibility pass of account, pricing and privacy.
-- **B3** phone planner priorities.
+- **B3** phone planner priorities. Looked at on 2026-12-03 (390×844, the fixture and 150 guests): the sheets work; moving a guest needed a tiny drag or three steps; a swipe that starts on a table moves it; the top bar, layout toolbar, view switch, hint and zoom bar leave the plan under half the screen; 150 guests open unreadable (10 px seats); several controls are under 44 px. Split:
+  - **B3a** ✅ (2026-12-03) "Move to another seat" on the guest card: a table with a free seat, or swap places with a guest (the couple stay put). One Undo.
+  - **B3b** a shorter phone top bar: language and theme in a ⋯ menu, the layout tools behind one "Edit layout" button, every control at least 44 px.
+  - **B3c** on touch, a table moves only once it is selected, so a swipe over it scrolls.
+  - **B3d** big plans open in the list view on phones when seats would be too small to tap (a choice made by hand is kept).
 - **C3** simpler drawings when zoomed far out.
 - **C4** minimap.
 - **D1** ESLint in the test run (now that CI exists, add it there too).
