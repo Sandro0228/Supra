@@ -497,6 +497,14 @@ body.swapping #plan .tbody{cursor:pointer}
 .rhead{display:flex;flex-direction:column;gap:6px}
 .rhead h1{margin:0}
 .rvenue{margin:0;color:var(--muted);font-size:15px}.rvenue a{color:var(--accent);font-weight:500;white-space:nowrap}
+/* T3: the day timetable on the RSVP page, between gold hairlines */
+.rtt{margin:18px 0 6px;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.rtt h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.rtt ol{list-style:none;margin:0 auto;padding:0;display:grid;gap:10px;max-width:440px;text-align:left}
+.rtt li{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline}
+.rttime{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}
+.rtt b{display:block;font-weight:600}.rtplace{display:block;color:var(--muted);font-size:14px}
+.rtt a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-8px;color:var(--accent);font-weight:500;font-size:14px}
 .rform{display:flex;flex-direction:column;gap:18px;text-align:left}
 .rintro{text-align:center;display:flex;flex-direction:column;gap:4px}
 .rform h2,.rdone h2{color:var(--ink);font-family:var(--display);font-weight:500;font-size:clamp(26px,7vw,32px);line-height:1.15;margin:0;text-wrap:balance}
