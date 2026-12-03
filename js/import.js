@@ -392,10 +392,12 @@ function preview(st) {
     );
   const shown = list.slice(0, 6);
   const cell = v => `<td>${esc(v)}</td>`;
+  // the Role column only when the file has roles (most lists don't), so the usual table stays narrow
+  const withRole = list.some(r => r.role);
   const rowsHtml = shown
     .map(
       r =>
-        `<tr${r.existing && dupSkip ? ' class="dup"' : ''}>${cell(r.name)}${cell(r.table)}${cell(r.seat || '')}${cell(r.group)}${cell(r.side ? t(r.side) : '')}${cell(r.meal ? t(MEAL_LBL[r.meal] || r.meal) : '')}<td>${r.existing ? esc(t(st.dupes === 'update' && !replace ? 'imWillUpdate' : st.dupes === 'add' || replace ? 'imAgain' : 'imSkip')) : r.repeat ? esc(t('imRepeat')) : ''}</td></tr>`
+        `<tr${r.existing && dupSkip ? ' class="dup"' : ''}>${cell(r.name)}${cell(r.table)}${cell(r.seat || '')}${cell(r.group)}${cell(r.side ? t(r.side) : '')}${withRole ? cell(r.role ? t('role_' + r.role) : '') : ''}${cell(r.meal ? t(MEAL_LBL[r.meal] || r.meal) : '')}<td>${r.existing ? esc(t(st.dupes === 'update' && !replace ? 'imWillUpdate' : st.dupes === 'add' || replace ? 'imAgain' : 'imSkip')) : r.repeat ? esc(t('imRepeat')) : ''}</td></tr>`
     )
     .join('');
   $('#xprev').innerHTML = `
@@ -414,7 +416,7 @@ function preview(st) {
     ${a.repeats ? `<li>${esc(tn('imRepeats', a.repeats))}</li>` : ''}
     ${noName ? `<li>${esc(tn('imNoName', noName))}</li>` : ''}
   </ul>
-  ${list.length ? `<div class="tablewrap"><table class="imtab"><caption class="muted small">${esc(t('imPreview', { n: shown.length, m: list.length }))}</caption><tr>${['colName', 'colTable', 'colSeat', 'colGroup', 'colSide', 'colMeal', 'imNote'].map(k => `<th scope="col">${esc(t(k))}</th>`).join('')}</tr>${rowsHtml}</table></div>` : ''}
+  ${list.length ? `<div class="tablewrap"><table class="imtab"><caption class="muted small">${esc(t('imPreview', { n: shown.length, m: list.length }))}</caption><tr>${['colName', 'colTable', 'colSeat', 'colGroup', 'colSide', ...(withRole ? ['colRole'] : []), 'colMeal', 'imNote'].map(k => `<th scope="col">${esc(t(k))}</th>`).join('')}</tr>${rowsHtml}</table></div>` : ''}
   <div class="field"><span class="lbl">${t('importMode')}</span><label class="check"><input type="radio" name="xmode" value="add" ${!replace ? 'checked' : ''}> ${t('importAdd')}</label><label class="check"><input type="radio" name="xmode" value="replace" ${replace ? 'checked' : ''}> ${t('importReplace')}</label></div>
   ${
     a.existing && !replace

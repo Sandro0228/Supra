@@ -117,3 +117,19 @@ def roles_read_as_people_write_them(pw, base):
     assert r['A One'] == r['B Two'] == r['F Six'] == 'bestman' and r['C Three'] == 'maid', r
     assert r['D Four'] == 'bridesmaid' and r['E Five'] == 'groomsman' and r['G Seven'] == '', r   # "Bride" is not a role
     c.close()
+
+@test
+def the_preview_shows_roles_only_when_the_file_has_them(pw, base):
+    c, p = editor(pw, base, events=empty_event())
+    open_import(p)
+    upload(p, 'roles.csv', 'Name,Side,Role\r\nA One,Groom,Best man\r\nB Two,Bride,\r\n'.encode('utf-8'))
+    heads = p.eval_on_selector_all('.imtab th', 'e => e.map(x => x.textContent)')
+    assert heads[:7] == ['Name', 'Table', 'Seat', 'Group', 'Side', 'Role', 'Meal'], heads
+    rows = p.eval_on_selector_all('.imtab tr', 'e => e.slice(1).map(r => [...r.cells].map(x => x.textContent))')
+    assert rows[0][5] == 'Best man' and rows[1][5] == '', rows                                   # under Role
+    # a list without roles keeps the usual table (another file chosen in the same dialog)
+    upload(p, 'plain.csv', 'Name,Side\r\nA One,Groom\r\n'.encode('utf-8'))
+    heads = p.eval_on_selector_all('.imtab th', 'e => e.map(x => x.textContent)')
+    assert 'Role' not in heads, heads
+    assert not c.errors, c.errors
+    c.close()
