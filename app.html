@@ -265,6 +265,8 @@ li.rule .rtxt{grid-column:1/4;grid-row:1}li.rule>.x{grid-column:4;grid-row:1;ali
 #plan{display:block;margin:0 auto}
 #plan .seat{cursor:pointer;touch-action:none}
 #plan .tbody,#plan .venue{cursor:grab;touch-action:none}
+/* C3: zoomed far out, a dot per seat instead of the drawings and name cards */
+#plan .fdot{display:none}#plan.far .fdot{display:inline}#plan.far .fig,#plan.far .ncards{display:none}
 /* B3c: on a touch screen a swipe over a table scrolls; a table moves once it is selected or while Edit layout is on */
 #plan .tbody:not(.sel),#plan .venue:not(.sel){touch-action:pan-x pan-y}
 .canvas.layoutopen #plan .tbody,.canvas.layoutopen #plan .venue{touch-action:none}

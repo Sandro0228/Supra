@@ -289,6 +289,7 @@ function fitScale(kind, fresh) {
 }
 const ZMIN = 0.08,
   ZMAX = 4;
+const FAR_PX = 14; // C3: below this a seat shows a dot (a 150-guest plan at "fit all" is about 15 px and keeps its drawings)
 function sizePlan() {
   const svg = $('#plan'),
     [W, H] = planWH();
@@ -296,6 +297,9 @@ function sizePlan() {
     h = Math.round(H * appState.scale) + 'px';
   if (svg.style.width !== w) svg.style.width = w;
   if (svg.style.height !== h) svg.style.height = h;
+  // C3: when a seat (80 units across) would be under FAR_PX, draw dots instead of guests and name cards
+  const far = appState.scale * 80 < FAR_PX;
+  if (svg.classList.contains('far') !== far) svg.classList.toggle('far', far);
   const z = $('#zpct');
   if (z) z.textContent = zoomPct();
 }

@@ -83,3 +83,36 @@ def search_finds_tables_caps_results_and_zooms_in(pw, base):
     p.click('#findres [data-goto]'); p.wait_for_timeout(400)
     assert p.evaluate("parseFloat(document.getElementById('zpct').textContent)") > z0 * 2
     c.close()
+
+# ---- C3: zoomed far out, a dot per seat instead of the drawings ----
+
+def far(p): return p.evaluate("document.querySelector('#plan').classList.contains('far')")
+
+@test
+def zoomed_far_out_guests_are_dots(pw, base):
+    c = Ctx(pw, base, events=[big_event(300)])
+    p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_selector('#plan .seat', timeout=30000); p.wait_for_timeout(500)
+    assert far(p)                                                               # 300 guests at fit-all: ~10 px seats
+    seat = '#plan .seat:not(.empty)'
+    assert p.eval_on_selector(seat + ' .fdot', 'e => getComputedStyle(e).display') != 'none'
+    assert p.eval_on_selector(seat + ' .fig', 'e => getComputedStyle(e).display') == 'none'
+    assert p.eval_on_selector('#plan .ncards', 'e => getComputedStyle(e).display') == 'none'
+    fills = set(p.eval_on_selector_all(seat + ' .fdot', 'es => es.map(e => e.getAttribute("fill"))'))
+    assert len(fills) >= 2, fills                                               # the sides' colours
+    for _ in range(8):
+        if not far(p): break
+        p.click('#zin'); p.wait_for_timeout(120)
+    assert not far(p)                                                           # zoomed in: the drawings again
+    assert p.eval_on_selector(seat + ' .fig', 'e => getComputedStyle(e).display') != 'none'
+    assert p.eval_on_selector(seat + ' .fdot', 'e => getComputedStyle(e).display') == 'none'
+    # printed plans and pictures never get dots
+    assert 'fdot' not in p.evaluate("window.__supra.planSVG({}).inner") and 'fdot' in p.evaluate("window.__supra.planSVG({rsvp: true}).inner")
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_small_plan_keeps_its_drawings(pw, base):
+    c = Ctx(pw, base); p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(300)
+    assert not far(p)
+    p.click('#zall'); p.wait_for_timeout(100); assert not far(p)
+    c.close()
