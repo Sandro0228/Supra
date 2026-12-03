@@ -98,3 +98,38 @@ def phone_controls_are_44px(pw, base):
     small = p.evaluate("[...document.querySelectorAll('.ttfield button')].filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent)")
     assert not small, small
     c.close()
+
+# T2: the test double answers like migration 015 (tests/sql/120_timetable_test.sql checks the real one).
+TRICKY = [
+    dict(id='p1', name='Civil registration', time='13:00', place='Palace of Rituals', map='https://maps.example/rituals', note='SECRET_NOTE'),
+    dict(id='p2', name='  Church ceremony  ', time='25:99', place='', map='javascript:alert(1)'),
+    dict(id='p3', name='', time='19:00', place='Restaurant Iveria', map='http://plain.example'),
+    dict(id='p4', name='   ', place=' '),
+    dict(name='No id', place='Somewhere'),
+    'not an object',
+    dict(id='p5', name='Photos'),
+    dict(id='p6', name='Dinner'),
+    dict(id='p7', name='x' * 100, place='y' * 300),
+    dict(id='p8', name='Seventh: past the limit of six'),
+]
+RSVP = "t => window.supabase.createClient().rpc('rsvp_get', {p_token: t}).then(r => r.data)"
+
+@test
+def invitation_links_get_a_cleaned_timetable(pw, base):
+    from test_invites import plan, event, invite
+    P = plan(); P['event']['parts'] = TRICKY
+    c, p = open_tab(pw, base, ev=event(data=P), invites=[invite(), invite(id='i2', token='tokFriends', name='Friends', parts=['p3'])])
+    j = p.evaluate(RSVP, 'tokFriends')
+    assert j['event']['partsWho'] == 'guests'
+    parts = j['event']['parts']
+    assert [x['id'] for x in parts] == ['p1', 'p2', 'p3', 'p5', 'p6', 'p7'], parts
+    assert parts[0] == dict(id='p1', name='Civil registration', time='13:00', place='Palace of Rituals', map='https://maps.example/rituals')
+    assert parts[1] == dict(id='p2', name='Church ceremony') and parts[2] == dict(id='p3', time='19:00', place='Restaurant Iveria')
+    assert len(parts[5]['name']) == 60 and len(parts[5]['place']) == 200
+    assert 'SECRET' not in str(j) and 'javascript' not in str(j) and 'Seventh' not in str(j)
+    # the couple decide: each household sees its own parts, every part while none were picked
+    P['event']['partsWho'] = 'couple'
+    p.evaluate("d => { const db = JSON.parse(localStorage.getItem('mockdb')); db.events[0].data = d; localStorage.setItem('mockdb', JSON.stringify(db)) }", P)
+    assert [x['id'] for x in p.evaluate(RSVP, 'tokFriends')['event']['parts']] == ['p3']
+    assert len(p.evaluate(RSVP, 'tokBeridze')['event']['parts']) == 6
+    c.close()
