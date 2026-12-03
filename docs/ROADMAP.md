@@ -59,8 +59,8 @@ Easy guest list:
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 Planner and pages:
-- **B2** accessibility pass of account, pricing and privacy.
-- **C3** simpler drawings when zoomed far out.
+- **B2** ✅ (2026-12-03) accessibility pass of account, pricing and privacy (en/ka, light/dark, 1280 and 320 px): pricing and privacy passed; the account page got its own title, reflows at 320 px in Georgian, shows the password rule up front and has 24 px links (#71).
+- **C3** ✅ (2026-12-03) zoomed far out (a seat under 14 px), guests are dots in their side's colour and empty seats rings, without the drawings and name cards; zooming a 1000-guest plan takes about half the time. On screen only: printed plans keep the drawings.
 - **C4** minimap.
 - **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
 - **D2** reuse unchanged table drawings in big plans.

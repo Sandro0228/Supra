@@ -343,6 +343,12 @@ function planSVG(opt = {}) {
       const tabi = i === Math.min(appState.seatFocus[x.id] || 0, x.seats.length - 1) ? 0 : -1;
       tb += `<g class="seat${G && !G.ghost ? '' : ' empty'}" data-t="${x.id}" data-i="${i}" ${opt.guest ? '' : `role="button" tabindex="${tabi}" aria-label="${esc(seatLabel(x, i, G) + (picked ? ' (' + t('pkPicked') + ')' : ''))}"`}><g transform="translate(${st.x.toFixed(1)} ${st.y.toFixed(1)}) rotate(${ang.toFixed(1)})">`;
       tb += `<circle class="ring" r="40" fill="${p.accent}" opacity="${on ? 0.32 : 0}"/>`;
+      // C3: zoomed far out the drawings give way to a dot in the guest's side colour (on screen only)
+      if (opt.rsvp)
+        tb +=
+          G && !G.ghost
+            ? `<circle class="fdot" r="24" fill="${SIDE_COL[G.side] || shade(p.chair, -25)}" stroke="#FFFFFF" stroke-width="4"/>`
+            : `<circle class="fdot" r="18" fill="none" stroke="${shade(p.chair, -30)}" stroke-width="4"/>`;
       // C6b: a guest picked for a bulk change (on screen only)
       if (picked)
         tb += `<circle class="pkring" r="43" fill="none" stroke="${p.accent}" stroke-width="4" stroke-dasharray="7 5"/>`;
@@ -407,6 +413,7 @@ function planSVG(opt = {}) {
     tb += `</g></g>`;
     const [plx, ply] = rot(0, ly, R0);
     tb += `<g pointer-events="none"><rect x="${(plx - lw / 2).toFixed(1)}" y="${(ply - 13).toFixed(1)}" width="${lw}" height="26" rx="13" fill="#FFFFFF" stroke="${p.accent}" stroke-width="1"/><text x="${plx.toFixed(1)}" y="${(ply + 5).toFixed(1)}" text-anchor="middle" font-family="Noto Serif Display, Noto Serif Georgian, Georgia, serif" font-size="14" fill="${p.ink}">${esc(nm)}</text></g>`;
+    tb += '<g class="ncards">';
     g.seats.forEach((st, i) => {
       const G = x.seats[i] && appState.S.guests[x.seats[i]];
       if (G && !G.anon) {
@@ -415,6 +422,7 @@ function planSVG(opt = {}) {
         tb += nameCard(cx, cy, G, p, broken.has(G.id));
       }
     });
+    tb += '</g>';
     if (!opt.guest) {
       const [ax, ay] = rot(
         g.shape.type === 'round' ? g.shape.r + 50 : g.shape.w / 2 + 10,
