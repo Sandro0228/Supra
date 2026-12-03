@@ -106,3 +106,38 @@ def privacy_page_in_both_languages(pw, base):
     assert 'როგორ ეპყრობა Supra' in p.inner_text('#h') and p.title() == 'კონფიდენციალურობა · Supra'
     assert not c.errors, c.errors
     c.close()
+
+# ---- B2: accessibility of the account, pricing and privacy pages ----
+
+SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}"
+
+@test
+def account_pricing_and_privacy_reflow_and_have_big_enough_targets(pw, base):
+    pages = [('/account', '#ac-data', True, {'en': 'Account · Supra', 'ka': 'ანგარიში · Supra'}),
+             ('/pricing', 'h1', False, {'en': 'Pricing · Supra', 'ka': 'ფასები · Supra'}),
+             ('/privacy', '#h', False, {'en': 'Privacy · Supra', 'ka': 'კონფიდენციალურობა · Supra'})]
+    for path, wait, sess, titles in pages:
+        for lang in ('en', 'ka'):
+            c = Ctx(pw, base, session=sess, viewport=(320, 700), extra="localStorage.setItem('supra.lang','%s');" % lang)
+            p = c.goto(path, wait); p.wait_for_timeout(200)
+            assert p.title() == titles[lang], (path, lang, p.title())                       # 2.4.2 the page's own name
+            assert p.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (path, lang)   # 1.4.10 reflow
+            small = p.evaluate("""[...document.querySelectorAll('main a, main button, main input, main select, header a, header button')]
+                .filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+                  return r.width && cs.display !== 'inline' && (r.width < 24 || r.height < 24); })
+                .map(e => (e.textContent || e.id).trim().slice(0, 30))""")
+            assert not small, (path, lang, small)                                            # 2.5.8 target size
+            p.add_style_tag(content=SPACING); p.wait_for_timeout(100)
+            assert p.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, (path, lang, 'text spacing')   # 1.4.12
+            assert not c.errors, c.errors
+            c.close()
+
+@test
+def the_password_rule_is_shown_before_typing(pw, base):
+    c, p = account(pw, base)
+    assert p.inner_text('#pwrule') == 'At least 6 characters.'
+    assert p.get_attribute('#pw1', 'aria-describedby') == 'pwrule'
+    p.fill('#pw1', 'abc'); p.fill('#pw2', 'abc'); p.click('#pwform [type=submit]')
+    p.wait_for_selector('#pwerr')
+    assert p.get_attribute('#pw1', 'aria-describedby') == 'pwrule pwerr' and p.get_attribute('#pw1', 'aria-invalid') == 'true'
+    c.close()
