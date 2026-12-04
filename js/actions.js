@@ -54,7 +54,8 @@ import { parseQuickList, renderQuickCounts } from './quicklist.js';
 import { makeGroups, offerGroups } from './groups.js';
 import { drawMinimap, updateMinimap } from './minimap.js';
 import { ttChange, ttClick } from './timetable.js';
-import { famClick, famInput } from './families.js';
+import { FAM, famClick, famInput, famLoad } from './families.js';
+import { famPageClick, famPageInput } from './familypage.js';
 import {
   bulk,
   pickRoot,
@@ -1079,7 +1080,8 @@ function act(a) {
   }
 }
 document.addEventListener('click', e => {
-  if (appState.guestMode) return appState.MODE === 'rsvp' ? rsvpClick(e) : guestClick(e);
+  if (appState.guestMode)
+    return appState.MODE === 'rsvp' ? rsvpClick(e) : appState.MODE === 'family' ? famPageClick(e) : guestClick(e);
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
@@ -1333,6 +1335,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (appState.guestMode) {
     if (appState.MODE === 'rsvp') return rsvpInput(e);
+    if (appState.MODE === 'family') return famPageInput(e);
     if (e.target.id === 'gq' && GERR) setGuestErr('');
     return;
   }
@@ -2076,6 +2079,8 @@ document.addEventListener(
     if (d.matches && d.matches('details[data-sec]')) {
       // a re-render of an already open section fires 'toggle' too: load the history only when it is opened
       if (d.open && d.dataset.sec === 'history' && !OPEN.has('history')) loadVersions();
+      // G6b: the family links load when their section is first opened
+      if (d.open && d.dataset.sec === 'families' && !FAM.list) famLoad();
       d.open ? OPEN.add(d.dataset.sec) : OPEN.delete(d.dataset.sec);
     }
   },

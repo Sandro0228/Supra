@@ -97,3 +97,19 @@ def family_links_in_georgian_and_on_a_phone(pw, base):
     small = p.evaluate("[...document.querySelectorAll('%s button, %s a.btn')].filter(b => b.getBoundingClientRect().height < 24).map(b => b.textContent)" % (SEC, SEC))
     assert not small, small
     c.close()
+
+@test
+def loading_the_links_leaves_the_rest_of_the_tab_alone(pw, base):
+    c = Ctx(pw, base, session=True, viewport=(1440, 900), cfg={'dbDelay': 300},
+            extra=seed([dict(id='fl1', event_id='ev1', token='t1', label='Aunt Nana', side='', group_name='', open=True)]))
+    p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(200)
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    # nothing is loaded until the section is opened
+    assert not any(x[0] == 'select:family_links' for x in p.evaluate("window.__mockCalls")) and p.locator('.famrow').count() == 0
+    p.click('details[data-sec=add] summary'); p.fill('#bulk', 'Giorgi Beridze')
+    p.click(SEC + ' summary')
+    p.focus('#bulk'); p.keyboard.type('\nAna Beridze')       # still typing while the links arrive
+    p.wait_for_selector('.famrow')
+    assert p.input_value('#bulk') == 'Giorgi Beridze\nAna Beridze', p.input_value('#bulk')
+    assert p.evaluate("document.querySelector('details[data-sec=add]').open") and p.evaluate("document.activeElement.id") == 'bulk'
+    c.close()

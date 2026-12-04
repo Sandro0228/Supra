@@ -1,6 +1,6 @@
 import { $, appState, esc, t, tn } from './core.js';
 import { toast } from './state.js';
-import { QRLIB, det, loadScript, logSafe, renderLeft } from './panels.js';
+import { OPEN, QRLIB, det, loadScript, logSafe } from './panels.js';
 import { fname, modal, offerFile } from './files.js';
 /* G6b family links: in the Guests tab the couple make a link for relatives ("Bride's parents", "Aunt Nana") with a side
    and an optional group, and send it (copy, WhatsApp, QR). Whoever has a link adds names on the family page
@@ -31,14 +31,18 @@ async function famLoad() {
   FAM.busy = false;
   famRender();
 }
+/* Redraws only this section: the rest of the Guests tab (a list being typed into "Add guests", other open
+   sections) stays as it is. */
 function famRender(focus) {
-  if (appState.panel !== 'guests' || appState.sel.kind) return;
-  const fk = focus || null,
-    active = document.activeElement;
-  renderLeft();
-  const el = fk ? document.querySelector(fk) : null;
+  const d = document.querySelector('#left details[data-sec=families]');
+  if (!d) return;
+  const active = document.activeElement,
+    inside = d.contains(active) ? active?.id : null,
+    tmp = document.createElement('div');
+  tmp.innerHTML = famSection();
+  d.replaceWith(tmp.firstElementChild);
+  const el = focus ? document.querySelector(focus) : inside ? $('#' + CSS.escape(inside)) : null;
   if (el) el.focus({ preventScroll: true });
-  else if (active?.id && active !== document.activeElement) $('#' + CSS.escape(active.id))?.focus();
 }
 // "3 waiting · 5 added" for one link
 function famCounts(l) {
@@ -75,7 +79,9 @@ function famSection() {
   if (FAM.err)
     body += `<div class="confirm danger" role="alert"><span>${esc(FAM.err)}</span><div class="row"><button type="button" class="btn sm" data-fam="reload">${t('invRetry')}</button></div></div>`;
   else if (!FAM.list) {
-    if (!FAM.busy) setTimeout(famLoad);
+    // loaded when the section is first opened (the Guests tab's toggle listener in actions.js), or here if it
+    // is drawn open before that
+    if (!FAM.busy && OPEN.has('families')) setTimeout(famLoad);
     body += `<p class="small muted" role="status">${t('invLoading')}</p>`;
   } else {
     if (FAM.list.length)

@@ -25,6 +25,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `cards.js` | F2 invitation cards: the card designer in the Invitations tab (`cardPanel`, `cardClick`, `appState.cardOpen`), `cardSVG()` draws one A6 card (viewBox 0 0 420 592) in the card's own language from `S.event.card` (`cardOf`) |
 | `timetable.js` | T1 day timetable: the parts of the day (church, civil registration, reception…) in the Event panel (`timetableField`, `ttClick`, `ttChange`), stored as `S.event.parts` sorted by time (`partsOf`, `shownParts`); the cards show them |
 | `families.js` | G6b family links: the Guests tab's "Ask the families" section (`famSection`): make a link (label, side, group), copy / WhatsApp / QR, turn off, new link; links live in `public.family_links` (migration 017), saved at once, not undoable |
+| `familypage.js` | G6c the family page (`/f/<token>`, `appState.MODE === 'family'`): relatives paste the guests from their side (the quick-list parser), send them (`family_send`) and see what their link sent; `appState.F` is `family_get`'s answer |
 | `invites.js` | Invitations tab, `eventCols()`, and answers flowing into the plan (`invRefresh`, `invApply`) |
 | `boot.js` | `boot()`: picks the page (planner, guest page or RSVP) and loads its data |
 

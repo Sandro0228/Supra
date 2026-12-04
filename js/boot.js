@@ -122,7 +122,13 @@ async function boot() {
     const l = UL();
     setDocLang(l);
     $('#loadingtxt').textContent =
-      (L10N[l] || L10N.en)[location.pathname.startsWith('/r/') ? 'rsvpLoading' : 'loadingPlan'] || 'Loading…';
+      (L10N[l] || L10N.en)[
+        location.pathname.startsWith('/r/')
+          ? 'rsvpLoading'
+          : location.pathname.startsWith('/f/')
+            ? 'fpLoading'
+            : 'loadingPlan'
+      ] || 'Loading…';
   }
   appState.S = { event: { lang: (navigator.language || '').startsWith('ka') ? 'ka' : 'en' }, tables: [], guests: {} };
   const path = location.pathname,
@@ -136,6 +142,43 @@ async function boot() {
     return;
   }
   appState.SB = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  // G6c: the family page (/f/<token>): only this link's names, no drawings
+  const fm = path.match(/^\/f\/([\w-]+)/);
+  if (fm) {
+    appState.MODE = 'family';
+    appState.FTOK = fm[1];
+    appState.readOnly = true;
+    let r;
+    try {
+      const { data, error } = await appState.SB.rpc('family_get', { p_token: appState.FTOK });
+      if (error) throw error;
+      r = data;
+    } catch (e) {
+      logSafe('family', e);
+      fatal(t('fpLoadErr'));
+      return;
+    }
+    if (!r || (r.status !== 'ok' && r.status !== 'closed')) {
+      fatal(t('fpGone'));
+      return;
+    }
+    appState.F = r;
+    appState.S = {
+      event: {
+        name: r.event?.name || '',
+        date: r.event?.date || '',
+        palette: r.event?.palette || 'blush',
+        lang: r.event?.lang || 'ka'
+      },
+      tables: [],
+      guests: {},
+      waiting: [],
+      rules: [],
+      venue: []
+    };
+    route();
+    return;
+  }
   const rm = path.match(/^\/r\/([\w-]+)/);
   if (rm) {
     appState.MODE = 'rsvp';

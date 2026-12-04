@@ -20,6 +20,7 @@ import './groups.js';
 import './cards.js';
 import './timetable.js';
 import './families.js';
+import './familypage.js';
 import './minimap.js';
 import { boot } from './boot.js';
 import { planSVG } from './draw.js';
