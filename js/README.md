@@ -24,6 +24,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `minimap.js` | C4 minimap: a small overview of the room above the zoom bar while the plan is bigger than the view (desktop only); click or drag on it to move the view (`drawMinimap` from `renderPlan`, `updateMinimap` on scroll and zoom) |
 | `cards.js` | F2 invitation cards: the card designer in the Invitations tab (`cardPanel`, `cardClick`, `appState.cardOpen`), `cardSVG()` draws one A6 card (viewBox 0 0 420 592) in the card's own language from `S.event.card` (`cardOf`) |
 | `timetable.js` | T1 day timetable: the parts of the day (church, civil registration, reception…) in the Event panel (`timetableField`, `ttClick`, `ttChange`), stored as `S.event.parts` sorted by time (`partsOf`, `shownParts`); the cards show them |
+| `families.js` | G6b family links: the Guests tab's "Ask the families" section (`famSection`): make a link (label, side, group), copy / WhatsApp / QR, turn off, new link; links live in `public.family_links` (migration 017), saved at once, not undoable |
 | `invites.js` | Invitations tab, `eventCols()`, and answers flowing into the plan (`invRefresh`, `invApply`) |
 | `boot.js` | `boot()`: picks the page (planner, guest page or RSVP) and loads its data |
 

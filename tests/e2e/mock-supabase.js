@@ -84,6 +84,23 @@
       const m = r => filters.every(([k, v]) => r[k] === v || (r[k] != null && String(r[k]) === String(v)));
       if (!localStorage.getItem('mocksess'))
         return { data: op === 'select' ? [] : null, error: op === 'select' ? null : { message: 'not signed in' } };
+      // mirrors migration 017: family links get a server-made token and start on
+      if (op === 'insert' && table === 'family_links') {
+        if (cfg().famFail) return { data: null, error: { message: 'network' } };
+        const out = (Array.isArray(payload) ? payload : [payload]).map(p =>
+          Object.assign({ label: '', side: '', group_name: '' }, JSON.parse(JSON.stringify(p)), {
+            id: 'fl' + Math.random().toString(36).slice(2, 8),
+            token: newToken(),
+            open: true,
+            created_at: new Date().toISOString()
+          })
+        );
+        out.forEach(r => (r.label = String(r.label).replace(/\s+/g, ' ').trim()));
+        d.family_links = (d.family_links || []).concat(out);
+        put(d);
+        window.__mockCalls.push(['insert:family_links', payload]);
+        return { data: single || maybe ? out[0] : out, error: null };
+      }
       // mirrors migration 006: the server picks the token and new events start as private drafts (Balanced)
       if (op === 'insert' && table === 'invites') {
         if (cfg().invFail) return { data: null, error: { message: 'network' } };
@@ -551,6 +568,16 @@
           await sleep(cfg().rpcDelay || 0);
           const evs = db().events;
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
+          // migration 017: a new link for the same family
+          if (fn === 'rotate_family_link') {
+            const d = db(),
+              l = (d.family_links || []).find(x => x.id === args.p_link);
+            if (!l) return { data: null, error: { message: 'not found', code: '42501' } };
+            l.token = newToken();
+            put(d);
+            window.__mockCalls.push([fn, args]);
+            return { data: l.token, error: null };
+          }
           // migration 013: a restore point (the planner's copy or the saved plan)
           if (fn === 'add_restore_point') {
             const d = db(),
