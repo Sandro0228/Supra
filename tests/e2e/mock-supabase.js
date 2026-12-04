@@ -58,6 +58,10 @@
         filters.push([k, v]);
         return api;
       },
+      in(k, vs) {
+        filters.push([k, vs, 'in']);
+        return api;
+      },
       order() {
         return api;
       },
@@ -81,9 +85,29 @@
     function run() {
       const d = db();
       const rs = d[table] || [];
-      const m = r => filters.every(([k, v]) => r[k] === v || (r[k] != null && String(r[k]) === String(v)));
+      const m = r =>
+        filters.every(([k, v, how]) =>
+          how === 'in' ? v.includes(r[k]) : r[k] === v || (r[k] != null && String(r[k]) === String(v))
+        );
       if (!localStorage.getItem('mocksess'))
         return { data: op === 'select' ? [] : null, error: op === 'select' ? null : { message: 'not signed in' } };
+      // mirrors migration 017: family links get a server-made token and start on
+      if (op === 'insert' && table === 'family_links') {
+        if (cfg().famFail) return { data: null, error: { message: 'network' } };
+        const out = (Array.isArray(payload) ? payload : [payload]).map(p =>
+          Object.assign({ label: '', side: '', group_name: '' }, JSON.parse(JSON.stringify(p)), {
+            id: 'fl' + Math.random().toString(36).slice(2, 8),
+            token: newToken(),
+            open: true,
+            created_at: new Date().toISOString()
+          })
+        );
+        out.forEach(r => (r.label = String(r.label).replace(/\s+/g, ' ').trim()));
+        d.family_links = (d.family_links || []).concat(out);
+        put(d);
+        window.__mockCalls.push(['insert:family_links', payload]);
+        return { data: single || maybe ? out[0] : out, error: null };
+      }
       // mirrors migration 006: the server picks the token and new events start as private drafts (Balanced)
       if (op === 'insert' && table === 'invites') {
         if (cfg().invFail) return { data: null, error: { message: 'network' } };
@@ -144,6 +168,7 @@
       }
       if (op === 'update') {
         if (table === 'invites' && cfg().invFail) return { data: null, error: { message: 'network' } };
+        if (table === 'family_names' && cfg().famFail) return { data: null, error: { message: 'network' } };
         let out = null;
         const p = JSON.parse(JSON.stringify(payload));
         [
@@ -164,11 +189,16 @@
               r.version++;
             Object.assign(r, p, { updated_at: new Date().toISOString() });
             if (table === 'invites') invDerive(r);
+            // mirrors migration 017: the owner changes only the status, and the server notes when
+            if (table === 'family_names') r.decided_at = new Date().toISOString();
             out = r;
           }
         });
         put(d);
-        window.__mockCalls.push([table === 'invites' ? 'update:invites' : 'update', payload]);
+        window.__mockCalls.push([
+          table === 'invites' || table === 'family_names' ? 'update:' + table : 'update',
+          payload
+        ]);
         return { data: out, error: null };
       }
       if (op === 'delete') {
@@ -507,6 +537,78 @@
     if (msg.length > 1000) bad('message too long');
     return { members, extras, allergies: al, message: msg };
   }
+  function familyRpc(fn, args) {
+    const d = db(),
+      l = (d.family_links || []).find(x => x.token === args.p_token),
+      ev = l && (d.events || []).find(e => e.id === l.event_id);
+    window.__mockCalls.push([fn, args]);
+    if (!l || !ev || ev.deleted_at) return { data: { status: 'unavailable' }, error: null };
+    if (cfg().fam === 'net') return { data: null, error: { message: 'network' } };
+    d.family_names = d.family_names || [];
+    const mine = () => d.family_names.filter(n => n.link_id === l.id),
+      get = () =>
+        strip({
+          status: l.open ? 'ok' : 'closed',
+          event: {
+            name: ev.data?.event?.name,
+            date: ev.data?.event?.date,
+            lang: ev.data?.event?.lang,
+            palette: ev.data?.event?.palette
+          },
+          link: { label: l.label || null, side: l.side || null },
+          names: mine().map(n => ({
+            id: n.id,
+            name: n.name,
+            group: n.group_name || null,
+            hh: n.hh || null,
+            status: n.status
+          })),
+          left: Math.max(0, 150 - mine().length)
+        });
+    if (fn === 'family_get') return { data: get(), error: null };
+    if (fn === 'family_withdraw') {
+      if (l.open)
+        d.family_names = d.family_names.filter(
+          n => !(n.id === args.p_id && n.link_id === l.id && n.status === 'waiting')
+        );
+      put(d);
+      return { data: get(), error: null };
+    }
+    if (!l.open) return { data: Object.assign(get(), { status: 'closed' }), error: null };
+    if (cfg().fam === 'rate') return { data: { status: 'rate_limited', retry_after: 3600 }, error: null };
+    const list = args.p_names;
+    if (!Array.isArray(list) || list.length > 150)
+      return { data: null, error: { message: 'names must be a list', code: '22023' } };
+    let added = 0;
+    for (const x of list) {
+      const nm = String(x?.name || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!nm) continue;
+      if (nm.length > 80) return { data: null, error: { message: 'a name is up to 80 letters', code: '22023' } };
+      if (mine().some(n => n.name.toLowerCase() === nm.toLowerCase())) continue;
+      if (mine().length >= 150) {
+        put(d);
+        return { data: Object.assign(get(), { status: 'full', added }), error: null };
+      }
+      d.family_names.push({
+        id: 'fn' + Math.random().toString(36).slice(2, 8),
+        link_id: l.id,
+        event_id: l.event_id,
+        name: nm,
+        group_name: String(x.group || '')
+          .trim()
+          .slice(0, 60),
+        hh: String(x.hh || '')
+          .trim()
+          .slice(0, 40),
+        status: 'waiting'
+      });
+      added++;
+    }
+    put(d);
+    return { data: Object.assign(get(), { added }), error: null };
+  }
   function rsvpRpc(fn, args) {
     const d = db(),
       inv = (d.invites || []).find(i => i.token === args.p_token && !i.revoked);
@@ -551,6 +653,18 @@
           await sleep(cfg().rpcDelay || 0);
           const evs = db().events;
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
+          // migration 017: the family page (only this link's names; 150 per link; duplicates skipped)
+          if (fn === 'family_get' || fn === 'family_send' || fn === 'family_withdraw') return familyRpc(fn, args);
+          // migration 017: a new link for the same family
+          if (fn === 'rotate_family_link') {
+            const d = db(),
+              l = (d.family_links || []).find(x => x.id === args.p_link);
+            if (!l) return { data: null, error: { message: 'not found', code: '42501' } };
+            l.token = newToken();
+            put(d);
+            window.__mockCalls.push([fn, args]);
+            return { data: l.token, error: null };
+          }
           // migration 013: a restore point (the planner's copy or the saved plan)
           if (fn === 'add_restore_point') {
             const d = db(),
