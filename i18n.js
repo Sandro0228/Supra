@@ -291,7 +291,7 @@ window.SUPRA_I18N = {
     'prvMeta': 'What Supra stores, who can see it and how long it is kept.',
     'prvH': 'How Supra handles your data',
     'prvLead': 'A plain-language summary of what Supra stores, who can see it and how long it is kept.',
-    'prvUpdated': 'Last updated: 24 November 2026',
+    'prvUpdated': 'Last updated: 4 December 2026',
     'prvAccH': 'Your account',
     'prvAcc':
       'Your email address and password. Passwords are kept by our sign-in provider as a one-way hash, so nobody at Supra can read them.',
@@ -304,6 +304,9 @@ window.SUPRA_I18N = {
     'prvRsvpH': 'Invitations and RSVP',
     'prvRsvp':
       'For each invited household we keep its name, its members and their answers (coming or not, meal, which parts of the day, extra guests, allergies, a message), with a log of changes. A phone number or email you add to an invitation is deleted 90 days after the event, or at once when you choose “Delete contact details”. Removing a guest from your plan also removes them from their invitation; an invitation left with nobody and no answer is deleted, with its contact details. If you add a day timetable, each invitation link shows it: every part, or only the parts you invite that household to.',
+    'prvFamH': 'Names from family links',
+    'prvFam':
+      'If you make a link for relatives, whoever has it can send you names, with a group and who comes together. They see only the names their own link sent and whether you added them, never your guest list or names sent through other links. The names wait until you add them to your plan or not, and are deleted 90 days after the wedding. Turning a link off or making a new one stops the old link at once.',
     'prvLookH': 'Seat searches',
     'prvLook':
       "To stop people guessing names, we count searches per guest link per hour, without names or addresses, and keep a scrambled (hashed) form of the searcher's internet address for one day to limit how often they can search.",
@@ -1561,7 +1564,7 @@ window.SUPRA_I18N = {
     'prvMeta': 'რას ინახავს Supra, ვინ ხედავს და რამდენ ხანს.',
     'prvH': 'როგორ ეპყრობა Supra შენს მონაცემებს',
     'prvLead': 'მარტივი ენით: რას ინახავს Supra, ვინ ხედავს და რამდენ ხანს.',
-    'prvUpdated': 'ბოლოს განახლდა: 24 ნოემბერი, 2026',
+    'prvUpdated': 'ბოლოს განახლდა: 4 დეკემბერი, 2026',
     'prvAccH': 'შენი ანგარიში',
     'prvAcc':
       'შენი ელფოსტა და პაროლი. პაროლს ჩვენი შესვლის სერვისი ცალმხრივი ჰეშის სახით ინახავს, ამიტომ Supra-ში მის წაკითხვას ვერავინ შეძლებს.',
@@ -1574,6 +1577,9 @@ window.SUPRA_I18N = {
     'prvRsvpH': 'მოსაწვევები და პასუხები',
     'prvRsvp':
       'თითოეული მოწვეული ოჯახისთვის ვინახავთ მის სახელს, წევრებს და მათ პასუხებს (მოდის თუ არა, კერძი, დღის რომელ ნაწილზე, დამატებითი სტუმრები, ალერგიები, წერილი) და ცვლილებების ისტორიას. მოსაწვევზე დამატებული ტელეფონის ნომერი ან ელფოსტა ღონისძიებიდან 90 დღის შემდეგ იშლება, ან მაშინვე, როცა „საკონტაქტო მონაცემების წაშლას“ აირჩევ. გეგმიდან სტუმრის წაშლისას ის მოსაწვევიდანაც იშლება; მოსაწვევი, რომელშიც აღარავინაა დარჩენილი და პასუხი არ აქვს, საკონტაქტო მონაცემებიანად იშლება. თუ დღის განრიგს დაამატებ, ის ყველა მოსაწვევის ბმულზე ჩანს: მთლიანად ან მხოლოდ ის ნაწილები, რომლებზეც ამ ოჯახს იწვევ.',
+    'prvFamH': 'ნათესავების გამოგზავნილი სახელები',
+    'prvFam':
+      'თუ ნათესავებისთვის ბმულს შექმნი, ვისაც ეს ბმული აქვს, შეუძლია სახელები გამოგიგზავნოს, ჯგუფით და იმის მითითებით, ვინ მოდის ერთად. ის ხედავს მხოლოდ საკუთარი ბმულით გამოგზავნილ სახელებს და დაამატე თუ არა ისინი; შენს სტუმრების სიას და სხვა ბმულებით გამოგზავნილ სახელებს ვერ ხედავს. სახელები გელოდება, სანამ გეგმაში დაამატებ ან უარს იტყვი, და ქორწილიდან 90 დღის შემდეგ იშლება. ბმულის გამორთვა ან ახლის შექმნა ძველ ბმულს მაშინვე აჩერებს.',
     'prvLookH': 'ადგილის ძებნა',
     'prvLook':
       'სახელების გამოცნობის თავიდან ასაცილებლად ვითვლით ძებნებს თითოეული ბმულისთვის საათში, სახელებისა და მისამართების გარეშე, და მძებნელის ინტერნეტ-მისამართის დაშიფრულ (ჰეშირებულ) ფორმას ერთი დღე ვინახავთ, რომ ძებნების სიხშირე შევზღუდოთ.',
