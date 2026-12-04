@@ -21,6 +21,7 @@ import { placeCards, savePlan } from './files.js';
 import { route } from './guest.js';
 import { rsvpDraftFrom } from './rsvp.js';
 import { invRefresh } from './invites.js';
+import { famLoad } from './families.js';
 import { showConflict } from './conflict.js';
 import { loadAccess } from './access.js';
 import { hasStoredView, storedView } from './listview.js';
@@ -337,7 +338,11 @@ async function boot() {
     history.replaceState(history.state, '', location.pathname + (qs.size ? '?' + qs : ''));
     if (!appState.readOnly && !appState.conflict) placeCards();
   }
-  if (appState.MODE === 'edit' && !appState.readOnly) invRefresh();
+  if (appState.MODE === 'edit' && !appState.readOnly) {
+    invRefresh();
+    // G6d: names families sent show as "n new" in the Guests tab
+    famLoad();
+  }
   window.__supraState = () => appState.S;
 }
 

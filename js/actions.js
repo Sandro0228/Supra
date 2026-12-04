@@ -629,6 +629,7 @@ function act(a) {
       const before = new Set(Object.keys(appState.S.guests));
       if (commit(() => placeNames(names, tid))) {
         offerGroups(Object.keys(appState.S.guests).filter(id => !before.has(id)));
+        $('#bulk').value = '';
         renderLeft();
         toast(t('added', { n: names.length }));
       }

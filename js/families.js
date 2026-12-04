@@ -1,12 +1,28 @@
-import { $, appState, esc, t, tn } from './core.js';
-import { toast } from './state.js';
-import { OPEN, QRLIB, det, loadScript, logSafe } from './panels.js';
+import { $, appState, esc, skel, t, tn, uid } from './core.js';
+import { commit, mkGuest, toast } from './state.js';
+import { OPEN, QRLIB, det, loadScript, logSafe, renderLeft } from './panels.js';
+import { offerGroups } from './groups.js';
 import { fname, modal, offerFile } from './files.js';
 /* G6b family links: in the Guests tab the couple make a link for relatives ("Bride's parents", "Aunt Nana") with a side
    and an optional group, and send it (copy, WhatsApp, QR). Whoever has a link adds names on the family page
    (/f/<token>, G6c); the couple review them (G6d). Links live in their own table (public.family_links, migration
-   017), not in the plan, so they are saved right away and are not part of undo. Part of the planner; see js/README.md. */
-const FAM = { list: null, names: [], busy: false, err: '', label: '', side: '', group: '', confirm: null, made: null };
+   017), not in the plan, so they are saved right away and are not part of undo. Part of the planner; see js/README.md.
+   G6d: the names families sent wait at the top of the section ("From the families · 7 new") until the couple add
+   them (into Unseated guests, one undoable change, free limit as usual) or don't; the family page shows which. */
+const FAM = {
+  list: null,
+  names: [],
+  busy: false,
+  err: '',
+  label: '',
+  side: '',
+  group: '',
+  confirm: null,
+  made: null,
+  tick: new Map(), // names ticked or unticked by hand; the rest follow tickedByDefault
+  saving: false,
+  opened: false
+};
 const SIDES = ['', 'bride', 'groom', 'both'];
 const famLink = l => `${location.origin}/f/${l.token}`;
 const famById = id => (FAM.list || []).find(l => l.id === id);
@@ -18,12 +34,20 @@ async function famLoad() {
   try {
     const [a, b] = await Promise.all([
       appState.SB.from('family_links').select('*').eq('event_id', appState.ROW.id).order('created_at'),
-      appState.SB.from('family_names').select('link_id,status').eq('event_id', appState.ROW.id)
+      appState.SB.from('family_names')
+        .select('id,link_id,name,group_name,hh,status')
+        .eq('event_id', appState.ROW.id)
+        .order('sent_at')
     ]);
     if (a.error) throw a.error;
     if (b.error) throw b.error;
     FAM.list = a.data || [];
     FAM.names = b.data || [];
+    // G6d: names waiting for the couple open the section once per visit
+    if (!FAM.opened && waiting().length) {
+      FAM.opened = true;
+      OPEN.add('families');
+    }
   } catch (e) {
     logSafe('families', e);
     FAM.err = t('famLoadErr');
@@ -73,6 +97,103 @@ function famRow(l) {
     }
   </li>`;
 }
+/* ---------- G6d the review ---------- */
+const waiting = () => FAM.names.filter(n => n.status === 'waiting');
+/* Each waiting name with what the planner knows about it: already in the plan (same skeleton, so Latin and Georgian
+   spellings match) or sent twice (by another link, or twice by one). Those start unticked; the rest ticked. */
+function review() {
+  const have = new Set(Object.values(appState.S.guests).map(g => skel(g.name))),
+    seen = new Set();
+  return waiting().map(n => {
+    const k = skel(n.name),
+      r = { n, inPlan: have.has(k), twice: seen.has(k) };
+    seen.add(k);
+    r.ticked = FAM.tick.has(n.id) ? FAM.tick.get(n.id) : !r.inPlan && !r.twice;
+    return r;
+  });
+}
+function reviewBox() {
+  const rs = review();
+  if (!rs.length) return '';
+  const on = rs.filter(r => r.ticked).length,
+    off = FAM.saving ? ' disabled aria-busy="true"' : '',
+    byLink = new Map();
+  rs.forEach(r => {
+    if (!byLink.has(r.n.link_id)) byLink.set(r.n.link_id, []);
+    byLink.get(r.n.link_id).push(r);
+  });
+  let h = `<div class="famreview" role="group" aria-labelledby="famrev-h"><h3 id="famrev-h" tabindex="-1">${esc(t('famRevTitle'))} · ${esc(tn('famNewN', rs.length))}</h3><p class="small muted">${t('famRevHint')}</p>`;
+  byLink.forEach((list, lid) => {
+    const l = famById(lid) || {};
+    h += `<p class="lbl famfrom">${esc([l.label || t('famNoLabel'), l.side ? t(l.side) : '', l.group_name].filter(Boolean).join(' · '))}</p><ul class="famnames">${list
+      .map(
+        r =>
+          `<li><label><input type="checkbox" id="famck-${esc(r.n.id)}" data-famck="${esc(r.n.id)}"${r.ticked ? ' checked' : ''}${off}><span>${esc(r.n.name)}${r.n.group_name ? ` <small class="muted">${esc(r.n.group_name)}</small>` : ''}</span>${r.inPlan ? `<span class="chip small">${t('famInPlan')}</span>` : r.twice ? `<span class="chip small">${t('famTwice')}</span>` : ''}</label></li>`
+      )
+      .join('')}</ul>`;
+  });
+  if (FAM.confirm === 'decline')
+    h += `<div class="confirm" role="group" aria-label="${esc(tn('famDeclineQ', on))}"><span>${esc(tn('famDeclineQ', on))}</span><div class="row"><button type="button" class="btn sm" data-fam="decline-yes"${off}>${t('famDeclineYes')}</button><button type="button" class="btn sm" data-fam="decline-no">${t('keepIt')}</button></div></div>`;
+  else
+    h += `<div class="row"><button type="button" class="btn primary" data-fam="add"${on ? off : ' disabled'}>${esc(tn('famAddN', on))}</button><button type="button" class="btn" data-fam="decline"${on ? off : ' disabled'}>${esc(tn('famDeclineN', on))}</button></div>`;
+  return h + '</div>';
+}
+// Marks names added or declined on the server; the family page shows it.
+async function famMark(ids, status) {
+  const { error } = await appState.SB.from('family_names').update({ status }).in('id', ids);
+  if (error) {
+    logSafe('fammark', error);
+    return false;
+  }
+  FAM.names.forEach(n => ids.includes(n.id) && (n.status = status));
+  ids.forEach(id => FAM.tick.delete(id));
+  return true;
+}
+/* Add: the ticked names go to Unseated guests with their link's side and their group (from the family's "# heading",
+   else the link's group); people sent together as a household stay one. One undoable change; a free plan that would
+   pass its limit opens the pass panel and nothing is marked. */
+async function famAdd() {
+  const picked = review().filter(r => r.ticked);
+  if (!picked.length || FAM.saving) return;
+  const before = new Set(Object.keys(appState.S.guests));
+  const ok = commit(() => {
+    const hh = {};
+    picked.forEach(({ n }) => {
+      const l = famById(n.link_id) || {},
+        extra = { group: n.group_name || l.group_name || '', side: l.side || '' };
+      if (n.hh) extra.hh = hh[n.link_id + ':' + n.hh] = hh[n.link_id + ':' + n.hh] || uid();
+      appState.S.waiting.push(mkGuest(n.name, undefined, extra));
+    });
+  });
+  if (!ok) return;
+  const fresh = Object.keys(appState.S.guests).filter(id => !before.has(id));
+  FAM.saving = true;
+  famRender();
+  const marked = await famMark(
+    picked.map(r => r.n.id),
+    'added'
+  );
+  FAM.saving = false;
+  offerGroups(fresh);
+  renderLeft();
+  toast(marked ? tn('famAddedToast', fresh.length) : t('famMarkErr'));
+  ($('#famrev-h') || $('#left details[data-sec=families] summary'))?.focus({ preventScroll: true });
+}
+async function famDecline() {
+  const ids = review()
+    .filter(r => r.ticked)
+    .map(r => r.n.id);
+  FAM.confirm = null;
+  if (!ids.length) return famRender();
+  FAM.saving = true;
+  famRender();
+  const ok = await famMark(ids, 'declined');
+  FAM.saving = false;
+  toast(ok ? tn('famDeclinedToast', ids.length) : t('famMarkErr'));
+  famRender('#famrev-h');
+  if (!$('#famrev-h')) $('#left details[data-sec=families] summary')?.focus({ preventScroll: true });
+}
+
 /* The Guests tab's "Ask the families" section. */
 function famSection() {
   let body = `<p class="small muted">${t('famHint')}</p>`;
@@ -84,6 +205,7 @@ function famSection() {
     if (!FAM.busy && OPEN.has('families')) setTimeout(famLoad);
     body += `<p class="small muted" role="status">${t('invLoading')}</p>`;
   } else {
+    body += reviewBox();
     if (FAM.list.length)
       body += `<ul class="invlist famlist" aria-label="${esc(t('famTitle'))}">${FAM.list.map(famRow).join('')}</ul>`;
     body += `<fieldset class="field famnew"><legend class="lbl">${t('famNew')}</legend>
@@ -92,7 +214,12 @@ function famSection() {
       <label class="field"><span class="small">${t('famGroup')}</span><input id="fam-group" class="inp" maxlength="60" value="${esc(FAM.group)}" placeholder="${esc(t('famGroupPh'))}"></label></div>
       <div class="row"><button type="button" class="btn" data-fam="make">${t('famMake')}</button></div></fieldset>`;
   }
-  return det('families', t('famTitle'), body);
+  const w = FAM.list ? waiting().length : 0;
+  return det(
+    'families',
+    t('famTitle') + (w ? ` <span class="chip small famnewchip">${esc(tn('famNewN', w))}</span>` : ''),
+    body
+  );
 }
 
 /* ---------- clicks and typing ---------- */
@@ -161,6 +288,20 @@ async function famAct(k, id) {
       FAM.confirm = null;
       famRender(`[data-fam="rotate"][data-id="${CSS.escape(id)}"]`);
       return;
+    case 'add':
+      famAdd();
+      return;
+    case 'decline':
+      FAM.confirm = 'decline';
+      famRender('[data-fam="decline-yes"]');
+      return;
+    case 'decline-no':
+      FAM.confirm = null;
+      famRender('[data-fam="decline"]');
+      return;
+    case 'decline-yes':
+      famDecline();
+      return;
     case 'rotate-yes': {
       if (!l) return;
       const { data, error } = await appState.SB.rpc('rotate_family_link', { p_link: id });
@@ -219,7 +360,12 @@ function famInput(e) {
   if (id === 'fam-label') FAM.label = e.target.value;
   else if (id === 'fam-side') FAM.side = e.target.value;
   else if (id === 'fam-group') FAM.group = e.target.value;
-  else return false;
+  else if (e.target.dataset.famck) {
+    // G6d: ticking a name redraws the section (button counts), keeping focus on the box
+    FAM.tick.set(e.target.dataset.famck, e.target.checked);
+    if (FAM.confirm === 'decline') FAM.confirm = null;
+    famRender();
+  } else return false;
   return true;
 }
 

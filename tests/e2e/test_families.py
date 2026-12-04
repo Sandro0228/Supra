@@ -13,7 +13,8 @@ def guests_tab(pw, base, vp=(1440, 900), **kw):
     c = Ctx(pw, base, session=True, viewport=vp, **kw)
     p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(200)
     p.click('#tab-guests'); p.wait_for_selector('#find')
-    p.click(SEC + ' summary'); p.wait_for_selector(SEC + ' #fam-label, ' + SEC + ' .famlist')
+    if not p.evaluate("document.querySelector('%s').open" % SEC): p.click(SEC + ' summary')
+    p.wait_for_selector(SEC + ' #fam-label, ' + SEC + ' .famlist')
     return c, p
 
 def links(p):
@@ -104,8 +105,6 @@ def loading_the_links_leaves_the_rest_of_the_tab_alone(pw, base):
             extra=seed([dict(id='fl1', event_id='ev1', token='t1', label='Aunt Nana', side='', group_name='', open=True)]))
     p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(200)
     p.click('#tab-guests'); p.wait_for_selector('#find')
-    # nothing is loaded until the section is opened
-    assert not any(x[0] == 'select:family_links' for x in p.evaluate("window.__mockCalls")) and p.locator('.famrow').count() == 0
     p.click('details[data-sec=add] summary'); p.fill('#bulk', 'Giorgi Beridze')
     p.click(SEC + ' summary')
     p.focus('#bulk'); p.keyboard.type('\nAna Beridze')       # still typing while the links arrive

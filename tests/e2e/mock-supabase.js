@@ -58,6 +58,10 @@
         filters.push([k, v]);
         return api;
       },
+      in(k, vs) {
+        filters.push([k, vs, 'in']);
+        return api;
+      },
       order() {
         return api;
       },
@@ -81,7 +85,10 @@
     function run() {
       const d = db();
       const rs = d[table] || [];
-      const m = r => filters.every(([k, v]) => r[k] === v || (r[k] != null && String(r[k]) === String(v)));
+      const m = r =>
+        filters.every(([k, v, how]) =>
+          how === 'in' ? v.includes(r[k]) : r[k] === v || (r[k] != null && String(r[k]) === String(v))
+        );
       if (!localStorage.getItem('mocksess'))
         return { data: op === 'select' ? [] : null, error: op === 'select' ? null : { message: 'not signed in' } };
       // mirrors migration 017: family links get a server-made token and start on
@@ -161,6 +168,7 @@
       }
       if (op === 'update') {
         if (table === 'invites' && cfg().invFail) return { data: null, error: { message: 'network' } };
+        if (table === 'family_names' && cfg().famFail) return { data: null, error: { message: 'network' } };
         let out = null;
         const p = JSON.parse(JSON.stringify(payload));
         [
@@ -181,11 +189,16 @@
               r.version++;
             Object.assign(r, p, { updated_at: new Date().toISOString() });
             if (table === 'invites') invDerive(r);
+            // mirrors migration 017: the owner changes only the status, and the server notes when
+            if (table === 'family_names') r.decided_at = new Date().toISOString();
             out = r;
           }
         });
         put(d);
-        window.__mockCalls.push([table === 'invites' ? 'update:invites' : 'update', payload]);
+        window.__mockCalls.push([
+          table === 'invites' || table === 'family_names' ? 'update:' + table : 'update',
+          payload
+        ]);
         return { data: out, error: null };
       }
       if (op === 'delete') {
