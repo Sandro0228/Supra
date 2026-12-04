@@ -38,6 +38,7 @@ import { needsPass, paywall, planMeter } from './access.js';
 import { historyBody } from './history.js';
 import { groupHintBox } from './groups.js';
 import { timetableField } from './timetable.js';
+import { famSection } from './families.js';
 /* Top bar, side panels (Event, Guests, Share), guest-link settings and the inspector. Part of the planner (app.html); see js/README.md. */
 /* ---------------- top bar ---------------- */
 /* ---------------- top bar ---------------- */
@@ -328,6 +329,7 @@ function renderLeft() {
       <div class="row"><button type="button" class="btn sm" data-act="import">${t('importX')}</button><button type="button" class="btn sm" data-act="export">${t('exportX')}</button></div>
       <div class="row tmplrow">${tmplLinks()}</div>`
     )}
+    ${famSection()}
     ${det('rules', `${t('rules')}${appState.S.rules.length ? ` · ${appState.S.rules.length}` : ''}`, rulesList())}
     ${(() => {
       const n = Object.values(appState.S.guests).filter(lookMismatch).length;
@@ -443,7 +445,22 @@ function renderLeft() {
       <div class="field"><span class="lbl">${t('planImg')}</span><p class="muted">${t('planImgHint')}</p><div class="row"><button type="button" class="btn" data-act="planpdf">${t('dlPdf')}</button><button type="button" class="btn" data-act="planimg">${t('dlPng')}</button></div><p class="muted small">${t('pdfPlanHint')}</p></div>`
     )}`;
   }
+  // A list being typed into "Add guests" survives redraws that arrive meanwhile (invitations or family names loading)
+  const bk = $('#bulk'),
+    keep =
+      bk && bk.value
+        ? { v: bk.value, f: document.activeElement === bk, a: bk.selectionStart, b: bk.selectionEnd }
+        : null;
   L.innerHTML = h;
+  const nb = keep && $('#bulk');
+  if (nb) {
+    nb.value = keep.v;
+    nb.dispatchEvent(new window.Event('input', { bubbles: true }));
+    if (keep.f) {
+      nb.focus({ preventScroll: true });
+      nb.setSelectionRange(keep.a, keep.b);
+    }
+  }
   if (appState.panel === 'guests') doFind();
   if (appState.panel === 'share') drawQR();
 }
