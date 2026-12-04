@@ -1,4 +1,4 @@
-import { $, IMG, NAT, UL, appState, esc, isHost, t, tn } from './core.js';
+import { $, IMG, NAT, UL, appState, esc, isHost, t, tn, use } from './core.js';
 import { P, commit, splitCouple, toast } from './state.js';
 import { PDFLIB, QRLIB, loadScript, logSafe, radios } from './panels.js';
 import { fname, offerFile } from './files.js';
@@ -101,18 +101,24 @@ function cardWords(c, household, inv) {
 const SERIF = "'Noto Serif Display', 'Noto Serif Georgian', Georgia, serif",
   SANS = "'Noto Sans', 'Noto Sans Georgian', sans-serif",
   QR = { x: CW / 2 - 42, y: 448, s: 84 }; // where the household's answer code goes
-/* A drawing from the planner's set (img/*.webp, loaded as data URLs) placed w units wide, inside the card: a nested
-   <svg> clips it to the paper without clip-path ids, so several cards can share a page. Skipped if not loaded. */
-function pic(k, x, y, w, rot = 0) {
+/* A drawing from the planner's set (img/*.webp) placed w units wide, inside the card: a nested <svg> clips it to the
+   paper without clip-path ids, so several cards can share a page. On the page it points at the drawing the planner
+   already keeps in #gdefs (<use>), so the preview and the five thumbnails don't each carry ~100 KB of picture; only
+   printing (embed) puts the picture itself in, because a card turned into an image can't see the page. These
+   drawings have no crop box (FIT), so the defs image is the whole picture at its natural size. Skipped if not loaded. */
+function pic(k, x, y, w, rot, embed) {
   const n = NAT[k];
   if (!n || !IMG[k]) return '';
   const h = (w * n[1]) / n[0],
-    r = rot ? ` transform="rotate(${rot} ${x + w / 2} ${(y + h / 2).toFixed(1)})"` : '';
-  return `<svg x="0" y="0" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}"><image href="${IMG[k]}" x="${x}" y="${y}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="none"${r}/></svg>`;
+    r = rot ? `rotate(${rot} ${x + w / 2} ${(y + h / 2).toFixed(1)}) ` : '',
+    body = embed
+      ? `<image href="${IMG[k]}" x="${x}" y="${y}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="none"${r ? ` transform="${r.trim()}"` : ''}/>`
+      : `<g transform="${r}translate(${x} ${y}) scale(${(w / n[0]).toFixed(4)})">${use(k)}</g>`;
+  return `<svg x="0" y="0" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}">${body}</svg>`;
 }
 /* F2d: the card's picture for each design, behind the same words. Every design keeps the middle (the words, from
    y 74 to 560) clear. Gold, the event's colours and the planner's drawings; no text. */
-function cardArt(design, p) {
+function cardArt(design, p, embed) {
   const mid = CW / 2,
     diamond = (y, r = 5, fill = GOLD) =>
       `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${fill}"/>`,
@@ -123,13 +129,13 @@ function cardArt(design, p) {
   let s = `<rect width="${CW}" height="${CH}" fill="${PAPER}"/>`;
   if (design === 'flowers') {
     // bouquets peeping in at two corners, a fine frame in the wedding colour
-    s += pic('flowers_top', -62, -62, 170) + pic('flowers_top', CW - 108, CH - 108, 170, 180);
+    s += pic('flowers_top', -62, -62, 170, 0, embed) + pic('flowers_top', CW - 108, CH - 108, 170, 180, embed);
     s += `<rect x="16" y="16" width="${CW - 32}" height="${CH - 32}" fill="none" stroke="${p.accent}" stroke-opacity=".55" stroke-width="1"/>`;
     s += rule(296, 64, 10, p.accent) + diamond(296, 3.5, p.accent);
   } else if (design === 'garden') {
     // greenery above the words and between the names and the date; a sage frame
     s += frame(16, p.leaf, 1.1) + frame(22, p.leaf, 0.5);
-    s += pic('deco_greenery', mid - 70, 24, 140) + pic('deco_greenery', mid - 56, 278, 112);
+    s += pic('deco_greenery', mid - 70, 24, 140, 0, embed) + pic('deco_greenery', mid - 56, 278, 112, 0, embed);
   } else if (design === 'arch') {
     // a doorway: two gold arch lines, a keystone, and a fine line on the floor
     const arch = (inset, wd) =>
@@ -153,10 +159,10 @@ function cardArt(design, p) {
    draws both as SVG; printing draws the picture once and the text on a canvas with the page's own fonts (an SVG
    turned into a picture can't use web fonts). Design "classic": a double gold hairline frame, the couple's names in
    the event's accent colour. Units: 420 × 592, 4 per millimetre. */
-function cardLayout(c, household, inv) {
+function cardLayout(c, household, inv, embed) {
   const p = P(),
     w = cardWords(c, household, inv),
-    art = cardArt(c.design, p);
+    art = cardArt(c.design, p, embed);
   const texts = [],
     add = (y, s, size, font, more) =>
       s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1, weight: 400 }, more)),
@@ -360,7 +366,7 @@ async function printCards(kind) {
       art = await loadImg(
         'data:image/svg+xml;charset=utf-8,' +
           encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW * S}" height="${CH * S}">${cardLayout(c, '').art}</svg>`
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW * S}" height="${CH * S}">${cardLayout(c, '', null, true).art}</svg>`
           )
       );
     if (document.fonts?.load)

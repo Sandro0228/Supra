@@ -210,7 +210,8 @@ def five_designs_to_choose_from(pw, base):
     assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].map(b => b.dataset.cardDesign)") == \
         ['classic', 'flowers', 'garden', 'arch', 'simple']
     assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true', 'classic by default (as before)'
-    imgs = "document.querySelectorAll('.cardprev > svg image').length"
+    # on the page the drawings point at the planner's own (#I_…); the picture data goes in only when printing
+    imgs = "document.querySelectorAll('.cardprev > svg use[href^=\"#I_\"]').length"
     assert p.evaluate(imgs) == 0
     p.click('[data-card-design=flowers]'); p.wait_for_timeout(150)
     assert p.evaluate(imgs) == 2, 'two bouquets'
@@ -218,6 +219,7 @@ def five_designs_to_choose_from(pw, base):
     p.click('[data-card-design=garden]'); p.wait_for_timeout(150)
     assert p.evaluate(imgs) == 2, 'two sprigs of greenery'
     p.click('[data-card-design=arch]'); p.wait_for_timeout(150)
+    assert p.evaluate("document.querySelectorAll('#left image').length") == 0, 'no picture data in the panel'
     assert p.evaluate(imgs) == 0 and p.evaluate("[...document.querySelectorAll('.cardprev > svg path')].some(x => / A/.test(x.getAttribute('d')))")
     # the words are the same in every design
     assert 'Nino & Giorgi' in card_text(p)
