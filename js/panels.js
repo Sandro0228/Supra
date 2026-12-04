@@ -38,6 +38,7 @@ import { needsPass, paywall, planMeter } from './access.js';
 import { historyBody } from './history.js';
 import { groupHintBox } from './groups.js';
 import { timetableField } from './timetable.js';
+import { famSection } from './families.js';
 /* Top bar, side panels (Event, Guests, Share), guest-link settings and the inspector. Part of the planner (app.html); see js/README.md. */
 /* ---------------- top bar ---------------- */
 /* ---------------- top bar ---------------- */
@@ -328,6 +329,7 @@ function renderLeft() {
       <div class="row"><button type="button" class="btn sm" data-act="import">${t('importX')}</button><button type="button" class="btn sm" data-act="export">${t('exportX')}</button></div>
       <div class="row tmplrow">${tmplLinks()}</div>`
     )}
+    ${famSection()}
     ${det('rules', `${t('rules')}${appState.S.rules.length ? ` · ${appState.S.rules.length}` : ''}`, rulesList())}
     ${(() => {
       const n = Object.values(appState.S.guests).filter(lookMismatch).length;

@@ -4,6 +4,7 @@ import { dims, turnView, withView } from './layout.js';
 import { planSVG } from './draw.js';
 import { ICON, logSafe, portrait } from './panels.js';
 import { renderAll } from './actions.js';
+import { famPageRender } from './familypage.js';
 import { rsvpRender } from './rsvp.js';
 /* The public "find my seat" page (/e/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- guest "find my seat" view ----------------
@@ -359,11 +360,16 @@ document.addEventListener('submit', e => {
 });
 function route() {
   $('#loading').hidden = true;
-  appState.guestMode = appState.MODE === 'guest' || appState.MODE === 'rsvp' || location.hash === '#find';
+  appState.guestMode =
+    appState.MODE === 'guest' || appState.MODE === 'rsvp' || appState.MODE === 'family' || location.hash === '#find';
   $('#app').hidden = appState.guestMode;
   $('#guest').hidden = !appState.guestMode;
   if (appState.MODE === 'rsvp') {
     rsvpRender();
+    return;
+  }
+  if (appState.MODE === 'family') {
+    famPageRender();
     return;
   }
   if (appState.guestMode) {
