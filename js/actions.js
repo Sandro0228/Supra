@@ -54,6 +54,7 @@ import { parseQuickList, renderQuickCounts } from './quicklist.js';
 import { makeGroups, offerGroups } from './groups.js';
 import { drawMinimap, updateMinimap } from './minimap.js';
 import { ttChange, ttClick } from './timetable.js';
+import { famClick, famInput } from './families.js';
 import {
   bulk,
   pickRoot,
@@ -1084,6 +1085,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (invClick(b)) return;
   if (ttClick(b)) return;
+  if (famClick(b)) return;
   if (d.act) return act(d.act);
   if (d.ver) {
     b.disabled = true;
@@ -1334,6 +1336,7 @@ document.addEventListener('input', e => {
     if (e.target.id === 'gq' && GERR) setGuestErr('');
     return;
   }
+  if (famInput(e)) return;
   if (invInput(e)) return;
   const id = e.target.id;
   if (id === 'bulk') return renderQuickCounts();
