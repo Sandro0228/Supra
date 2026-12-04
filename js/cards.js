@@ -1,4 +1,4 @@
-import { $, UL, appState, esc, isHost, t, tn } from './core.js';
+import { $, IMG, NAT, UL, appState, esc, isHost, t, tn } from './core.js';
 import { P, commit, splitCouple, toast } from './state.js';
 import { PDFLIB, QRLIB, loadScript, logSafe, radios } from './panels.js';
 import { fname, offerFile } from './files.js';
@@ -30,6 +30,7 @@ const inLang = (lang, key, vars) => withLang(lang, () => t(key, vars));
    print colours, not the screen theme; 'event' follows the event's style (palette accent). */
 const COLORS = { event: null, wine: '#7B1F3E', green: '#4E6A4C', navy: '#2B3A55', ink: '#2A2326' },
   FONTS = ['serif', 'sans'],
+  DESIGNS = ['classic', 'flowers', 'garden', 'arch', 'simple'], // F2d
   OWN_MAX = 60;
 function cardOf(e) {
   const c = e.card || {},
@@ -40,7 +41,8 @@ function cardOf(e) {
     top: line(c.top),
     bottom: line(c.bottom),
     color: c.color in COLORS ? c.color : 'event',
-    font: FONTS.includes(c.font) ? c.font : 'serif'
+    font: FONTS.includes(c.font) ? c.font : 'serif',
+    design: DESIGNS.includes(c.design) ? c.design : 'classic'
   };
 }
 // A suggested wording's lines, in the card's language (also the placeholders of the couple's own words).
@@ -99,6 +101,54 @@ function cardWords(c, household, inv) {
 const SERIF = "'Noto Serif Display', 'Noto Serif Georgian', Georgia, serif",
   SANS = "'Noto Sans', 'Noto Sans Georgian', sans-serif",
   QR = { x: CW / 2 - 42, y: 448, s: 84 }; // where the household's answer code goes
+/* A drawing from the planner's set (img/*.webp, loaded as data URLs) placed w units wide, inside the card: a nested
+   <svg> clips it to the paper without clip-path ids, so several cards can share a page. Skipped if not loaded. */
+function pic(k, x, y, w, rot = 0) {
+  const n = NAT[k];
+  if (!n || !IMG[k]) return '';
+  const h = (w * n[1]) / n[0],
+    r = rot ? ` transform="rotate(${rot} ${x + w / 2} ${(y + h / 2).toFixed(1)})"` : '';
+  return `<svg x="0" y="0" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}"><image href="${IMG[k]}" x="${x}" y="${y}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="none"${r}/></svg>`;
+}
+/* F2d: the card's picture for each design, behind the same words. Every design keeps the middle (the words, from
+   y 74 to 560) clear. Gold, the event's colours and the planner's drawings; no text. */
+function cardArt(design, p) {
+  const mid = CW / 2,
+    diamond = (y, r = 5, fill = GOLD) =>
+      `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${fill}"/>`,
+    rule = (y, half, gap, col = GOLD) =>
+      `<path d="M${mid - half},${y} H${mid - gap} M${mid + gap},${y} H${mid + half}" stroke="${col}" stroke-width=".8"/>`,
+    frame = (inset, col, width) =>
+      `<rect x="${inset}" y="${inset}" width="${CW - 2 * inset}" height="${CH - 2 * inset}" fill="none" stroke="${col}" stroke-width="${width}"/>`;
+  let s = `<rect width="${CW}" height="${CH}" fill="${PAPER}"/>`;
+  if (design === 'flowers') {
+    // bouquets peeping in at two corners, a fine frame in the wedding colour
+    s += pic('flowers_top', -62, -62, 170) + pic('flowers_top', CW - 108, CH - 108, 170, 180);
+    s += `<rect x="16" y="16" width="${CW - 32}" height="${CH - 32}" fill="none" stroke="${p.accent}" stroke-opacity=".55" stroke-width="1"/>`;
+    s += rule(296, 64, 10, p.accent) + diamond(296, 3.5, p.accent);
+  } else if (design === 'garden') {
+    // greenery above the words and between the names and the date; a sage frame
+    s += frame(16, p.leaf, 1.1) + frame(22, p.leaf, 0.5);
+    s += pic('deco_greenery', mid - 70, 24, 140) + pic('deco_greenery', mid - 56, 278, 112);
+  } else if (design === 'arch') {
+    // a doorway: two gold arch lines, a keystone, and a fine line on the floor
+    const arch = (inset, wd) =>
+      `<path d="M${inset},${CH - 20} V${mid} A${mid - inset} ${mid - inset} 0 0 1 ${CW - inset},${mid} V${CH - 20}" fill="none" stroke="${GOLD}" stroke-width="${wd}"/>`;
+    s += arch(22, 1.2) + arch(30, 0.5);
+    s += `<path d="M22,${CH - 20} H${CW - 22}" stroke="${GOLD}" stroke-width="1.2"/>`;
+    s += diamond(22, 6) + rule(296, 60, 10) + diamond(296, 3.5);
+  } else if (design === 'simple') {
+    // one fine line and room to breathe
+    s += frame(24, '#2A2326', 0.6) + `<circle cx="${mid}" cy="52" r="2.5" fill="${GOLD}"/>`;
+    s += `<path d="M${mid - 24},296 H${mid + 24}" stroke="#2A2326" stroke-width=".6"/>`;
+  } else {
+    // classic: a double gold hairline frame with diamonds
+    s += frame(14, GOLD, 1.2) + frame(21, GOLD, 0.5);
+    s += diamond(48) + rule(48, 60, 12);
+    s += rule(296, 70, 12) + diamond(296, 4);
+  }
+  return s;
+}
 /* One card as a layout: the picture (paper, frame, ornaments) as SVG without text, and the lines of text. The preview
    draws both as SVG; printing draws the picture once and the text on a canvas with the page's own fonts (an SVG
    turned into a picture can't use web fonts). Design "classic": a double gold hairline frame, the couple's names in
@@ -106,17 +156,7 @@ const SERIF = "'Noto Serif Display', 'Noto Serif Georgian', Georgia, serif",
 function cardLayout(c, household, inv) {
   const p = P(),
     w = cardWords(c, household, inv),
-    mid = CW / 2,
-    diamond = (y, r = 5) =>
-      `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${GOLD}"/>`;
-  let art = `<rect width="${CW}" height="${CH}" fill="${PAPER}"/>`;
-  art += `<rect x="14" y="14" width="${CW - 28}" height="${CH - 28}" fill="none" stroke="${GOLD}" stroke-width="1.2"/>`;
-  art += `<rect x="21" y="21" width="${CW - 42}" height="${CH - 42}" fill="none" stroke="${GOLD}" stroke-width=".5"/>`;
-  art += diamond(48);
-  art += `<path d="M${mid - 60},48 H${mid - 12} M${mid + 12},48 H${mid + 60}" stroke="${GOLD}" stroke-width=".8"/>`;
-  art +=
-    `<path d="M${mid - 70},296 H${mid - 12} M${mid + 12},296 H${mid + 70}" stroke="${GOLD}" stroke-width=".8"/>` +
-    diamond(296, 4);
+    art = cardArt(c.design, p);
   const texts = [],
     add = (y, s, size, font, more) =>
       s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1, weight: 400 }, more)),
@@ -185,6 +225,15 @@ function cardPanel() {
   if (!e.date || (!shownParts(e).length && (!e.time || !(e.venue || '').trim())))
     h += `<p class="notice small">${t('cardNeedInfo')} <button type="button" class="linkbtn" data-panel="event">${t('invOpenEvent')}</button></p>`;
   h += `<figure class="cardprev"><svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(t('cardA11y') + ': ' + label)}" xmlns="http://www.w3.org/2000/svg">${cardSVG(c, hh, inv)}</svg></figure>`;
+  h += `<div class="field"><span class="lbl">${t('cardDesign')}</span>${radios(
+    t('cardDesign'),
+    DESIGNS.map(k => ({
+      attr: `data-card-design="${k}"`,
+      cls: 'chip carddesign',
+      on: c.design === k,
+      html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg><span>${esc(t('cardDesign_' + k))}</span>`
+    }))
+  )}</div>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(
     t('cardLang'),
     [
@@ -421,6 +470,10 @@ function cardClick(b) {
     setCard({ font: d.cardFont });
     return true;
   }
+  if (d.cardDesign) {
+    setCard({ design: d.cardDesign });
+    return true;
+  }
   if (d.card === 'pdf4' || d.card === 'pdf1' || d.card === 'png') {
     PRINT.hh = $('#card-hh')?.value || PRINT.hh;
     printCards(d.card === 'pdf4' ? 'a4' : d.card === 'pdf1' ? 'a6' : 'png');
@@ -439,7 +492,7 @@ function cardInput(e) {
     return true;
   }
   const c = Object.assign(cardOf(appState.S.event), { [key]: v }),
-    svg = document.querySelector('.cardprev svg'),
+    svg = document.querySelector('.cardprev > svg'),
     inv = firstInvite();
   if (svg) svg.innerHTML = cardSVG(c, sampleHousehold(c.lang), inv);
   return true;

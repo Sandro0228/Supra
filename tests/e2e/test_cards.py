@@ -4,7 +4,7 @@ import copy
 from harness import test
 from test_invites import open_tab, event, plan, invite, last_save
 
-SVG = '.cardprev svg'
+SVG = '.cardprev > svg'
 def card_text(p):
     return p.evaluate("[...document.querySelectorAll('.cardprev svg text')].map(t => t.textContent).join(' | ')")
 
@@ -200,4 +200,50 @@ def the_choices_in_georgian(pw, base):
     txt = p.inner_text('#left')
     for s in ('საკუთარი ტექსტი', 'სახელების ფერი', 'შრიფტი', 'თანამედროვე'):
         assert s in txt, s
+    c.close()
+
+# F2d: card designs.
+@test
+def five_designs_to_choose_from(pw, base):
+    c, p = open_tab(pw, base)
+    open_cards(p)
+    assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].map(b => b.dataset.cardDesign)") == \
+        ['classic', 'flowers', 'garden', 'arch', 'simple']
+    assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true', 'classic by default (as before)'
+    imgs = "document.querySelectorAll('.cardprev > svg image').length"
+    assert p.evaluate(imgs) == 0
+    p.click('[data-card-design=flowers]'); p.wait_for_timeout(150)
+    assert p.evaluate(imgs) == 2, 'two bouquets'
+    assert last_save(p, 'data')['data']['event']['card']['design'] == 'flowers'
+    p.click('[data-card-design=garden]'); p.wait_for_timeout(150)
+    assert p.evaluate(imgs) == 2, 'two sprigs of greenery'
+    p.click('[data-card-design=arch]'); p.wait_for_timeout(150)
+    assert p.evaluate(imgs) == 0 and p.evaluate("[...document.querySelectorAll('.cardprev > svg path')].some(x => / A/.test(x.getAttribute('d')))")
+    # the words are the same in every design
+    assert 'Nino & Giorgi' in card_text(p)
+    # each choice shows a small picture of its design and its name; one Tab stop for the group
+    assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].every(b => b.querySelector('svg[aria-hidden=true]') && b.textContent.trim())")
+    assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].filter(b => b.tabIndex === 0).length") == 1
+    p.keyboard.press('Control+z'); p.wait_for_timeout(150)
+    assert p.get_attribute('[data-card-design=garden]', 'aria-checked') == 'true'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_flowers_card_prints_with_its_drawings(pw, base):
+    c, p = printer(pw, base, five_invites()[:1])
+    p.click('[data-card-design=flowers]'); p.wait_for_timeout(150)
+    p.click('[data-card=pdf1]')
+    p.wait_for_function("window.__downloads.length > 0", timeout=20000)
+    assert p.evaluate("window.__pdf.pages[0].images[0].len") > 20000
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def designs_in_georgian(pw, base):
+    c, p = open_tab(pw, base)
+    p.click('[data-lang=ka]'); p.wait_for_timeout(100)
+    open_cards(p)
+    for s in ('დიზაინი', 'ყვავილები', 'ბაღი', 'თაღი', 'მარტივი'):
+        assert s in p.inner_text('#left'), s
     c.close()
