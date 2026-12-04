@@ -47,6 +47,7 @@ Phones and follow-ups (2026-12-03):
 - Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
 
 ### Waiting on the owner
+- Run migration `017_family_links.sql` (G6), then merge #87 and the G6d/G6e PRs after it; schedule `supra_purge_family_names()` with pg_cron.
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
 - Who runs Supra and from where (privacy page, terms).
@@ -60,7 +61,7 @@ Easy guest list:
   - **G6b** ✅ (2026-12-04, held until G6c so links never lead to a missing page) the Guests tab's "Ask the families" (`js/families.js`): make a link (who it's for, side, optional group), copy / WhatsApp (with a message in the planner's language) / QR, turn off and on, new link (asked first); each link says how many names wait and how many were added.
   - **G6c** ✅ (2026-12-04) the family page `/f/<token>` (`js/familypage.js`, `MODE 'family'`, Vercel rewrite): phone first, en/ka, the quick-list box (`# headings`, couples, `+1`, pasted WhatsApp lists) with live counts, sending (households kept together; names already sent are skipped), then what this link sent (waiting, added, not added) and taking back waiting names; turned-off, full and unknown links say so.
   - **G6d** ✅ (2026-12-04) review in the planner: names waiting load when the planner opens and open "Ask the families" with "From the families · n new" (the count also on the section); each name ticked unless already in the plan (`skel`) or sent twice; Add puts the ticked ones into Unseated guests with the link's side and the group from the family's heading or the link, households kept (one undoable `commit`, free limit as usual; the family's list keeps "Added" after an undo), then the group suggestions; Don't add (asked first) marks them declined. Also fixed: a redraw of the Guests tab (invitations or family names arriving) no longer wipes a list being typed into "Add guests".
-  - **G6e** "Your events" shows new names from families as the next step; docs.
+  - **G6e** ✅ (2026-12-04) "Your events": names waiting from families come first as the next step ("The families sent 7 new names", Review the names → the Guests tab) and as a line on the event's card; the account's data download includes the family links and names.
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 Planner and pages:

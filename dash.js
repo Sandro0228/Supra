@@ -81,6 +81,7 @@
     plans: null, // the owner's entitlements (migration 011); null = unknown
     invites: [], // invitation replies per event (migration 008): id, event_id, name, members, state, revoked
     replies: [], // the latest guest answers across all events (invite_log)
+    fam: {}, // G6e: names from family links waiting for the couple, per event (migration 017)
     menuId: null, // the event whose ⋯ menu is open
     trashOpen: false,
     forever: null,
@@ -475,6 +476,8 @@
       open = Math.max(0, n - seatedCount(e)),
       go = (panel, label) =>
         `<a class="btn primary" href="/edit/${esc(e.id)}${panel ? '?panel=' + panel : ''}">${esc(t(label))}</a>`;
+    // G6e: names sent from family links come first: nothing joins the list until the couple look at them
+    if (famNew(e)) return { text: tn('nsFam', famNew(e)), btn: go('guests', 'nsFamBtn') };
     if (!n) return { text: t('nsGuests'), btn: go('guests', 'nsGuestsBtn') };
     if (open) return { text: tn('nsSeat', open), btn: go('', 'nsSeatBtn') };
     if (!pubOf(e)) return { text: t('nsPublish'), btn: go('share', 'nsPublishBtn') };
@@ -640,6 +643,12 @@
       .map(k => `<span class="rs rs-${k}"><b>${n(k)}</b> ${esc(t('rs_' + k))}</span>`)
       .join('')}</a>`;
   }
+  const famNew = e => D.fam[e.id] || 0;
+  // G6e: "7 new names from families" on the card, opening the review in the Guests tab
+  function famLine(e) {
+    const k = famNew(e);
+    return k ? `<a class="famline" href="/edit/${esc(e.id)}?panel=guests">${esc(tn('dFamNew', k))}</a>` : '';
+  }
   function evCard(e) {
     const n = guestCount(e),
       seated = seatedCount(e),
@@ -659,7 +668,7 @@
       <p class="when">${e.event_date ? `<span class="date">${esc(fmtDate(e.event_date))}</span>` : ''}<span class="count${dd !== null && dd >= 0 && dd <= 30 ? ' soon' : ''}">${esc(when)}</span>${edited ? `<span class="edited">${esc(edited)}</span>` : ''}</p>
       ${n ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${Math.min(seated, n)}" aria-label="${esc(t('dSeated', { a: Math.min(seated, n), b: n }))}"><i style="width:${pct}%"></i></div>` : ''}
       <p class="facts progtxt"><span class="seated">${esc(n ? t('dSeated', { a: Math.min(seated, n), b: n }) : t('dNoGuests'))}</span><span>${esc(tn('nTables', (e.tables || []).length))}</span>${free ? `<span>${esc(tn('nFree', free))}</span>` : ''}${planPill(e, n)}</p>
-      ${checklist(e)}${rsvpLine(e)}
+      ${checklist(e)}${rsvpLine(e)}${famLine(e)}
       <div class="evact"><a class="btn primary" href="/edit/${esc(e.id)}" aria-label="${esc(t('dOpenPlanner') + ': ' + nm)}">${esc(t('dOpenPlanner'))}</a>${pub ? `<button type="button" class="btn" data-copy="${esc(e.slug)}" aria-label="${esc(t('dCopyLink') + ': ' + nm)}">${LINK}${esc(t('dCopyLink'))}</button>` : ''}
         <div class="evmore"><button type="button" class="btn more" data-more="${esc(e.id)}" aria-haspopup="menu" aria-expanded="${D.menuId === e.id}" aria-label="${esc(t('dMore', { n: nm }))}">${DOTS}</button>
         ${
@@ -695,7 +704,8 @@
         .select('invite_id,event_id,at,state_after,coming_after')
         .eq('by', 'guest')
         .order('at', { ascending: false })
-        .limit(REPLIES);
+        .limit(REPLIES),
+      fam = SB.from('family_names').select('event_id').eq('status', 'waiting');
     const { data, error } = await SB.from('events')
       .select(
         'id,name,event_date,slug,guest_page,share_status,updated_at,deleted_at,guests:data->guests,tables:data->tables,ev:data->event'
@@ -703,11 +713,14 @@
       .order('updated_at', { ascending: false });
     const pr = await plans,
       ir = await invites,
-      lr = await replies;
+      lr = await replies,
+      fr = await fam;
     if (g !== loadGen || A.state !== 'authenticated') return;
     D.plans = pr.error ? null : pr.data || [];
     D.invites = ir.error ? [] : ir.data || [];
     D.replies = lr.error ? [] : lr.data || [];
+    D.fam = {};
+    if (!fr.error) (fr.data || []).forEach(x => (D.fam[x.event_id] = (D.fam[x.event_id] || 0) + 1));
     if (error) {
       D.loadErr = true;
       D.events = [];
@@ -922,11 +935,13 @@
     (AC.pwErr ? $('#pw1') : $('#pwform [type=submit]'))?.focus();
   }
   async function exportAll() {
-    const [ev, inv, log, pl] = await Promise.all([
+    const [ev, inv, log, pl, fl, fn] = await Promise.all([
       SB.from('events').select('*'),
       SB.from('invites').select('*'),
       SB.from('invite_log').select('*'),
-      SB.from('entitlements').select('*')
+      SB.from('entitlements').select('*'),
+      SB.from('family_links').select('*'),
+      SB.from('family_names').select('*')
     ]);
     if (ev.error) {
       toast(t('dErr'));
@@ -938,7 +953,9 @@
       events: ev.data || [],
       invitations: inv.data || [],
       invitation_changes: log.data || [],
-      plans: pl.data || []
+      plans: pl.data || [],
+      family_links: fl.data || [],
+      family_names: fn.data || []
     };
     const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })),
       a = document.createElement('a');
