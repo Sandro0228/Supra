@@ -55,7 +55,12 @@ Phones and follow-ups (2026-12-03):
 
 ### Next, in small steps (one PR each)
 Easy guest list:
-- **G6 Families add their own guests** through a link and the couple approves (bigger, needs server work: propose a split first).
+- **G6 Families add their own guests** through a link and the couple approves (split agreed 2026-12-04; any number of links, each with a label and a side; a family sees only what its link sent; names, groups and households only; up to 150 names per link):
+  - **G6a** ✅ (2026-12-04, migration `017_family_links.sql` waiting for the owner to run it) `family_links` and `family_names` (owner-only), `family_get` / `family_send` / `family_withdraw` for the family page (only this link's names; 150 per link, 30 sends an hour, duplicates skipped), `rotate_family_link`, trashed events and turned-off links stop taking names, `supra_purge_family_names()` 90 days after the wedding (schedule with pg_cron); SQL tests; privacy page.
+  - **G6b** the planner's Guests tab: "Ask the families": make a link (label, side, optional group), copy / WhatsApp / QR, turn off, new link.
+  - **G6c** the family page `/f/<token>`: phone first, en/ka, the quick-list box (`# headings`, couples, `+1`) with live counts, then what they sent (waiting, added, not added) and taking back waiting names.
+  - **G6d** review in the planner: "From the families (n new)" with an import-like preview (names already in the plan matched), side from the link, group from the heading or the link, households kept; Add (one undoable change, free limit as usual) or Don't add; then the group suggestions.
+  - **G6e** "Your events" shows new names from families as the next step; docs.
 - **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 Planner and pages:
