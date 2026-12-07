@@ -199,7 +199,12 @@ Plans first, because everything else depends on them.
     to the couple's colours" (an empty look).
   - **GP3c** (done) the planner applies choices in one undoable step (marked as the guest's), "Colours chosen by the guest" on
     the guest card, and the couple's "Guests can change their colours" switch.
-- **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
+- **GP4** the page redesigned around the day: what's next, where, your seat, then the reply, in steps:
+  - **GP4a** (done) a "What's next" card under the names: a countdown and how the day starts; on the day what is on
+    now and next (until 04:00 the next night); a thank-you afterwards. Tbilisi time, redrawn each minute.
+  - **GP4b** the page in the day's order: names, what's next, your seat, your reply (one line once answered; out of
+    the way on the day), the whole day, then colours and own pages.
+  - **GP4c** (optional, migration) the couple's own words on the page.
 
 **Photo wall (PH)**, needs the Supabase Pro plan
 - **PH1** storage bucket, upload function (guest link, limits, window), deletion schedule; migration; SQL tests.
