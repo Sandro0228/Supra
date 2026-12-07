@@ -11,6 +11,11 @@ import { fatal } from './boot.js';
 let REDIT = false,
   RBUSY = false,
   RERR = '';
+/* GP2b: a person link (migration 021) opens this page for one person; the household's page hands those links out.
+   PL keeps each person's link while the page is open ('m:<guest id>' or 'x:<plus-one index>'). */
+const PL = {};
+let PLOCKED = false;
+const isPerson = () => !!appState.R?.person;
 const RMEALS = ['', 'meat', 'fish', 'veg', 'vegan', 'kids'];
 const mealName = m => t(MEAL_LBL[m] || m);
 /* Times are shown in Tbilisi time, where the wedding is, whatever the guest's phone is set to. */
@@ -78,7 +83,7 @@ function rsvpForm() {
     d = appState.RD,
     left = inv.extraAllowed - d.extras.length;
   return `<form id="rform" class="rform" novalidate aria-labelledby="rformh">
-    <div class="rintro"><h2 id="rformh">${esc(inv.name || t('rsvpTitle'))}</h2><p class="rlead">${t('rsvpLead')}</p></div>
+    <div class="rintro"><h2 id="rformh">${esc((isPerson() ? appState.R.person.name : inv.name) || t('rsvpTitle'))}</h2><p class="rlead">${t(isPerson() ? 'rsvpLeadOne' : 'rsvpLead')}</p></div>
     <ul class="rmembers">${inv.members
       .map(m => {
         const x = d.members[m.id],
@@ -112,8 +117,12 @@ function rsvpForm() {
       ${left > 0 ? `<button type="button" class="btn" data-xadd>${t('rsvpExtraAdd')}</button>` : ''}</section>`
         : ''
     }
-    <label class="gfield"><span>${t('rsvpAllergies')} <span class="ropt">${t('rsvpOptional')}</span></span><textarea id="rall" class="ginput rin" maxlength="500" rows="2" aria-describedby="rallh">${esc(d.allergies)}</textarea><small id="rallh">${t('rsvpAllergiesHint')}</small></label>
-    <label class="gfield"><span>${t('rsvpMessage')} <span class="ropt">${t('rsvpOptional')}</span></span><textarea id="rmsg" class="ginput rin" maxlength="1000" rows="3">${esc(d.message)}</textarea></label>
+    ${
+      isPerson()
+        ? ''
+        : `<label class="gfield"><span>${t('rsvpAllergies')} <span class="ropt">${t('rsvpOptional')}</span></span><textarea id="rall" class="ginput rin" maxlength="500" rows="2" aria-describedby="rallh">${esc(d.allergies)}</textarea><small id="rallh">${t('rsvpAllergiesHint')}</small></label>
+    <label class="gfield"><span>${t('rsvpMessage')} <span class="ropt">${t('rsvpOptional')}</span></span><textarea id="rmsg" class="ginput rin" maxlength="1000" rows="3">${esc(d.message)}</textarea></label>`
+    }
     <p id="rerr" class="gerr" role="alert" tabindex="-1">${esc(RERR)}</p>
     <button type="submit" class="btn primary rsend"${RBUSY ? ' aria-busy="true" disabled' : ''}>${RBUSY ? t('rsvpSending') : REDIT ? t('rsvpSave') : t('rsvpSend')}</button>
     ${REDIT ? `<button type="button" class="linkbtn" data-rcancel>${t('rsvpCancel')}</button>` : ''}
@@ -179,6 +188,88 @@ function rsvpSeats(seats) {
     )
     .join('')}</ul></section>`;
 }
+/* Someone in the household hasn't answered yet (a person answered for themselves first, 021): ask the rest. */
+const unanswered = () => {
+  const a = appState.R.invite.answer;
+  return !!a && !isPerson() && appState.R.invite.members.some(m => !a.members || !(m.id in a.members));
+};
+/* A plus-one's own page: the household answers for them (the server takes no answer from this link). */
+function rsvpPlusOne() {
+  const x = appState.R.invite.answer?.extras?.[0];
+  return `<section class="rdone rcoming" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
+    <div class="rdonehead"><h2 id="rdoneh">${esc(appState.R.person.name)}</h2><p class="rlead">${esc(t('rsvpPlusOneLead', { household: appState.R.invite.name || '' }))}</p></div>
+    ${x?.meal ? `<ul class="rsum"><li><span class="rn">${t('meal')}</span><span class="ryes">${esc(mealName(x.meal))}</span>${partsLine(x.parts)}</li></ul>` : ''}
+    <p class="rnote">${t('rsvpPlusOneAsk')}</p>
+    ${appState.R.event.startsAt ? `<div class="racts"><button type="button" class="btn primary" data-rics>${t('rsvpCalendar')}</button></div>` : ''}
+  </section>`;
+}
+/* GP2b: the household hands each person their own link (person_link, Standard; guests never see a lock: on Free
+   the section isn't there). Shared through the phone's share sheet, WhatsApp, or copied. */
+function ownPeople() {
+  const inv = appState.R.invite;
+  return [
+    ...inv.members.map(m => ({ key: 'm:' + m.id, name: m.name })),
+    ...(inv.answer?.extras || []).map((x, i) => ({ key: 'x:' + i, name: x.name }))
+  ];
+}
+function ownPages() {
+  const ps = ownPeople();
+  if (!ps.length) return '';
+  return `<section class="rown" aria-labelledby="rown-h"><h2 id="rown-h">${t('rsvpOwnH')}</h2><p class="rnote">${t('rsvpOwnHint')}</p>
+    <ul>${ps
+      .map(o => {
+        const st = PL[o.key] || {};
+        return `<li data-own="${esc(o.key)}"><span class="rn">${esc(o.name)}</span>${
+          st.url
+            ? `<div class="rownlink"><input class="ginput" readonly value="${esc(st.url)}" aria-label="${esc(t('rsvpOwnLinkA11y', { name: o.name }))}">
+              <div class="racts">${navigator.share ? `<button type="button" class="btn primary" data-oshare="${esc(o.key)}">${t('rsvpOwnShare')}</button>` : ''}<a class="btn" href="https://wa.me/?text=${encodeURIComponent(ownText(o.name, st.url))}" target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" class="btn" data-ocopy="${esc(o.key)}">${t('rsvpOwnCopy')}</button></div></div>`
+            : `<button type="button" class="btn" data-oget="${esc(o.key)}"${st.busy ? ' aria-busy="true" disabled' : ''} aria-label="${esc(t('rsvpOwnGetA11y', { name: o.name }))}">${t('rsvpOwnGet')}</button>`
+        }${st.msg ? `<p class="gerr" role="alert">${esc(st.msg)}</p>` : ''}</li>`;
+      })
+      .join('')}</ul></section>`;
+}
+const ownText = (name, url) => (t('rsvpOwnText', { name, event: appState.R.event.name || '' }) + ' ' + url).trim();
+async function ownGet(key) {
+  const o = ownPeople().find(x => x.key === key);
+  if (!o) return;
+  PL[key] = { busy: true };
+  rsvpRender();
+  let r;
+  try {
+    const args = { p_token: appState.RTOK };
+    if (key.startsWith('m:')) args.p_member = key.slice(2);
+    else args.p_extra = o.name;
+    const { data, error } = await appState.SB.rpc('person_link', args);
+    if (error) throw error;
+    r = data || {};
+  } catch (e) {
+    logSafe('person_link', e);
+    r = {};
+  }
+  if (r.status === 'locked') {
+    PLOCKED = true;
+    delete PL[key];
+  } else if (r.status === 'ok' && r.token) PL[key] = { url: location.origin + '/r/' + r.token };
+  else PL[key] = { msg: t(r.status === 'off' ? 'rsvpOwnOff' : 'rsvpOwnErr') };
+  rsvpRender();
+  (
+    document.querySelector(`[data-own="${CSS.escape(key)}"] input, [data-own="${CSS.escape(key)}"] button`) ||
+    $('#rown-h')
+  )?.focus();
+}
+function ownShare(key, copy) {
+  const o = ownPeople().find(x => x.key === key),
+    url = PL[key]?.url;
+  if (!o || !url) return;
+  if (!copy && navigator.share) {
+    navigator.share({ title: appState.R.event.name || 'Supra', text: ownText(o.name, ''), url }).catch(() => {});
+    return;
+  }
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+    () => toast(t('rsvpOwnCopied')),
+    () => document.querySelector(`[data-own="${CSS.escape(key)}"] input`)?.select()
+  );
+}
 function rsvpRender() {
   document.body.classList.add('guestmode');
   setDocLang(UL());
@@ -196,7 +287,7 @@ function rsvpRender() {
         ? a
           ? rsvpDone()
           : `<p class="gnone rclosed" role="status">${t('rsvpClosed')}</p>`
-        : !a || REDIT
+        : !a || REDIT || unanswered()
           ? rsvpForm()
           : rsvpDone();
   $('#guest').innerHTML = `<div class="gwrap rwrap">
@@ -213,7 +304,8 @@ function rsvpRender() {
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${parts.length ? rsvpParts(parts) : ''}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
-    ${body}
+    ${appState.R.person?.kind === 'extra' && appState.R.replies !== false ? rsvpPlusOne() : body}
+    ${isPerson() || appState.R.replies === false || PLOCKED ? '' : ownPages()}
     ${poweredBy()}</div>`;
 }
 function rsvpInput(e) {
@@ -308,6 +400,12 @@ async function rsvpSend() {
     allergies: appState.RD.allergies.trim(),
     message: appState.RD.message.trim()
   };
+  if (isPerson()) {
+    // 021: a member's link answers only for them; the household's plus-ones, allergies and message stay theirs
+    delete ans.extras;
+    delete ans.allergies;
+    delete ans.message;
+  }
   let r;
   try {
     const { data, error } = await appState.SB.rpc('rsvp_answer', { p_token: appState.RTOK, p_answer: ans });
@@ -401,6 +499,9 @@ function rsvpClick(e) {
     return;
   }
   if (b.dataset.rics !== undefined) rsvpIcs();
+  if (b.dataset.oget) ownGet(b.dataset.oget);
+  if (b.dataset.oshare) ownShare(b.dataset.oshare, false);
+  if (b.dataset.ocopy) ownShare(b.dataset.ocopy, true);
 }
 document.addEventListener('submit', e => {
   if (e.target.id === 'rform') {
