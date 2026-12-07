@@ -71,6 +71,7 @@ function paywall(why) {
     replies: 'plTitleReplies',
     families: 'plTitleFamilies',
     people: 'plTitlePeople',
+    looks: 'plTitleLooks',
     designs: 'plTitleDesigns',
     photos: 'plTitlePhotos'
   }[why];
@@ -81,6 +82,7 @@ function paywall(why) {
     replies: 'plWhyReplies',
     families: 'plWhyFamilies',
     people: 'plWhyPeople',
+    looks: 'plWhyLooks',
     designs: 'plWhyDesigns',
     photos: 'plWhyPhotos'
   }[why];

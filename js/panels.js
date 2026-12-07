@@ -915,7 +915,7 @@ function renderRight() {
     ${det(
       'look',
       t('appearance'),
-      `<span class="lbl">${t('skin')}</span>${sw('skin', OPT.skin, L.skin)}
+      `${L.guest ? `<p class="small muted lkby">${t('lookByGuest')}</p>` : ''}<span class="lbl">${t('skin')}</span>${sw('skin', OPT.skin, L.skin)}
       <span class="lbl">${t('hairStyle')}</span>${lch('hair', OPT.hair, L.hair)}
       ${L.hair !== 'bald' ? `<span class="lbl">${t('hairColour')}</span>${sw('hairColor', OPT.hairColor, L.hairColor)}` : ''}
       <span class="lbl">${t('beard')}</span>${lch('beard', OPT.beard, L.beard, BEARD_LBL)}

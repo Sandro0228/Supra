@@ -1221,6 +1221,7 @@ document.addEventListener('click', e => {
       const g = curGuest();
       g.look[d.look] = d.v;
       g.look.hand = true; // drawn by hand: never restyled, and relatives added later take after this look
+      delete g.look.guest; // GP3c: no longer only the guest's own colours
       if (d.look === 'hairColor' && g.look.beard === 'none') g.look.beardColor = d.v;
     });
   if (d.gside !== undefined) return commit(() => (curGuest().side = d.gside));

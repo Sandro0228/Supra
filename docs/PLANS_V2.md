@@ -197,7 +197,7 @@ Plans first, because everything else depends on them.
     the plan so guests never write `events.data`); `rsvp_get` draws pending choices.
   - **GP3b** (done) the person page: "Your colours" swatches under their drawing, live preview, Save and "Go back
     to the couple's colours" (an empty look).
-  - **GP3c** the planner applies choices in one undoable step (marked as the guest's), "Colours chosen by the guest" on
+  - **GP3c** (done) the planner applies choices in one undoable step (marked as the guest's), "Colours chosen by the guest" on
     the guest card, and the couple's "Guests can change their colours" switch.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
 
