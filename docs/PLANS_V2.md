@@ -154,8 +154,13 @@ Plans first, because everything else depends on them.
   (trigger), `supra_grant()` for the SQL editor, a Standard launch grant for free weddings already using invitations or
   family links, one free wedding per account (the sample and the trash don't count); SQL tests (`150`); the mock
   mirrors it; the RSVP page of a free wedding shows the day with no form.
-- **P2** the planner: locks with prices on replies, families, designs and the photo wall; one panel to get a plan
-  (`js/access.js`); guest and RSVP pages show only what the event has.
+- **P2** the planner, in three steps:
+  - **P2a** (done): one panel to get a plan (`paywall(why)` in `js/access.js`: a card per plan the wedding doesn't
+    have yet, Standard, Pro and the photo wall add-on, the one that answers `why` marked) and locks with their price
+    (`lockBox(why)`) on replies (the Invitations tab: counts and reply settings) and family links.
+  - **P2b** card designs and the Supra mark by plan (Free: the classic design with a small mark; Standard: the five
+    designs; Pro: all); "Made with Supra" on guest pages by plan.
+  - **P2c** the photo wall section in the planner (with PH1).
 - **P3** pricing page, "Your events" (the plan pill), the Account page (plans and add-ons bought), and the terms
   (#90 reworked to the new plans).
 - **P4** one browser test per combination (Free, Standard, Pro; with and without the photo wall), checking what the

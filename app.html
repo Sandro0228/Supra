@@ -361,8 +361,18 @@ body.dragging .selbar{display:none}
 .pmtop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .planmeter .pmbar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
 .planmeter .pmbar i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
-.modal .box:has(.passcard){max-width:520px}
-.passcard{border:1px solid var(--accent);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.modal .box:has(.passcard){max-width:560px}
+/* P2: one card per plan this wedding doesn't have yet; the one that answers the question is marked */
+.plancards{display:grid;gap:10px}
+.passcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.passcard.rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.passcard .chip{vertical-align:2px;margin-left:6px}
+/* a locked feature in the planner: shown with its plan and price, never hidden */
+.lockbox{border:1px dashed var(--line);border-radius:var(--r-panel);padding:12px 14px;display:grid;gap:6px;margin:10px 0}
+.lockbox p{margin:0}
+.lockhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.lockhead svg{color:var(--muted);flex:none}
+.lockplan{margin-left:auto;font-size:13px;color:var(--accent);font-weight:600}
 .passhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .passname{font-weight:600}.passprice{font-size:22px;font-weight:600;color:var(--accent)}
 .passcard p{margin:0}

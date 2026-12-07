@@ -1086,6 +1086,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
+  if (d.getplan) return paywall(d.getplan); // a lock (P2)
   if (invClick(b)) return;
   if (ttClick(b)) return;
   if (famClick(b)) return;

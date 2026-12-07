@@ -4,7 +4,7 @@ import { det, dhead, focusKeyOf, logSafe, radios, renderLeft, renderRight } from
 import { renderPlan } from './actions.js';
 import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
-import { needsPass, paywall } from './access.js';
+import { feat, lockBox, needsPass, paywall } from './access.js';
 import { cardClick, cardInput, cardPanel } from './cards.js';
 import { coupleDecidesFor, formParts, partCounts, partsTable } from './timetable.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
@@ -345,22 +345,27 @@ function invPanel() {
     tt = invTotals(),
     e = appState.S.event,
     r = rsvpOf(e);
-  let h = dhead(t('tabInvites'), L ? esc(tn('invPeopleComing', tt.people)) : '');
+  let h = dhead(t('tabInvites'), L && feat('replies') ? esc(tn('invPeopleComing', tt.people)) : '');
   if (appState.cardOpen) return h + cardPanel();
   if (INV.err)
     h += `<div class="confirm danger" role="alert"><span>${esc(INV.err)}</span><div class="row"><button type="button" class="btn sm" data-inv="reload">${t('invRetry')}</button></div></div>`;
   if (!L) return h + (INV.err ? '' : `<p class="muted" role="status">${t('invLoading')}</p>`);
-  if (!e.date || !e.time)
+  const replies = feat('replies');
+  if (replies && (!e.date || !e.time))
     h += `<p class="notice small">${t('invNeedTime')} <button type="button" class="linkbtn" data-panel="event">${t('invOpenEvent')}</button></p>`;
-  if (!r.open) h += `<p class="notice small">${t('invClosedNote')}</p>`;
-  h += `<div class="invstats">${[
-    ['coming', tt.coming],
-    ['declined', tt.declined],
-    ['pending', tt.pending]
-  ]
-    .map(([k, n]) => `<div class="invstat st-${k}"><b>${n}</b><span>${esc(t('invSt_' + k))}</span></div>`)
-    .join('')}</div>`;
-  h += partCounts();
+  if (replies && !r.open) h += `<p class="notice small">${t('invClosedNote')}</p>`;
+  // P2: without Standard the invitations show the day and take no replies, so the counts become the lock
+  if (!replies) h += lockBox('replies');
+  else {
+    h += `<div class="invstats">${[
+      ['coming', tt.coming],
+      ['declined', tt.declined],
+      ['pending', tt.pending]
+    ]
+      .map(([k, n]) => `<div class="invstat st-${k}"><b>${n}</b><span>${esc(t('invSt_' + k))}</span></div>`)
+      .join('')}</div>`;
+    h += partCounts();
+  }
   if (INV.form) return h + invForm();
   const plan = INV.plan;
   if (plan)
@@ -408,14 +413,18 @@ function invPanel() {
   h += det(
     'invset',
     t('invSettings'),
-    `
+    `${
+      replies
+        ? `
     <label class="check"><input type="checkbox" id="rs-open"${r.open ? ' checked' : ''}> ${t('invOpenLbl')}</label>
     <fieldset class="field"><legend class="lbl">${t('invDeadline')}</legend>
       <label class="check"><input type="radio" name="rs-dl" value="auto"${r.deadline === 'auto' ? ' checked' : ''}> ${t('invDlAuto')}</label>
       <label class="check"><input type="radio" name="rs-dl" value="custom"${r.deadline === 'custom' ? ' checked' : ''}> ${t('invDlCustom')}</label>
       ${r.deadline === 'custom' ? `<input id="rs-at" class="inp" type="datetime-local" value="${esc(r.deadlineAt)}" aria-label="${esc(t('invDlCustom'))}">` : ''}
       <label class="check"><input type="radio" name="rs-dl" value="none"${r.deadline === 'none' ? ' checked' : ''}> ${t('invDlNone')}</label>
-      <span class="small muted">${dl ? esc(t('invDlWhen', { when: fmtWhen(dl) })) : r.deadline === 'none' ? t('invDlNoneHint') : t('invDlNoStart')}</span></fieldset>
+      <span class="small muted">${dl ? esc(t('invDlWhen', { when: fmtWhen(dl) })) : r.deadline === 'none' ? t('invDlNoneHint') : t('invDlNoStart')}</span></fieldset>`
+        : ''
+    }
     <div class="field"><span class="lbl">${t('invMsgTitle')}</span><p class="small muted">${t('invMsgHint')}</p>
       ${['ka', 'en'].map(l => `<label class="field"><span class="small">${l === 'ka' ? 'ქართული' : 'English'}</span><textarea id="rs-msg-${l}" class="inp" rows="3" placeholder="${esc((L10N[l] || L10N.en).invMsgDefault)}">${esc(r.msg[l] || '')}</textarea></label>`).join('')}</div>
     <div class="field"><span class="lbl">${t('invPrivacy')}</span><p class="small muted">${t('invPrivacyHint')}</p>

@@ -3,7 +3,7 @@ import { commit, mkGuest, toast } from './state.js';
 import { OPEN, QRLIB, det, loadScript, logSafe, renderLeft } from './panels.js';
 import { offerGroups } from './groups.js';
 import { fname, modal, offerFile } from './files.js';
-import { paywall } from './access.js';
+import { feat, lockBox, paywall } from './access.js';
 /* G6b family links: in the Guests tab the couple make a link for relatives ("Bride's parents", "Aunt Nana") with a side
    and an optional group, and send it (copy, WhatsApp, QR). Whoever has a link adds names on the family page
    (/f/<token>, G6c); the couple review them (G6d). Links live in their own table (public.family_links, migration
@@ -209,7 +209,10 @@ function famSection() {
     body += reviewBox();
     if (FAM.list.length)
       body += `<ul class="invlist famlist" aria-label="${esc(t('famTitle'))}">${FAM.list.map(famRow).join('')}</ul>`;
-    body += `<fieldset class="field famnew"><legend class="lbl">${t('famNew')}</legend>
+    if (!feat('families'))
+      body += lockBox('families'); // P2: shown with its price, never hidden
+    else
+      body += `<fieldset class="field famnew"><legend class="lbl">${t('famNew')}</legend>
       <label class="field"><span class="small">${t('famLabel')}</span><input id="fam-label" class="inp" maxlength="80" value="${esc(FAM.label)}" placeholder="${esc(t('famLabelPh'))}"></label>
       <div class="row2"><label class="field"><span class="small">${t('side')}</span><select id="fam-side">${SIDES.map(s => `<option value="${s}"${FAM.side === s ? ' selected' : ''}>${esc(s ? t(s) : t('famNoSide'))}</option>`).join('')}</select></label>
       <label class="field"><span class="small">${t('famGroup')}</span><input id="fam-group" class="inp" maxlength="60" value="${esc(FAM.group)}" placeholder="${esc(t('famGroupPh'))}"></label></div>
@@ -253,8 +256,8 @@ async function famAct(k, id) {
       const { data, error } = await appState.SB.from('family_links').insert(row).select().single();
       if (error) {
         logSafe('fammake', error);
-        // 018: family links need Standard (P2 shows the lock before this)
-        if (/standard required/i.test(error.message || '')) paywall('info');
+        // 018: family links need Standard (the lock shows before this; a plan that changed meanwhile ends here)
+        if (/standard required/i.test(error.message || '')) paywall('families');
         else toast(t('famSaveErr'));
         return;
       }

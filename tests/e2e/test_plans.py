@@ -99,7 +99,7 @@ def meter_and_panel_from_the_guests_tab(pw, base):
     p.click('#tab-guests'); p.wait_for_selector('.planmeter')
     assert 'უფასო გეგმა' in p.inner_text('.planmeter')
     p.click('.planmeter [data-act=getpass]'); p.wait_for_selector('#modalroot .passcard')
-    assert 'ღონისძიების პაკეტი' in p.inner_text('#modalroot .box')
+    assert 'გეგმები ამ ქორწილისთვის' in p.inner_text('#mtitle') and 'Standard' in p.inner_text('#modalroot .passcard.rec')
     c.close()
 
 @test

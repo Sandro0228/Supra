@@ -44,8 +44,42 @@ def a_family_link_closes_without_standard(pw, base):
     c.close()
 
 @test
-def making_a_family_link_on_a_free_wedding_shows_the_plans(pw, base):
+def locks_show_replies_and_family_links_with_their_price(pw, base):
     c, p = editor(pw, base, ev(plan='free'))
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    if not p.evaluate("document.querySelector('%s').open" % SEC): p.click(SEC + ' summary')
+    p.wait_for_selector(SEC + ' .lockbox')
+    assert p.locator('#fam-label').count() == 0 and 'Standard · 79 ₾' in p.inner_text(SEC + ' .lockbox')
+    p.click(SEC + ' [data-getplan=families]'); p.wait_for_selector('#modalroot .passcard')
+    assert 'Families add guests with Standard' in p.inner_text('#mtitle')
+    cards = p.eval_on_selector_all('#modalroot .passcard', 'els => els.map(e => e.dataset.plan)')
+    assert cards == ['standard', 'pro', 'photos'], cards
+    assert p.get_attribute('#modalroot .passcard.rec', 'data-plan') == 'standard'
+    assert '69 ₾' in p.inner_text('#modalroot [data-plan=photos]')
+    p.keyboard.press('Escape'); p.wait_for_selector('#modalroot .passcard', state='detached')
+    # Invitations: links still work, the reply counts and reply settings become the lock
+    p.click('#tab-invites'); p.wait_for_selector('.lockbox[data-lock=replies]')
+    assert p.locator('.invstats').count() == 0 and p.locator('#rs-open').count() == 0
+    assert p.locator('[data-inv=new]').count() == 1
+    p.click('[data-getplan=replies]'); p.wait_for_selector('#modalroot .passcard')
+    assert 'Replies come with Standard' in p.inner_text('#mtitle')
+    assert not c.errors, c.errors
+    c.close()
+    # Standard: no locks; its panel offers only Pro and the photo wall
+    c, p = editor(pw, base, ev(plan='pass'))
+    p.click('#tab-invites'); p.wait_for_selector('.invstats')
+    assert p.locator('.lockbox').count() == 0
+    p.evaluate("import('/js/access.js').then(m => m.paywall('photos'))"); p.wait_for_selector('#modalroot .passcard')
+    cards = p.eval_on_selector_all('#modalroot .passcard', 'els => els.map(e => e.dataset.plan)')
+    assert cards == ['pro', 'photos'], cards
+    assert p.get_attribute('#modalroot .passcard.rec', 'data-plan') == 'photos'
+    c.close()
+
+@test
+def a_family_link_refused_by_the_server_opens_the_plans(pw, base):
+    # the page thinks families are on (an older answer), the server says no
+    c, p = editor(pw, base, ev(plan='free'))
+    p.evaluate("import('/js/core.js').then(m => { m.appState.ACCESS.features.families = true; })")
     p.click('#tab-guests'); p.wait_for_selector('#find')
     if not p.evaluate("document.querySelector('%s').open" % SEC): p.click(SEC + ' summary')
     p.fill('#fam-label', 'Aunt Nana'); p.click('[data-fam=make]')
