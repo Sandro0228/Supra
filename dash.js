@@ -580,25 +580,36 @@
           : ''
       }</li>`;
   }
-  // Plans (migration 011): free events seat up to 40 guests; an event pass or Pro removes the limit.
+  // Plans (migration 011): free events seat up to 40 guests. Plans v2 (018): an event's plan comes from the owner's
+  // entitlements: 'business' (011's account-wide pro), 'pro' (pro_event), 'standard' (standard, or 011's event_pass)
+  // or 'free'; null = unknown (older database): show nothing. The photo wall is an add-on on any plan.
   const FREE_LIMIT = 40;
-  const planOf = e => {
-    const now = Date.now(),
-      on = x =>
-        x.status === 'active' &&
-        new Date(x.starts_at).getTime() <= now &&
-        (!x.ends_at || new Date(x.ends_at).getTime() > now);
-    if (D.plans === null) return null; // unknown (older database): show nothing
-    if (D.plans.some(x => x.kind === 'pro' && on(x))) return 'pro';
-    // 018: Pro for one wedding shows as Pro, Standard as the event pass (P3 names them on this page)
-    const mine = k => D.plans.some(x => k.includes(x.kind) && x.event_id === e.id && on(x));
-    return mine(['pro_event']) ? 'pro' : mine(['event_pass', 'standard']) ? 'pass' : 'free';
+  const onNow = x => {
+    const now = Date.now();
+    return (
+      x.status === 'active' &&
+      new Date(x.starts_at).getTime() <= now &&
+      (!x.ends_at || new Date(x.ends_at).getTime() > now)
+    );
   };
+  const planOf = e => {
+    if (D.plans === null) return null;
+    if (D.plans.some(x => x.kind === 'pro' && onNow(x))) return 'business';
+    const mine = k => D.plans.some(x => k.includes(x.kind) && x.event_id === e.id && onNow(x));
+    return mine(['pro_event']) ? 'pro' : mine(['event_pass', 'standard']) ? 'standard' : 'free';
+  };
+  const PLAN_KEY = { standard: 'dPlanStd', pro: 'dPlanPro', business: 'dPlanBiz' };
   function planPill(e, n) {
     const p = planOf(e);
     if (!p) return '';
-    if (p !== 'free') return `<span class="pill plan paid">${esc(t(p === 'pro' ? 'dPlanPro' : 'dPlanPass'))}</span>`;
-    return `<span class="pill plan${n > FREE_LIMIT ? ' over' : ''}">${esc(t('dPlanFree', { n, max: FREE_LIMIT }))}</span>`;
+    const photos = D.plans.some(x => x.kind === 'photos' && x.event_id === e.id && onNow(x))
+      ? `<span class="pill plan paid">${esc(t('dPlanPhotos'))}</span>`
+      : '';
+    if (p !== 'free') return `<span class="pill plan paid">${esc(t(PLAN_KEY[p]))}</span>` + photos;
+    return (
+      `<span class="pill plan${n > FREE_LIMIT ? ' over' : ''}">${esc(t('dPlanFree', { n, max: FREE_LIMIT }))}</span>` +
+      photos
+    );
   }
   const pubOf = e => (e.share_status || (e.guest_page ? 'published' : 'draft')) === 'published';
   // "Edited today / yesterday / 3 days ago", then the date after a month. Nothing for an unreadable time.
@@ -822,7 +833,7 @@
       }
       // 018: one free wedding per account; say which one and what to do
       if (/free event used/i.test(error.message || '')) {
-        const fe = (D.events || []).find(x => planOf(x) !== 'pass' && planOf(x) !== 'pro' && !isSample(x));
+        const fe = (D.events || []).find(x => planOf(x) === 'free' && !isSample(x));
         D.nerr = t('dFreeUsed', { name: fe?.name || '—' });
         render();
         $('#nname')?.focus();
@@ -868,7 +879,7 @@
     AC.loading = true;
     const [ev, pl] = await Promise.all([
       SB.from('events').select('id,name,deleted_at'),
-      SB.from('entitlements').select('kind,event_id,status,starts_at,ends_at')
+      SB.from('entitlements').select('kind,event_id,status,starts_at,ends_at,qty,item')
     ]);
     AC.loading = false;
     if (A.state !== 'authenticated') return;
@@ -877,22 +888,32 @@
     render();
   }
   const fmtDay = iso => fmtDate(String(iso || '').slice(0, 10));
+  // Plans and add-ons bought: Business for the account, then each wedding with its plan and add-ons (Plans v2).
+  const num = n => (lang === 'en' ? n.toLocaleString('en-US') : String(n));
   function plansList() {
     const P = AC.data.plans;
     if (P === null) return '';
-    const now = Date.now(),
-      on = x => x.status === 'active' && new Date(x.starts_at) <= now && (!x.ends_at || new Date(x.ends_at) > now);
-    const pro = P.filter(x => x.kind === 'pro' && on(x)).sort((a, b) => (a.ends_at < b.ends_at ? 1 : -1))[0];
-    const names = Object.fromEntries(AC.data.events.map(e => [e.id, e.name || '—']));
-    const passes = P.filter(x => x.kind === 'event_pass' && on(x) && names[x.event_id]);
+    const live = P.filter(onNow);
+    const biz = live.filter(x => x.kind === 'pro').sort((a, b) => (a.ends_at < b.ends_at ? 1 : -1))[0];
     const rows = [];
-    if (pro)
+    if (biz)
       rows.push(
-        `<li><b>${esc(t('dPlanPro'))}</b> <span class="small">${esc(t('acProUntil', { d: fmtDay(pro.ends_at) }))}</span></li>`
+        `<li><b>${esc(t('dPlanBiz'))}</b>${biz.ends_at ? ` <span class="small">${esc(t('acProUntil', { d: fmtDay(biz.ends_at) }))}</span>` : ''}</li>`
       );
-    passes.forEach(x =>
-      rows.push(`<li><b>${esc(t('dPlanPass'))}</b> <span class="small">${esc(names[x.event_id])}</span></li>`)
-    );
+    AC.data.events.forEach(e => {
+      const own = live.filter(x => x.event_id === e.id),
+        has = k => own.some(x => x.kind === k),
+        more = own.filter(x => x.kind === 'photos_more').reduce((a, x) => a + (x.qty || 0), 0),
+        keep = own.filter(x => x.kind === 'photos_extend').length;
+      const bits = [];
+      if (has('pro_event')) bits.push(t('dPlanPro'));
+      else if (has('standard') || has('event_pass')) bits.push(t('dPlanStd'));
+      if (has('photos')) bits.push(t('acPhotos', { n: num(2000 + more) }));
+      if (has('photos') && keep) bits.push(t('acKeep', { n: 3 * keep }));
+      own.filter(x => x.kind === 'design_pack' && x.item).forEach(x => bits.push(t('acPack', { name: x.item })));
+      if (bits.length)
+        rows.push(`<li><b>${esc(e.name || '—')}</b> <span class="small">${esc(bits.join(' · '))}</span></li>`);
+    });
     return `<section class="acsec" aria-labelledby="ac-plans"><h2 id="ac-plans">${esc(t('acPlans'))}</h2>
       ${rows.length ? `<ul class="aclist" role="list">${rows.join('')}</ul>` : `<p class="small">${esc(t('acNoPlans'))}</p>`}
       <p><a href="/pricing">${esc(t('lpPricing'))}</a></p></section>`;

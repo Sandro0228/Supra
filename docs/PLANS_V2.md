@@ -168,8 +168,9 @@ Plans first, because everything else depends on them.
   - **P3a** (done): the pricing page (`pricing.html`, keys `pp*`): Free, Standard and Pro per wedding, the photo wall
     as its own add-on card ("coming soon") with more room and longer keeping, design packs, and FAQ answers on
     subscriptions and on halls and planners.
-  - **P3b** "Your events" (the plan pill, the one-free-wedding message) and the Account page (plans and add-ons
-    bought), in `dash.js`.
+  - **P3b** (done): "Your events" names each wedding's plan (Standard, Pro, Business for 011's account-wide `pro`,
+    or the free count) and shows the photo wall add-on; the Account page lists Business and, per wedding, its plan and
+    add-ons (photo wall with its room, longer keeping, design packs). `planOf()` and `plansList()` in `dash.js`.
   - **P3c** the terms (#90 reworked to the new plans; the owner decides refunds and notice periods).
 - **P4** one browser test per combination (Free, Standard, Pro; with and without the photo wall), checking what the
   couple and the guests see and what the server refuses.

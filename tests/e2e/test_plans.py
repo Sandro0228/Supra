@@ -107,7 +107,7 @@ def dashboard_shows_each_events_plan(pw, base):
     evs = ev(plan='free', guests=45) + [dict(ev(plan='pass')[0], id='ev2', slug='s2')]
     c = Ctx(pw, base, events=evs); p = c.goto('/', '.ev')
     pills = p.locator('.pill.plan').all_inner_texts()
-    assert 'Free · 45 of 40 guests' in pills and 'Event pass' in pills, pills
+    assert 'Free · 45 of 40 guests' in pills and 'Standard' in pills, pills
     assert p.locator('.pill.plan.over').count() == 1
     c.close()
 

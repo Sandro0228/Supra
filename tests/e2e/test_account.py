@@ -54,7 +54,7 @@ def change_password_checks_both_fields(pw, base):
 @test
 def plans_list_and_sign_out_everywhere(pw, base):
     c, p = account(pw, base)
-    assert 'Event pass' in p.inner_text('.acsec:has(#ac-plans)') and PLAN['event']['name'] in p.inner_text('.aclist')
+    assert 'Standard' in p.inner_text('.aclist') and PLAN['event']['name'] in p.inner_text('.aclist')
     p.click('[data-acglobal]'); p.wait_for_selector('#sform')
     assert p.evaluate("localStorage.getItem('mocklastsignout')") == 'global' and '/?next=/account' in p.url
     c.close()
