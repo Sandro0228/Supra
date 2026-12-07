@@ -413,6 +413,54 @@ window.SUPRA_I18N = {
       'On your Account page you can download all your data as one file, change your password, sign out everywhere and delete your account.',
     'prvAskH': 'Questions',
     'prvAsk': 'Write to us at',
+    'lpTerms': 'Terms',
+    'dAgree': 'By creating an account you agree to the {terms} and the {privacy}.',
+    'dTerms': 'terms of use',
+    'dPrivacyLink': 'privacy page',
+    'trmTitle': 'Terms · Supra',
+    'trmMeta': 'The terms for using Supra: accounts, guest lists, plans and payment.',
+    'trmH': 'Terms of use',
+    'trmLead':
+      'The rules for using Supra, in plain words. By making an account, or by using a link someone sent you from Supra, you agree to them.',
+    'trmUpdated': 'Last updated: 7 December 2026',
+    'trmWhoH': 'Who we are',
+    'trmWho': 'Supra is an online planner for wedding seating, guest lists and invitations.',
+    'trmWhoOp': 'It is run by {op}.',
+    'trmAcctH': 'Your account',
+    'trmAcct':
+      'You need to be 18 or older to make an account. Keep your password to yourself: what happens in your account is your responsibility. Planners and banquet halls may use one account for all the weddings they run.',
+    'trmListH': 'Your guest list',
+    'trmList':
+      'Your plans, guest lists and everything you write in Supra stay yours. You let us store them, and show them only where you choose (the guest page, invitations and family links), so that Supra can work. Add only people you mean to invite and only the details you need, and take a guest off the list if they ask you to. The privacy page says what we store and for how long.',
+    'trmLinksH': 'Links you share',
+    'trmLinks':
+      "Anyone who has a guest page, invitation or family link can use it, so send each link only to the people it is meant for. You can turn a link off or make a new one at any time. Guests and relatives who use your links don't need an account.",
+    'trmPlansH': 'Plans and prices',
+    'trmPlans':
+      "Supra is free for weddings of up to 40 guests (the couple don't count). An event pass (79 ₾, paid once) removes the limit for one wedding for as long as it is in your account. Pro (99 ₾ a month) removes it for every wedding in your account while you pay. Prices are in Georgian lari. The pricing page always shows the current prices, and a new price never changes what you have already paid for.",
+    'trmPayH': 'Paying and refunds',
+    'trmPay':
+      "Payments go through a Georgian bank; your card details never reach Supra. Until online payment is ready, you buy a pass by writing to us. If Supra isn't right for you, write to us within 14 days of paying and we'll refund you in full, as long as the wedding hasn't taken place yet. You can stop Pro at any time; it ends when the month you have paid for ends.",
+    'trmEndH': 'When a pass or Pro ends',
+    'trmEnd':
+      'Nothing is deleted. A wedding of more than 40 guests can still be opened, edited, printed and downloaded; publishing its guest page and sending new invitations need a pass again.',
+    'trmRulesH': 'What you may not do',
+    'trmRules':
+      "Don't use Supra to break the law, to send messages people didn't ask for, or to collect or share other people's details without the right to. Don't try to get into accounts or data that aren't yours, overload the service, or take Supra's drawings to use outside Supra. The plans, place cards and invitations you make are yours to print and share.",
+    'trmAvailH': 'Keeping Supra running',
+    'trmAvail':
+      'We work to keep Supra running and your plans safe, and we keep earlier versions of each plan. Still, no online service can promise never to stop, so before the wedding print or download your plan and keep a copy. We may change and improve features. If we ever close Supra, we will tell you at least 30 days before and you can download everything.',
+    'trmLiabH': 'Responsibility',
+    'trmLiab':
+      'Supra is a planning tool: who sits where, and what you send to guests, is your decision. As far as the law allows, we are not responsible for indirect losses, and our responsibility for anything else is limited to what you paid us in the 12 months before. Nothing here takes away the rights you have as a consumer under Georgian law.',
+    'trmCloseH': 'Closing an account',
+    'trmClose':
+      'You can delete your account at any time on the Account page; your plans and guest lists are deleted with it. We may close an account that seriously or repeatedly breaks these terms, warning you first where we can, and refund the part of a payment not yet used.',
+    'trmChangeH': 'Changes to these terms',
+    'trmChange':
+      "If we change these terms in a way that matters, we'll tell you by email or in Supra at least 14 days before the change applies. The date at the top shows the last change.",
+    'trmLawH': 'Law',
+    'trmLaw': 'These terms are governed by the law of Georgia, and disputes go to the courts of Georgia.',
     'lpPrivacy': 'Privacy',
     'acTitle': 'Account',
     'acTitleMenu': 'Account and settings',
@@ -1830,6 +1878,54 @@ window.SUPRA_I18N = {
       'ანგარიშის გვერდზე შეგიძლია ყველა მონაცემი ერთ ფაილად ჩამოტვირთო, პაროლი შეცვალო, ყველა მოწყობილობიდან გახვიდე და ანგარიში წაშალო.',
     'prvAskH': 'კითხვები',
     'prvAsk': 'მოგვწერე:',
+    'lpTerms': 'პირობები',
+    'dAgree': 'ანგარიშის შექმნით ეთანხმები {terms} და {privacy}.',
+    'dTerms': 'გამოყენების პირობებს',
+    'dPrivacyLink': 'კონფიდენციალურობის წესებს',
+    'trmTitle': 'პირობები · Supra',
+    'trmMeta': 'Supra-ს გამოყენების პირობები: ანგარიში, სტუმრების სია, გეგმები და გადახდა.',
+    'trmH': 'გამოყენების პირობები',
+    'trmLead':
+      'Supra-ს გამოყენების წესები, მარტივად. ანგარიშის შექმნით ან Supra-დან გამოგზავნილი ბმულით სარგებლობით ამ წესებს ეთანხმები.',
+    'trmUpdated': 'ბოლოს განახლდა: 7 დეკემბერი, 2026',
+    'trmWhoH': 'ვინ ვართ',
+    'trmWho': 'Supra ონლაინ დამგეგმავია ქორწილის დასხდომის, სტუმრების სიისა და მოსაწვევებისთვის.',
+    'trmWhoOp': 'მას მართავს {op}.',
+    'trmAcctH': 'შენი ანგარიში',
+    'trmAcct':
+      'ანგარიშის შესაქმნელად 18 წლის ან უფროსი უნდა იყო. პაროლი არავის გაუზიარო: რაც შენს ანგარიშში ხდება, შენი პასუხისმგებლობაა. ორგანიზატორებსა და სადღესასწაულო დარბაზებს შეუძლიათ ერთი ანგარიშით მართონ ყველა ქორწილი, რომელსაც აწყობენ.',
+    'trmListH': 'შენი სტუმრების სია',
+    'trmList':
+      'შენი გეგმები, სტუმრების სიები და ყველაფერი, რასაც Supra-ში წერ, შენი რჩება. გვაძლევ უფლებას, შევინახოთ ისინი და ვაჩვენოთ მხოლოდ იქ, სადაც შენ აირჩევ (სტუმრის გვერდზე, მოსაწვევებში და ნათესავების ბმულებზე), რომ Supra-მ იმუშაოს. დაამატე მხოლოდ ის ადამიანები, ვისაც ეპატიჟები, და მხოლოდ საჭირო მონაცემები; თუ სტუმარი გთხოვს, ამოიღე სიიდან. კონფიდენციალურობის გვერდზე წერია, რას ვინახავთ და რამდენ ხანს.',
+    'trmLinksH': 'ბმულები, რომლებსაც აგზავნი',
+    'trmLinks':
+      'სტუმრის გვერდის, მოსაწვევის ან ნათესავების ბმულით სარგებლობა ყველას შეუძლია, ვისაც ის აქვს, ამიტომ თითოეული ბმული მხოლოდ მათ გაუგზავნე, ვისთვისაც არის. ბმულის გამორთვა ან ახლის შექმნა ნებისმიერ დროს შეგიძლია. სტუმრებსა და ნათესავებს შენი ბმულებისთვის ანგარიში არ სჭირდებათ.',
+    'trmPlansH': 'გეგმები და ფასები',
+    'trmPlans':
+      'Supra უფასოა ქორწილისთვის 40 სტუმრამდე (წყვილი არ ითვლება). ღონისძიების საშვი (79 ₾, ერთჯერადად) ერთ ქორწილს ზღვარს უხსნის, სანამ ის შენს ანგარიშშია. Pro (99 ₾ თვეში) ზღვარს უხსნის ანგარიშის ყველა ქორწილს, სანამ იხდი. ფასები ლარშია. მიმდინარე ფასები ყოველთვის ფასების გვერდზე წერია, და ახალი ფასი უკვე გადახდილს არ ცვლის.',
+    'trmPayH': 'გადახდა და თანხის დაბრუნება',
+    'trmPay':
+      'გადახდა ქართული ბანკის გავლით ხდება; შენი ბარათის მონაცემები Supra-მდე არ აღწევს. სანამ ონლაინ გადახდა მზად იქნება, საშვის საყიდლად მოგვწერე. თუ Supra არ მოგერგო, გადახდიდან 14 დღეში მოგვწერე და თანხას სრულად დაგიბრუნებთ, თუ ქორწილი ჯერ არ ჩატარებულა. Pro ნებისმიერ დროს შეგიძლია შეწყვიტო; ის გადახდილი თვის ბოლოს მთავრდება.',
+    'trmEndH': 'როცა საშვი ან Pro მთავრდება',
+    'trmEnd':
+      'არაფერი იშლება. 40-ზე მეტსტუმრიანი ქორწილის გახსნა, რედაქტირება, დაბეჭდვა და ჩამოტვირთვა ისევ შეიძლება; სტუმრის გვერდის გამოქვეყნებასა და ახალი მოსაწვევების გაგზავნას კი ისევ საშვი სჭირდება.',
+    'trmRulesH': 'რისი გაკეთება არ შეიძლება',
+    'trmRules':
+      'ნუ გამოიყენებ Supra-ს კანონის დასარღვევად, ისეთი შეტყობინებების გასაგზავნად, რომლებიც არავის უთხოვია, ან სხვისი მონაცემების უფლების გარეშე შესაგროვებლად და გასაზიარებლად. ნუ ეცდები სხვის ანგარიშებსა და მონაცემებთან წვდომას, სერვისის გადატვირთვას ან Supra-ს ილუსტრაციების Supra-ს გარეთ გამოყენებას. გეგმები, სახელების ბარათები და მოსაწვევები, რომლებსაც ქმნი, შენია: დაბეჭდე და გააზიარე.',
+    'trmAvailH': 'Supra-ს მუშაობა',
+    'trmAvail':
+      'ვცდილობთ, Supra შეუფერხებლად მუშაობდეს და შენი გეგმები დაცული იყოს; თითოეული გეგმის წინა ვერსიებსაც ვინახავთ. მაინც, ვერც ერთი ონლაინ სერვისი ვერ დაგპირდება, რომ არასდროს შეჩერდება, ამიტომ ქორწილამდე გეგმა დაბეჭდე ან ჩამოტვირთე და ასლი შეინახე. ფუნქციებს შეიძლება ვცვლიდეთ და ვაუმჯობესებდეთ. თუ Supra-ს ოდესმე დავხურავთ, სულ მცირე 30 დღით ადრე გაცნობებთ და ყველაფრის ჩამოტვირთვას შეძლებ.',
+    'trmLiabH': 'პასუხისმგებლობა',
+    'trmLiab':
+      'Supra დაგეგმვის ხელსაწყოა: ვინ სად ზის და რას უგზავნი სტუმრებს, შენი გადასაწყვეტია. რამდენადაც კანონი იძლევა, არ ვაგებთ პასუხს არაპირდაპირ ზიანზე, ხოლო სხვა ყველაფერზე ჩვენი პასუხისმგებლობა შემოიფარგლება იმ თანხით, რაც ბოლო 12 თვეში გადაგვიხადე. აქ დაწერილი არაფერი გართმევს მომხმარებლის უფლებებს, რომლებიც საქართველოს კანონით გაქვს.',
+    'trmCloseH': 'ანგარიშის დახურვა',
+    'trmClose':
+      'ანგარიშის წაშლა ნებისმიერ დროს შეგიძლია ანგარიშის გვერდზე; მასთან ერთად შენი გეგმები და სტუმრების სიებიც იშლება. შეიძლება დავხუროთ ანგარიში, რომელიც ამ პირობებს სერიოზულად ან არაერთხელ არღვევს, შეძლებისდაგვარად წინასწარ გაგაფრთხილებთ და გადახდილი თანხის გამოუყენებელ ნაწილს დაგიბრუნებთ.',
+    'trmChangeH': 'პირობების ცვლილება',
+    'trmChange':
+      'თუ ამ პირობებს მნიშვნელოვნად შევცვლით, ცვლილების ძალაში შესვლამდე სულ მცირე 14 დღით ადრე გაცნობებთ ელფოსტით ან Supra-ში. ზემოთ მითითებული თარიღი ბოლო ცვლილებას აჩვენებს.',
+    'trmLawH': 'კანონი',
+    'trmLaw': 'ეს პირობები საქართველოს კანონმდებლობით რეგულირდება, დავებს კი საქართველოს სასამართლოები განიხილავენ.',
     'lpPrivacy': 'კონფიდენციალურობა',
     'acTitle': 'ანგარიში',
     'acTitleMenu': 'ანგარიში და პარამეტრები',

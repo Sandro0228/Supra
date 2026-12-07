@@ -52,7 +52,7 @@ Phones and follow-ups (2026-12-03):
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
 - Who runs Supra and from where (privacy page, terms).
-- Terms of service text.
+- Check the terms draft (refund and notice periods are business choices) and set `operator` in `config.js`.
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
 
 ### Next, in small steps (one PR each)
@@ -96,7 +96,7 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 
 Needs owner input first:
 - **E1** bank checkout.
-- **E2** terms page.
+- **E2** ✅ (2026-12-07, draft for the owner to check) terms page `/terms` (en/ka, plain words; keys `trm*`): account, guest list, links, plans and prices, paying and refunds (14 days, before the wedding), what happens when a pass ends, what's not allowed, availability (30 days' notice before closing), responsibility, closing an account, changes (14 days' notice), Georgian law. Who runs Supra comes from `config.js` `operator`. Linked from every page footer and from the sign-up form.
 
 ## 1. Architecture findings
 

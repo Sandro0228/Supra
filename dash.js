@@ -285,7 +285,14 @@
     $('#main').innerHTML =
       `${tp ? `<div role="tabpanel" id="authpanel" aria-labelledby="tab-${F.mode}">` : ''}<form class="card signin" id="sform" novalidate aria-labelledby="${tp ? 'tab-' + F.mode : 'ftitle'}">${body}
     ${fe ? `<p class="msg err" id="ferr" role="alert">${esc(fe.text)}</p>` : ''}
+    ${showSubmit && !F.recovery && (F.mode === 'signup' || F.mode === 'link') ? `<p class="small agree">${agreeLine()}</p>` : ''}
     ${showSubmit ? `<button class="btn primary" type="submit" ${busy ? 'disabled aria-busy="true"' : ''}>${busy ? `<span class="spinner sm" aria-hidden="true"></span>` : ''}${esc(t(submitLbl))}</button>` : ''}${extra}</form>${tp ? '</div>' : ''}`;
+  }
+  // E2: "By creating an account you agree to the terms and the privacy page", with both as links
+  function agreeLine() {
+    return esc(t('dAgree', { terms: '\u0001', privacy: '\u0002' }))
+      .replace('\u0001', `<a href="/terms">${esc(t('dTerms'))}</a>`)
+      .replace('\u0002', `<a href="/privacy">${esc(t('dPrivacyLink'))}</a>`);
   }
   function focusAfterRender(field) {
     const el = field === 'email' ? $('#email') : field === 'pw' ? $('#pw') : null;
