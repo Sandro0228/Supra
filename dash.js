@@ -590,7 +590,9 @@
         (!x.ends_at || new Date(x.ends_at).getTime() > now);
     if (D.plans === null) return null; // unknown (older database): show nothing
     if (D.plans.some(x => x.kind === 'pro' && on(x))) return 'pro';
-    return D.plans.some(x => x.kind === 'event_pass' && x.event_id === e.id && on(x)) ? 'pass' : 'free';
+    // 018: Pro for one wedding shows as Pro, Standard as the event pass (P3 names them on this page)
+    const mine = k => D.plans.some(x => k.includes(x.kind) && x.event_id === e.id && on(x));
+    return mine(['pro_event']) ? 'pro' : mine(['event_pass', 'standard']) ? 'pass' : 'free';
   };
   function planPill(e, n) {
     const p = planOf(e);
@@ -816,6 +818,14 @@
         .single();
       if (!error) {
         location.href = '/edit/' + data.id;
+        return;
+      }
+      // 018: one free wedding per account; say which one and what to do
+      if (/free event used/i.test(error.message || '')) {
+        const fe = (D.events || []).find(x => planOf(x) !== 'pass' && planOf(x) !== 'pro' && !isSample(x));
+        D.nerr = t('dFreeUsed', { name: fe?.name || '—' });
+        render();
+        $('#nname')?.focus();
         return;
       }
       if (error.code !== '23505') {

@@ -22,6 +22,8 @@ async function loadAccess() {
 }
 const guestCount = () => (appState.S ? guestsOnly().length : 0); // the couple (hosts) don't count (H1)
 const isFree = () => appState.ACCESS?.plan === 'free';
+// 018: what this wedding has (supra_event_features). Unknown (older database) = everything, as with the limit.
+const feat = k => !appState.ACCESS?.features || !!appState.ACCESS.features[k];
 const guestLimit = () => appState.ACCESS?.limit || FREE_LIMIT;
 // A step that added guests and ended above the free limit.
 const overAfter = before => isFree() && guestCount() > guestLimit() && guestCount() > before;
@@ -50,4 +52,16 @@ function paywall(why) {
     <div class="row"><a class="btn" href="/pricing" target="_blank" rel="noopener">${esc(t('plSeePricing'))}</a></div>`);
 }
 
-export { FREE_LIMIT, PASS_PRICE, PRO_PRICE, guestLimit, isFree, loadAccess, needsPass, overAfter, paywall, planMeter };
+export {
+  FREE_LIMIT,
+  PASS_PRICE,
+  PRO_PRICE,
+  feat,
+  guestLimit,
+  isFree,
+  loadAccess,
+  needsPass,
+  overAfter,
+  paywall,
+  planMeter
+};

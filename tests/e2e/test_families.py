@@ -112,3 +112,14 @@ def loading_the_links_leaves_the_rest_of_the_tab_alone(pw, base):
     assert p.input_value('#bulk') == 'Giorgi Beridze\nAna Beridze', p.input_value('#bulk')
     assert p.evaluate("document.querySelector('details[data-sec=add]').open") and p.evaluate("document.activeElement.id") == 'bulk'
     c.close()
+
+@test
+def a_redraw_keeps_the_empty_add_guests_box_focused(pw, base):
+    c = Ctx(pw, base, session=True, viewport=(1440, 900))
+    p = c.goto('/edit/ev1', wait='#plan .tbody'); p.wait_for_timeout(200)
+    p.click('#tab-guests'); p.wait_for_selector('#find')
+    p.click('details[data-sec=add] summary'); p.focus('#bulk')
+    p.evaluate("import('/js/panels.js').then(m => m.renderLeft())")   # e.g. invitations arriving
+    p.keyboard.type('Nino Beridze')
+    assert p.input_value('#bulk') == 'Nino Beridze', p.input_value('#bulk')
+    c.close()

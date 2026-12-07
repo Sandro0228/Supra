@@ -162,13 +162,17 @@ function rsvpRender() {
   const parts = Array.isArray(ev.parts) ? ev.parts.filter(x => x && (x.name || x.place)) : [];
   // with a timetable, its parts say where and when: the header keeps only the date (as on the printed cards)
   const when = parts.length ? fmtDate(ev.date) : ev.startsAt ? fmtWhen(ev.startsAt) : fmtDate(ev.date);
-  const body = appState.R.closed
-    ? a
-      ? rsvpDone()
-      : `<p class="gnone rclosed" role="status">${t('rsvpClosed')}</p>`
-    : !a || REDIT
-      ? rsvpForm()
-      : rsvpDone();
+  // 018: without Standard the invitation shows the day and takes no replies (no buttons, no "closed" message)
+  const body =
+    appState.R.replies === false
+      ? `<section class="rinvited" aria-label="${esc(t('rsvpInvitedA11y'))}"><p class="rlead">${esc(t('rsvpInvited', { name: appState.R.invite.name || '' }).trim())}</p>${ev.startsAt ? `<div class="racts"><button type="button" class="btn primary" data-rics>${t('rsvpCalendar')}</button></div>` : ''}</section>`
+      : appState.R.closed
+        ? a
+          ? rsvpDone()
+          : `<p class="gnone rclosed" role="status">${t('rsvpClosed')}</p>`
+        : !a || REDIT
+          ? rsvpForm()
+          : rsvpDone();
   $('#guest').innerHTML = `<div class="gwrap rwrap">
     <div class="glang" role="radiogroup" aria-label="${esc(t('language'))}">${[
       ['en', 'English'],
