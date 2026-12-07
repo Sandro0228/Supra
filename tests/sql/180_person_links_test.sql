@@ -201,5 +201,13 @@ do $$ begin
   raise notice 'ok G leaving the household or trashing the wedding closes person links';
 end $$;
 reset role;
-update public.events set deleted_at = null, data = :'fixture'::jsonb where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+-- deleted_at changes only through the owner functions (009's guard ignores a direct update)
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set role authenticated;
+select public.restore_event('aaaaaaaa-0000-0000-0000-000000000001');
+reset role;
+update public.events set data = :'fixture'::jsonb where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+do $$ begin
+  assert (select deleted_at is null from public.events where id = 'aaaaaaaa-0000-0000-0000-000000000001'), 'left in the trash';
+end $$;
 delete from public.invites where name in ('Person test', 'Free person');

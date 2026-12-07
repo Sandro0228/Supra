@@ -192,7 +192,12 @@ Plans first, because everything else depends on them.
     plus-one's page says they are on the list; a household with someone unanswered is asked the rest.
   - **GP2c** (done): the planner's invitation form lists its person links (make, copy, turn off and on, new link;
     locked with its price on Free); the guest card says "Has their own link".
-- **GP3** the guest's character with colour changes.
+- **GP3** the guest's character with colour changes, in three steps:
+  - **GP3a** (done, migration 022): `guest_looks` and `look_set` on the server (palette colours only, kept apart from
+    the plan so guests never write `events.data`); `rsvp_get` draws pending choices.
+  - **GP3b** the person page: "Your colours" swatches under their drawing.
+  - **GP3c** the planner applies choices in one undoable step (marked as the guest's), "Colours chosen by the guest" on
+    the guest card, and the couple's "Guests can change their colours" switch.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
 
 **Photo wall (PH)**, needs the Supabase Pro plan

@@ -580,17 +580,22 @@
           .map(id => {
             const g = d.guests[id],
               L = g.look || {};
+            // migration 022: colours the guest chose that the planner hasn't applied yet
+            const mine = (db().guest_looks || []).find(o => o.event_id === ev.id && o.gid === id && !o.applied_at);
             return {
               id,
               name: g.name,
-              look: Object.fromEntries(LOOK.filter(x => x in L).map(x => [x, L[x]])),
+              look: Object.assign(
+                Object.fromEntries(LOOK.filter(x => x in L).map(x => [x, L[x]])),
+                mine ? mine.look : {}
+              ),
               kid: !!g.kid
             };
           }),
         answer: ans,
         answeredAt: ans ? inv.answered_at || null : null
       },
-      person: per ? { kind: per.kind, name: per.name } : null,
+      person: per ? { kind: per.kind, name: per.name, colors: !!per.id && colorsOpen(ev, per.id) } : null,
       seats:
         ev.data?.event?.seatsReady === true ? householdSeats(inv, ev, per ? (per.id ? [per.id] : []) : null) : null,
       deadline: dl,
@@ -764,6 +769,72 @@
     put(d);
     return { data: rsvpPayload(inv, ev, null, per), error: null };
   }
+  // migration 022 (GP3a): guests choose hair, beard and clothes colours from the planner's palettes
+  const PAL = {
+    hairColor: ['#1E1916', '#3A2618', '#6A4226', '#9C6430', '#D2AE6B', '#B4472C', '#9B9792', '#ECE6DA'],
+    outfitColor: [
+      '#1E2A3D',
+      '#2A2A2C',
+      '#4A5568',
+      '#6B4E3D',
+      '#6F8F72',
+      '#B4506F',
+      '#E2A9BA',
+      '#8E7CC3',
+      '#3D7EA6',
+      '#E3C066',
+      '#F4F0E6',
+      '#9C3F3A'
+    ]
+  };
+  PAL.beardColor = PAL.hairColor;
+  function colorsOpen(ev, gid) {
+    const g = (ev.data.guests || {})[gid];
+    return has(ev, 'looks') && ev.data.event?.looksOff !== true && !!g && !['bride', 'groom'].includes(g.host);
+  }
+  function lookSet(args) {
+    const d = db(),
+      res = x => ({ data: x, error: null }),
+      bad = m => ({ data: null, error: { message: m, code: '22023' } }),
+      l = (d.guest_links || []).find(o => o.token === args.p_token && !o.revoked),
+      inv = l && (d.invites || []).find(i => i.id === l.invite_id && !i.revoked),
+      ev = inv && d.events.find(e => e.id === inv.event_id),
+      per = ev && !ev.deleted_at ? personOf(inv, ev, l) : null;
+    window.__mockCalls.push(['look_set', args]);
+    if (!per) return res({ status: 'unavailable' });
+    if (!per.id) return res({ status: 'later' });
+    if (!has(ev, 'looks')) return res({ status: 'locked' });
+    if (!colorsOpen(ev, per.id)) return res({ status: 'off' });
+    const a = args.p_look;
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return bad('look must be an object');
+    const clean = {};
+    for (const [k, v] of Object.entries(a)) {
+      if (!PAL[k]) return bad('only hair, beard and clothes colours');
+      const hit = PAL[k].find(c => c.toUpperCase() === String(v || '').toUpperCase());
+      if (!hit) return bad('not a palette colour');
+      clean[k] = hit;
+    }
+    // a gown or tuxedo is drawn without a clothes colour
+    if (['gown', 'tuxedo'].includes((ev.data.guests[per.id].look || {}).outfit)) delete clean.outfitColor;
+    const ls = (d.guest_looks = d.guest_looks || []),
+      k = ls.findIndex(o => o.event_id === ev.id && o.gid === per.id);
+    if (!Object.keys(clean).length) {
+      if (k >= 0) ls.splice(k, 1);
+    } else {
+      const row = {
+        id: 'lk-' + per.id,
+        event_id: ev.id,
+        gid: per.id,
+        look: clean,
+        updated_at: new Date().toISOString(),
+        applied_at: null
+      };
+      if (k >= 0) ls[k] = row;
+      else ls.push(row);
+    }
+    put(d);
+    return res({ status: 'ok', look: clean });
+  }
   // migration 021 (GP2a): the household asks for a person's link (Standard; the same link again if one exists)
   function personLink(args) {
     const d = db(),
@@ -812,6 +883,7 @@
           const evs = db().events;
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
           if (fn === 'person_link') return personLink(args);
+          if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person
           if (fn === 'rotate_person_link') {
             const d = db(),

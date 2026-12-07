@@ -178,6 +178,8 @@ const appState = {
 };
 
 /* ---------------- options ---------------- */
+/* hairColor and outfitColor are also the palettes guests choose from (supra_look_palette, migration 022, and the
+   mock's PAL): change them together. */
 const OPT = {
   skin: window.SUPRA_SKINS || ['#FDCB9F', '#FDC693', '#F8A362', '#EE975E', '#C56F40', '#AD5B31'],
   hairColor: ['#1E1916', '#3A2618', '#6A4226', '#9C6430', '#D2AE6B', '#B4472C', '#9B9792', '#ECE6DA'],
