@@ -16,6 +16,7 @@ const browser = Object.fromEntries(
     'clearTimeout',
     'requestAnimationFrame',
     'cancelAnimationFrame',
+    'createImageBitmap',
     'matchMedia',
     'getComputedStyle',
     'Blob',

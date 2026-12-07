@@ -574,6 +574,20 @@ body.swapping #plan .tbody{cursor:pointer}
 .rown ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
 .rown li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .rown .rn{font-weight:500}.rown .btn{min-height:44px}.rownlink{flex-basis:100%;display:grid;gap:8px}.rownlink .racts{justify-content:flex-start;flex-wrap:wrap}
+/* PH2b: guests send photos to the couple's album */
+.rphotos{margin:18px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
+.rphotos.rphquiet{margin:22px 0 6px;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.rphotos h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.rphcount{margin:10px 0 0;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.rphotos .racts{margin-top:12px}.rphotos .btn{min-height:44px}
+.rphprog{margin:8px 0 0;font-size:14px;color:var(--muted)}.rphprog:empty,.rphotos .gerr:empty{display:none}
+.rphgrid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.rph{display:grid;gap:4px;align-content:start;text-align:center}
+.rph img,.rphnone{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-control);background:var(--soft);display:block}
+.rphnone{display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.rph.is-wait img,.rph.is-shrink img,.rph.is-up img{opacity:.55}
+.rphst{font-size:13px;color:var(--muted)}.rph.is-done .rphst{color:var(--yes)}.rph.is-err .rphst,.rph.is-bad .rphst,.rph.is-refused .rphst{color:var(--danger,#a3313a)}
+.rphwhy{font-size:12px;color:var(--muted)}
 .rown .gerr{flex-basis:100%;margin:0}
 .rform{display:flex;flex-direction:column;gap:18px;text-align:left}
 .rintro{text-align:center;display:flex;flex-direction:column;gap:4px}

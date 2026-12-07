@@ -13,6 +13,7 @@ import './history.js';
 import './import.js';
 import './guest.js';
 import './rsvp.js';
+import './photos.js';
 import './invites.js';
 import './listview.js';
 import './quicklist.js';

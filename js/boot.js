@@ -19,7 +19,8 @@ import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
 import { route } from './guest.js';
-import { rsvpDraftFrom } from './rsvp.js';
+import { rsvpDraftFrom, rsvpRender } from './rsvp.js';
+import { photosLoad } from './photos.js';
 import { invRefresh } from './invites.js';
 import { famLoad } from './families.js';
 import { showConflict } from './conflict.js';
@@ -230,6 +231,8 @@ async function boot() {
     };
     route();
     window.__supraState = () => ({ R: appState.R, RD: appState.RD });
+    // PH2b: the photo wall, if the couple have it (never holds up the page)
+    photosLoad(appState.RTOK, null, rsvpRender);
     return;
   }
   // The planner and the guest page draw everything; start loading now, alongside the data.

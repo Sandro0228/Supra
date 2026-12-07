@@ -4,6 +4,7 @@ import { logSafe, portrait } from './panels.js';
 import { fname, offerFile } from './files.js';
 import { fmtDate, poweredBy } from './guest.js';
 import { fatal } from './boot.js';
+import { photoClick, photoPick, photoSection } from './photos.js';
 /* The household RSVP page (/r/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- RSVP: /r/<token> ----------------
    One household's invitation. The server sends only this household (rsvp_get) and checks every answer and the
@@ -462,10 +463,12 @@ function rsvpRender() {
     <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${whatNext()}
+    ${photoSection('top')}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
     ${replyFirst ? reply : ''}
     ${parts.length ? rsvpParts(parts) : ''}
     ${replyFirst ? '' : reply}
+    ${photoSection('end')}
     ${rsvpLook()}
     ${isPerson() || appState.R.replies === false || PLOCKED ? '' : ownPages()}
     ${poweredBy()}</div>`;
@@ -474,6 +477,10 @@ function rsvpRender() {
 }
 function rsvpInput(e) {
   const el = e.target;
+  if (el.id === 'phfile') {
+    if (e.type === 'change') photoPick(el);
+    return;
+  }
   if (!appState.RD) return;
   if (el.type === 'radio' && el.name.startsWith('c-')) {
     const li = el.closest('[data-mid]'),
@@ -635,6 +642,7 @@ function rsvpClick(e) {
     $(`[data-glang="${b.dataset.glang}"]`)?.focus();
     return;
   }
+  if (photoClick(b)) return;
   if (b.dataset.xadd !== undefined) {
     appState.RD.extras.push({ name: '', meal: '' });
     rsvpRender();

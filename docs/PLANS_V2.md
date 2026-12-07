@@ -217,7 +217,8 @@ Plans first, because everything else depends on them.
 - **PH2** the camera button and uploads on the guest pages (shrinking on the phone, retries on bad signal).
   - **PH2a** (done, migration 025): `photo_info` tells a guest page whether and when to show the camera, and the
     mock does the photo wall and uploads.
-  - **PH2b** the camera on the invitation page (household and person links), "Your photos", the privacy page.
+  - **PH2b** (done) the camera on the invitation page (household and person links): shrinking on the phone, sending
+    one at a time with retries, "Your photos" with remove, a note before the day; the privacy page.
   - **PH2c** the camera on the public guest page (a device key kept on the phone).
 - **PH3** the album in the planner: browse, hide, delete, download all.
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
