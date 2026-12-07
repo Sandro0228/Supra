@@ -171,7 +171,10 @@ Plans first, because everything else depends on them.
   - **P3b** (done): "Your events" names each wedding's plan (Standard, Pro, Business for 011's account-wide `pro`,
     or the free count) and shows the photo wall add-on; the Account page lists Business and, per wedding, its plan and
     add-ons (photo wall with its room, longer keeping, design packs). `planOf()` and `plansList()` in `dash.js`.
-  - **P3c** the terms (#90 reworked to the new plans; the owner decides refunds and notice periods).
+  - **P3c** (done in #90; the owner agreed the refunds, notice periods, limit of responsibility and age on 2026-12-07): the terms reworked to the new plans: one free wedding,
+    Standard and Pro paid once per wedding with no subscription, add-ons, photos from guests (who may send what, 30
+    days then deleted), refunds (14 days before the wedding; the photo wall until the first photo), what stops when a
+    plan is refunded, responsibility limited to what was paid for that wedding.
 - **P4** one browser test per combination (Free, Standard, Pro; with and without the photo wall), checking what the
   couple and the guests see and what the server refuses.
 

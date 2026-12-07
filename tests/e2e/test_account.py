@@ -115,7 +115,8 @@ SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spaci
 def account_pricing_and_privacy_reflow_and_have_big_enough_targets(pw, base):
     pages = [('/account', '#ac-data', True, {'en': 'Account · Supra', 'ka': 'ანგარიში · Supra'}),
              ('/pricing', 'h1', False, {'en': 'Pricing · Supra', 'ka': 'ფასები · Supra'}),
-             ('/privacy', '#h', False, {'en': 'Privacy · Supra', 'ka': 'კონფიდენციალურობა · Supra'})]
+             ('/privacy', '#h', False, {'en': 'Privacy · Supra', 'ka': 'კონფიდენციალურობა · Supra'}),
+             ('/terms', '#h', False, {'en': 'Terms · Supra', 'ka': 'პირობები · Supra'})]
     for path, wait, sess, titles in pages:
         for lang in ('en', 'ka'):
             c = Ctx(pw, base, session=sess, viewport=(320, 700), extra="localStorage.setItem('supra.lang','%s');" % lang)

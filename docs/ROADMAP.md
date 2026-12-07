@@ -52,12 +52,12 @@ Phones and follow-ups (2026-12-03):
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
 - Who runs Supra and from where (privacy page, terms).
-- Terms of service text.
+- Check the terms draft (refund and notice periods are business choices) and set `operator` in `config.js`.
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
 
 ### Next, in small steps (one PR each)
 Plans v2 (proposal 2026-12-07, details and open questions in `docs/PLANS_V2.md`): Free (1 event, 40 guests), Standard 79 ₾ and Pro 99 ₾, paid per wedding, the photo wall as an add-on on any plan (69 ₾, 2,000 photos; more room 29 ₾ / 49 ₾; 3 more months 19 ₾), design packs 19 ₾; a Business plan for halls after launch; locked features shown with their price, checked by the server; guests see only what the couple bought.
-- **P1–P4** plans: migration 018 (018 run on 2026-12-07; done: P1 server checks, P2a plans panel and locks, P2b card designs by plan, P3a pricing page, P3b Your events and account; next: P3c terms, the guest-page mark (019)), locks in the planner, pricing/terms/account pages, a test for every plan combination.
+- **P1–P4** plans: migration 018 (018 run on 2026-12-07; done: P1 server checks, P2a plans panel and locks, P2b card designs by plan, P3a pricing page, P3b Your events and account, P3c terms; next: the guest-page mark (019), P4), locks in the planner, pricing/terms/account pages, a test for every plan combination.
 - **GP1–GP4** the guest's own page, grown from the RSVP page: personal links (no logins), their seat once seating is ready, links for each person and plus-one, character colours.
 - **PH1–PH4** the photo wall (needs the Supabase Pro plan): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
 - **X1–X2** design packs and the animated invitation opening.
@@ -96,7 +96,7 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
 
 Needs owner input first:
 - **E1** bank checkout.
-- **E2** terms page.
+- **E2** ✅ (2026-12-07, draft for the owner to check) terms page `/terms` (en/ka, plain words; keys `trm*`): account, guest list, links, plans and prices, paying and refunds (14 days, before the wedding), what happens when a pass ends, what's not allowed, availability (30 days' notice before closing), responsibility, closing an account, changes (14 days' notice), Georgian law. Who runs Supra comes from `config.js` `operator`. Linked from every page footer and from the sign-up form.
 
 ## 1. Architecture findings
 
