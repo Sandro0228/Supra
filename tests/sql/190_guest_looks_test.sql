@@ -14,10 +14,11 @@ grant select, insert, update on lt to anon, authenticated;
 insert into lt select 'hh', token from public.invites where name = 'Look test';
 insert into lt select 'id', id::text from public.invites where name = 'Look test';
 set role anon;
-do $$ declare hh text := (select v from lt where k = 'hh'); begin
-  insert into lt values ('g09', public.person_link(hh, 'g09')->>'token');
-  insert into lt values ('nika', public.person_link(hh, null, 'Nika Beridze')->>'token');
-  assert (select count(*) from lt where v is not null) = 4, 'fixture links';
+do $$ declare hh text := (select v from lt where k = 'hh'); a jsonb; b jsonb; begin
+  a := public.person_link(hh, 'g09');
+  b := public.person_link(hh, null, 'Nika Beridze');
+  insert into lt values ('g09', a->>'token'), ('nika', b->>'token');
+  assert (select count(*) from lt where v is not null) = 4, 'fixture links: ' || coalesce(hh, 'no household') || ' ' || a::text || ' ' || b::text;
 end $$;
 
 -- A. A member chooses palette colours; their drawing shows them until the planner applies them
