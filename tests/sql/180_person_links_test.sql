@@ -56,31 +56,46 @@ do $$ declare j jsonb; s text; begin
 end $$;
 
 -- C. A member answers for themselves; the household stays pending until everyone answered or someone comes
-do $$ declare j jsonb; tok text := (select v from pt where k = 'g09'); iid uuid := (select v::uuid from pt where k = 'id'); r public.invites; begin
-  j := public.rsvp_answer(tok, '{"members":{"g09":{"coming":false,"meal":"fish"}},"message":"not mine to send","extras":[{"name":"X"}]}');
+-- (guests can't read invites: the checks run as the admin between the guest's calls)
+do $$ declare j jsonb; begin
+  j := public.rsvp_answer((select v from pt where k = 'g09'),
+         '{"members":{"g09":{"coming":false,"meal":"fish"}},"message":"not mine to send","extras":[{"name":"X"}]}');
   assert j->>'status' = 'ok' and j->'invite'->'answer'->'members'->'g09'->>'coming' = 'false', 'answer: ' || j::text;
-  select * into r from public.invites where id = iid;
+end $$;
+reset role;
+do $$ declare r public.invites; begin
+  select * into r from public.invites where id = (select v::uuid from pt where k = 'id');
   assert r.state = 'pending' and r.coming_count = 0, 'one of two said no: pending, not ' || r.state;
   assert r.answer->>'message' = '' and jsonb_array_length(r.answer->'extras') = 0, 'only the member''s part is taken: ' || r.answer::text;
-  j := public.rsvp_answer(tok, '{"members":{"g09":{"coming":true,"meal":"fish"}}}');
-  select * into r from public.invites where id = iid;
-  assert r.state = 'coming' and r.coming_count = 1 and r.answer->'members'->'g09'->>'meal' = 'fish', 'coming: ' || r.answer::text;
+end $$;
+set role anon;
+do $$ declare tok text := (select v from pt where k = 'g09'); begin
+  perform public.rsvp_answer(tok, '{"members":{"g09":{"coming":true,"meal":"fish"}}}');
   begin perform public.rsvp_answer(tok, '{"members":{"g01":{"coming":true}}}'); raise exception 'answered for someone else';
   exception when invalid_parameter_value then null; end;
   begin perform public.rsvp_answer(tok, '{"members":{"g09":{"coming":true,"meal":"caviar"}}}'); raise exception 'bad meal';
   exception when invalid_parameter_value then null; end;
-  -- the household sees the member's answer and completes the rest
+end $$;
+reset role;
+do $$ declare r public.invites; begin
+  select * into r from public.invites where id = (select v::uuid from pt where k = 'id');
+  assert r.state = 'coming' and r.coming_count = 1 and r.answer->'members'->'g09'->>'meal' = 'fish', 'coming: ' || r.answer::text;
+end $$;
+set role anon;
+-- the household sees the member's answer and completes the rest
+do $$ declare j jsonb; begin
   j := public.rsvp_get((select v from pt where k = 'hh'));
   assert j->'invite'->'answer'->'members'->'g09'->>'meal' = 'fish' and not j ? 'person', 'household view: ' || j::text;
   j := public.rsvp_answer((select v from pt where k = 'hh'),
          '{"members":{"g01":{"coming":true},"g09":{"coming":true,"meal":"fish"}},"extras":[{"name":"Nika Beridze","meal":"meat"}]}');
-  assert j->>'status' = 'ok' and (select coming_count from public.invites where id = iid) = 3, 'household answer';
-  raise notice 'ok C a member answers only for themselves; partial answers stay pending';
+  assert j->>'status' = 'ok', 'household answer: ' || j::text;
 end $$;
 reset role;
 do $$ begin
+  assert (select coming_count from public.invites where id = (select v::uuid from pt where k = 'id')) = 3, 'household answer counted';
   assert (select count(*) from public.invite_log where invite_id = (select v::uuid from pt where k = 'id') and by = 'guest') = 3,
     'person answers are logged as the guests''';
+  raise notice 'ok C a member answers only for themselves; partial answers stay pending';
 end $$;
 
 -- D. A plus-one's link: by name as soon as the household names them; their seat once the planner adds them
