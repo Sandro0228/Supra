@@ -147,10 +147,13 @@ pointing at the guest it creates.
 Plans first, because everything else depends on them.
 
 **Plans v2 (P)**
-- **P1** migration `018`: new entitlement kinds (`standard`, `pro_event`, `photos`, `photos_extend`, `design_pack`,
-  `business`; existing `event_pass` = Standard, `pro` = Business), `supra_event_features()`, `event_access()` returns
-  features, `rsvp_answer` and `family_send` check them, the `launch` grant for features already in use, one free
-  event per account; SQL tests; the mock mirrors it.
+- **P1** (done, migration `018`): new entitlement kinds (`standard`, `pro_event`, `photos`, `photos_more` with `qty`,
+  `photos_extend`, `design_pack` with `item`; 011's `event_pass` counts as Standard and its account-wide `pro` is
+  Business), `supra_event_features()` / `supra_has()`, `event_access()` returns `features`, `rsvp_get`/`rsvp_answer`
+  take no replies and `family_get`/`family_send` answer `closed` without Standard, family links need Standard
+  (trigger), `supra_grant()` for the SQL editor, a Standard launch grant for free weddings already using invitations or
+  family links, one free wedding per account (the sample and the trash don't count); SQL tests (`150`); the mock
+  mirrors it; the RSVP page of a free wedding shows the day with no form.
 - **P2** the planner: locks with prices on replies, families, designs and the photo wall; one panel to get a plan
   (`js/access.js`); guest and RSVP pages show only what the event has.
 - **P3** pricing page, "Your events" (the plan pill), the Account page (plans and add-ons bought), and the terms

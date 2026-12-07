@@ -57,7 +57,7 @@ Phones and follow-ups (2026-12-03):
 
 ### Next, in small steps (one PR each)
 Plans v2 (proposal 2026-12-07, details and open questions in `docs/PLANS_V2.md`): Free (1 event, 40 guests), Standard 79 ₾ and Pro 99 ₾, paid per wedding, the photo wall as an add-on on any plan (69 ₾, 2,000 photos; more room 29 ₾ / 49 ₾; 3 more months 19 ₾), design packs 19 ₾; a Business plan for halls after launch; locked features shown with their price, checked by the server; guests see only what the couple bought.
-- **P1–P4** plans: migration 018 (feature checks), locks in the planner, pricing/terms/account pages, a test for every plan combination.
+- **P1–P4** plans: migration 018 (feature checks; P1 done, waiting for 018 to run), locks in the planner, pricing/terms/account pages, a test for every plan combination.
 - **GP1–GP4** the guest's own page, grown from the RSVP page: personal links (no logins), their seat once seating is ready, links for each person and plus-one, character colours.
 - **PH1–PH4** the photo wall (needs the Supabase Pro plan): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
 - **X1–X2** design packs and the animated invitation opening.

@@ -3,6 +3,7 @@ import { commit, mkGuest, toast } from './state.js';
 import { OPEN, QRLIB, det, loadScript, logSafe, renderLeft } from './panels.js';
 import { offerGroups } from './groups.js';
 import { fname, modal, offerFile } from './files.js';
+import { paywall } from './access.js';
 /* G6b family links: in the Guests tab the couple make a link for relatives ("Bride's parents", "Aunt Nana") with a side
    and an optional group, and send it (copy, WhatsApp, QR). Whoever has a link adds names on the family page
    (/f/<token>, G6c); the couple review them (G6d). Links live in their own table (public.family_links, migration
@@ -252,7 +253,9 @@ async function famAct(k, id) {
       const { data, error } = await appState.SB.from('family_links').insert(row).select().single();
       if (error) {
         logSafe('fammake', error);
-        toast(t('famSaveErr'));
+        // 018: family links need Standard (P2 shows the lock before this)
+        if (/standard required/i.test(error.message || '')) paywall('info');
+        else toast(t('famSaveErr'));
         return;
       }
       FAM.list.push(data);

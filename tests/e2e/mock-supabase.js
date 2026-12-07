@@ -94,6 +94,8 @@
       // mirrors migration 017: family links get a server-made token and start on
       if (op === 'insert' && table === 'family_links') {
         if (cfg().famFail) return { data: null, error: { message: 'network' } };
+        const fev = (d.events || []).find(e => e.id === (Array.isArray(payload) ? payload[0] : payload).event_id);
+        if (fev && !has(fev, 'families')) return { data: null, error: { message: 'standard required', code: 'P0001' } };
         const out = (Array.isArray(payload) ? payload : [payload]).map(p =>
           Object.assign({ label: '', side: '', group_name: '' }, JSON.parse(JSON.stringify(p)), {
             id: 'fl' + Math.random().toString(36).slice(2, 8),
@@ -138,6 +140,12 @@
         put(d);
         window.__mockCalls.push(['insert:invites', payload]);
         return { data: single || maybe ? out[0] : out, error: null };
+      }
+      // migration 018: one free wedding per account (the sample wedding and the trash don't count)
+      if (op === 'insert' && table === 'events') {
+        const sample = o => !!(o.data && o.data.event && o.data.event.sample);
+        if (!sample(payload) && rs.some(o => !o.deleted_at && !sample(o) && planOf(o) === 'free'))
+          return { data: null, error: { message: 'free event used', code: 'P0001' } };
       }
       if (op === 'insert') {
         const r = Object.assign(
@@ -212,9 +220,9 @@
       if (table === 'entitlements' && op === 'select')
         return {
           data: (d.events || [])
-            .filter(e => !e.plan || e.plan === 'pass')
+            .filter(e => planOf(e) !== 'free')
             .map(e => ({
-              kind: 'event_pass',
+              kind: { pass: 'event_pass', standard: 'standard', pro: 'pro_event', business: 'pro' }[e.plan || 'pass'],
               event_id: e.id,
               status: 'active',
               starts_at: '2026-01-01',
@@ -251,8 +259,38 @@
     const st = ev.share_status || (ev.guest_page === false ? 'draft' : 'published');
     return st === 'published' && ev.share_expires_at && new Date(ev.share_expires_at) <= new Date() ? 'expired' : st;
   };
-  // migration 011: plans
-  const planOf = ev => ev.plan || 'pass';
+  // migrations 011 and 018: plans. ev.plan is free | pass (011, = standard) | standard | pro | business; seeded events
+  // without one count as passes. ev.addons: {photos, photosMore, photosExtend, packs: [...]}.
+  const PLANS = { free: 'free', pass: 'standard', standard: 'standard', pro: 'pro', business: 'business' };
+  const planOf = ev => PLANS[ev.plan || 'pass'] || 'standard';
+  // mirrors supra_event_features (018)
+  const featuresOf = ev => {
+    const pl = planOf(ev),
+      paid = pl !== 'free',
+      top = pl === 'pro' || pl === 'business',
+      a = ev.addons || {},
+      d = ev.event_date || ev.data?.event?.date;
+    return strip({
+      plan: pl,
+      replies: paid,
+      families: paid,
+      personLinks: paid,
+      looks: paid,
+      designs: top ? 'all' : paid ? 'standard' : 'basic',
+      packs: top ? 'all' : a.packs || [],
+      animated: top,
+      mark: top ? 'none' : paid ? 'small' : 'full',
+      photos: !!a.photos,
+      photoCap: a.photos ? 2000 + (a.photosMore || 0) : null,
+      photosUntil:
+        a.photos && d
+          ? new Date(new Date(d + 'T00:00:00Z').getTime() + (30 + 90 * (a.photosExtend || 0)) * 864e5)
+              .toISOString()
+              .slice(0, 10)
+          : null
+    });
+  };
+  const has = (ev, k) => !!featuresOf(ev)[k];
   // migration 014: the couple (host bride / groom) are not guests
   const notHost = g => !g || (g.host !== 'bride' && g.host !== 'groom');
   const countGuests = data => Object.values((data && data.guests) || {}).filter(notHost).length;
@@ -452,6 +490,7 @@
       dl = rsvpDeadline(ev);
     return strip({
       status: status || 'ok',
+      replies: has(ev, 'replies'), // migration 018: replies need Standard
       event: {
         name: d.event?.name,
         date: d.event?.date,
@@ -548,7 +587,7 @@
     const mine = () => d.family_names.filter(n => n.link_id === l.id),
       get = () =>
         strip({
-          status: l.open ? 'ok' : 'closed',
+          status: l.open && has(ev, 'families') ? 'ok' : 'closed', // 018: family links need Standard
           event: {
             name: ev.data?.event?.name,
             date: ev.data?.event?.date,
@@ -574,7 +613,7 @@
       put(d);
       return { data: get(), error: null };
     }
-    if (!l.open) return { data: Object.assign(get(), { status: 'closed' }), error: null };
+    if (!l.open || !has(ev, 'families')) return { data: Object.assign(get(), { status: 'closed' }), error: null };
     if (cfg().fam === 'rate') return { data: { status: 'rate_limited', retry_after: 3600 }, error: null };
     const list = args.p_names;
     if (!Array.isArray(list) || list.length > 150)
@@ -617,6 +656,7 @@
     if (!inv || !ev || ev.deleted_at) return { data: { status: 'unavailable' }, error: null };
     if (fn === 'rsvp_get') return { data: rsvpPayload(inv, ev), error: null };
     const p = rsvpPayload(inv, ev);
+    if (!p.replies) return { data: p, error: null }; // 018: nothing is saved without Standard
     if (p.closed) return { data: Object.assign(p, { status: 'closed' }), error: null };
     if (cfg().rsvp === 'rate') return { data: { status: 'rate_limited', retry_after: 3600 }, error: null };
     if (cfg().rsvp === 'net') return { data: null, error: { message: 'network' } };
@@ -778,7 +818,10 @@
             if (!ev) return { data: null, error: { message: 'not found', code: '42501' } };
             const pl = planOf(ev);
             return {
-              data: Object.assign({ plan: pl, guests: guestsOf(ev) }, pl === 'free' ? { limit: 40 } : {}),
+              data: Object.assign(
+                { plan: pl, guests: guestsOf(ev), features: featuresOf(ev) },
+                pl === 'free' ? { limit: 40 } : {}
+              ),
               error: null
             };
           }
