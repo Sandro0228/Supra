@@ -83,3 +83,35 @@ def whats_next_in_georgian_on_a_small_phone(pw, base):
     assert p.evaluate("document.documentElement.scrollWidth") <= 320
     assert card(p).locator('a').evaluate("a => a.getBoundingClientRect().height") >= 44
     c.close()
+
+# GP4b: the page in the day's order
+
+def order(p):
+    return p.evaluate("""[...document.querySelector('#guest .gwrap').children].map(e => e.id || e.className.split(' ')[0])
+      .filter(k => ['rhead', 'rnext', 'rseats', 'rform', 'rdone', 'rtt', 'rlook', 'rown', 'rclosed', 'gnone'].includes(k))""")
+
+@test
+def before_the_day_the_reply_comes_before_the_whole_day(pw, base):
+    d = copy.deepcopy(PLAN); d['event']['parts'] = PARTS; d['event']['seatsReady'] = True
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=[event(data=d)], invites=[invite()])
+    c.page.clock.install(time='2027-06-01T08:00:00Z')
+    p = c.goto('/r/tokBeridze', wait='#guest:not([hidden]) h1')
+    assert order(p) == ['rhead', 'rnext', 'rseats', 'rform', 'rtt', 'rown'], order(p)
+    p.locator('[data-mid="g01"] .rc-yes').click(); p.locator('[data-mid="g09"] .rc-no').click()
+    p.click('.rsend'); p.wait_for_selector('#rdone')
+    assert "We'll save 1 seat." in p.inner_text('#rdoneh'), 'right after answering: the big thank-you'
+    p.reload(); p.wait_for_selector('#rdone')
+    assert p.inner_text('#rdoneh') == 'Your answer' and 'rcompact' in p.get_attribute('#rdone', 'class')
+    assert order(p) == ['rhead', 'rnext', 'rseats', 'rdone', 'rtt', 'rown'], order(p)
+    c.close()
+
+@test
+def on_the_day_the_seat_and_the_day_come_first(pw, base):
+    ans = {'members': {'g01': {'coming': True, 'meal': ''}, 'g09': {'coming': True, 'meal': ''}}, 'extras': [], 'allergies': '', 'message': ''}
+    d = copy.deepcopy(PLAN); d['event']['parts'] = PARTS; d['event']['seatsReady'] = True
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=[event(data=d)], invites=[invite(answer=ans)])
+    c.page.clock.install(time='2027-06-12T10:30:00Z')
+    p = c.goto('/r/tokBeridze', wait='#guest:not([hidden]) h1')
+    assert order(p) == ['rhead', 'rnext', 'rseats', 'rtt', 'rdone', 'rown'], order(p)
+    assert 'Answers are closed' in p.inner_text('#rdone')
+    c.close()

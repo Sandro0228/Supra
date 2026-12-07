@@ -10,6 +10,7 @@ import { fatal } from './boot.js';
    deadline itself (rsvp_answer); this page helps people answer and keeps their typing across language switches. */
 let REDIT = false,
   RSEEN = false, // the thank-you card has played its entrance: redraws (language, colours) don't replay it
+  RJUST = false, // GP4b: answered on this visit: the big thank-you; coming back later shows the answer compactly
   RBUSY = false,
   RERR = '';
 /* GP2b: a person link (migration 021) opens this page for one person; the household's page hands those links out.
@@ -134,11 +135,17 @@ function rsvpDone() {
   const inv = appState.R.invite,
     a = inv.answer || { members: {}, extras: [] },
     ex = a.extras || [],
-    n = inv.members.filter(m => a.members[m.id]?.coming).length + ex.length;
-  // The household's peak moment: everyone coming shines in the same gold glow as the guest page's seat reveal.
-  return `<section class="rdone${n ? ' rcoming' : ''}${RSEEN ? ' rseen' : ''}" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
-    <div class="rfaces" aria-hidden="true">${inv.members.map(m => `<span class="${a.members[m.id]?.coming ? 'ron' : 'rno'}">${portrait(m, 64)}</span>`).join('')}</div>
-    <div class="rdonehead"><h2 id="rdoneh">${n ? esc(tn('rsvpThanksYes', n)) : t('rsvpThanksNo')}</h2>${n ? `<p class="rlead">${t('rsvpSeeYou')}</p>` : ''}</div>
+    n = inv.members.filter(m => a.members[m.id]?.coming).length + ex.length,
+    big = RJUST;
+  // The household's peak moment, right after answering: everyone coming shines in the same gold glow as the guest
+  // page's seat reveal. Coming back later, the answer is a short summary under "Your answer" (GP4b).
+  return `<section class="rdone${big ? (n ? ' rcoming' : '') + (RSEEN ? ' rseen' : '') : ' rcompact'}" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
+    ${
+      big
+        ? `<div class="rfaces" aria-hidden="true">${inv.members.map(m => `<span class="${a.members[m.id]?.coming ? 'ron' : 'rno'}">${portrait(m, 64)}</span>`).join('')}</div>
+    <div class="rdonehead"><h2 id="rdoneh">${n ? esc(tn('rsvpThanksYes', n)) : t('rsvpThanksNo')}</h2>${n ? `<p class="rlead">${t('rsvpSeeYou')}</p>` : ''}</div>`
+        : `<h2 id="rdoneh">${t('rsvpYourAnswer')}</h2>`
+    }
     <ul class="rsum">${inv.members
       .map(m => {
         const x = a.members[m.id];
@@ -179,7 +186,8 @@ function nextParts() {
     ? [{ time: p ? `${p.hour}:${p.minute}` : '', name: '', place: ev.venue || '', map: ev.mapUrl }]
     : [];
 }
-function whatNext(now = Date.now()) {
+// Days until the wedding in Tbilisi (0 = today; the night after counts as the day until 04:00), or null without a date
+function dayOf(now = Date.now()) {
   const ev = appState.R.event;
   let day = ev.date;
   if (!day && ev.startsAt) {
@@ -187,10 +195,15 @@ function whatNext(now = Date.now()) {
     day = `${p.year}-${p.month}-${p.day}`;
   }
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
-  if (!d) return '';
+  if (!d) return null;
   const n = tbParts(new Date(now).toISOString()),
-    diff = Math.round((Date.UTC(+d[1], +d[2] - 1, +d[3]) - Date.UTC(+n.year, +n.month - 1, +n.day)) / 864e5),
-    late = diff === -1 && +n.hour < 4,
+    diff = Math.round((Date.UTC(+d[1], +d[2] - 1, +d[3]) - Date.UTC(+n.year, +n.month - 1, +n.day)) / 864e5);
+  return { n, diff, late: diff === -1 && +n.hour < 4 };
+}
+function whatNext(now = Date.now()) {
+  const dd = dayOf(now);
+  if (!dd) return '';
+  const { n, diff, late } = dd,
     ps = nextParts(),
     row = (lbl, x) => {
       const what = x.name || x.place || '';
@@ -431,6 +444,11 @@ function rsvpRender() {
         : !a || REDIT || unanswered()
           ? rsvpForm()
           : rsvpDone();
+  // GP4b: the page follows the day: what's next, your seat, your reply, then the whole day. From the wedding day on the
+  // reply (closed by then) moves below the day's parts.
+  const dd = dayOf(),
+    replyFirst = !dd || dd.diff > 0,
+    reply = appState.R.person?.kind === 'extra' && appState.R.replies !== false ? rsvpPlusOne() : body;
   $('#guest').innerHTML = `<div class="gwrap rwrap">
     <div class="glang" role="radiogroup" aria-label="${esc(t('language'))}">${[
       ['en', 'English'],
@@ -444,9 +462,10 @@ function rsvpRender() {
     <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${whatNext()}
-    ${parts.length ? rsvpParts(parts) : ''}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
-    ${appState.R.person?.kind === 'extra' && appState.R.replies !== false ? rsvpPlusOne() : body}
+    ${replyFirst ? reply : ''}
+    ${parts.length ? rsvpParts(parts) : ''}
+    ${replyFirst ? '' : reply}
     ${rsvpLook()}
     ${isPerson() || appState.R.replies === false || PLOCKED ? '' : ownPages()}
     ${poweredBy()}</div>`;
@@ -564,6 +583,7 @@ async function rsvpSend() {
   if (r.status === 'ok' || r.status === 'closed') {
     appState.R = r;
     REDIT = false;
+    RJUST = r.status === 'ok';
     appState.RD = rsvpDraftFrom(appState.R.invite.answer);
     rsvpRender();
     if (r.status === 'ok') toast(t('rsvpSaved'));

@@ -77,13 +77,15 @@ def page_holds_only_this_household(pw, base):
 def household_changes_its_mind(pw, base):
     ans = {'members': {'g01': {'coming': True, 'meal': 'meat'}, 'g09': {'coming': True, 'meal': ''}}, 'extras': [], 'allergies': '', 'message': ''}
     c, p = rsvp(pw, base, inv=invite(answer=ans))
-    assert "We'll save 2 seats" in p.inner_text('#rdoneh')
+    # GP4b: coming back, the answer is a short summary; the big thank-you is for right after answering
+    assert p.inner_text('#rdoneh') == 'Your answer' and p.locator('#rdone.rcompact .rfaces').count() == 0
+    assert p.locator('.rsum .ryes').count() == 2
     assert 'until 11 June 2027, 18:00' in p.inner_text('#rdone')       # 24 h before the start, Tbilisi time
     p.click('[data-rchange]')
     assert member(p, 'g01').locator('input[value=yes]').is_checked() and p.input_value('[data-meal=g01]') == 'meat'
     # cancelling keeps the old answer
     choose(p, 'g01', False); p.click('[data-rcancel]')
-    assert "We'll save 2 seats" in p.inner_text('#rdoneh')
+    assert p.inner_text('#rdoneh') == 'Your answer' and p.locator('.rsum .ryes').count() == 2
     p.click('[data-rchange]')
     choose(p, 'g01', False); choose(p, 'g09', False)
     assert p.inner_text('.rsend') == 'Save changes'
@@ -100,7 +102,7 @@ def answers_close_at_the_deadline(pw, base):
     ans = {'members': {'g01': {'coming': True, 'meal': ''}, 'g09': {'coming': False, 'meal': ''}}, 'extras': [], 'allergies': '', 'message': ''}
     c, p = rsvp(pw, base, inv=invite(answer=ans), ev=event(starts_at=iso(23)))
     assert 'Answers are closed' in p.inner_text('#rdone') and p.locator('[data-rchange]').count() == 0
-    assert "We'll save 1 seat." in p.inner_text('#rdoneh')
+    assert p.inner_text('#rdoneh') == 'Your answer' and p.locator('.rsum .ryes').count() == 1
     c.close()
     c, p = rsvp(pw, base, ev=event(starts_at=iso(23)))
     assert 'Answers are closed' in p.inner_text('.rclosed') and p.locator('#rform').count() == 0
