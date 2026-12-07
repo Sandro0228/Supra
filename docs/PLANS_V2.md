@@ -176,8 +176,10 @@ Plans first, because everything else depends on them.
     Standard and Pro paid once per wedding with no subscription, add-ons, photos from guests (who may send what, 30
     days then deleted), refunds (14 days before the wedding; the photo wall until the first photo), what stops when a
     plan is refunded, responsibility limited to what was paid for that wedding.
-- **P4** one browser test per combination (Free, Standard, Pro; with and without the photo wall), checking what the
-  couple and the guests see and what the server refuses.
+- **P4** (done): one browser test per combination (Free, Standard, Pro; with and without the photo wall) in
+  `tests/e2e/test_plan_matrix.py`, checking what the couple see (features, reply and family locks, card designs and
+  mark), what the server refuses (family links, replies), what guests see (RSVP form or the day, family page, "Made
+  with Supra") and the plan named in Your events.
 
 **The guest's own page (GP)**
 - **GP1** seat on the guest's page once the couple say seating is ready; person links on the server (`guest_links`);
