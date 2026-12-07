@@ -34,7 +34,7 @@ def saying_no_alone_keeps_the_household_pending(pw, base):
     c, p = rsvp(pw, base)
     tok = call(p, 'person_link', p_token='tokBeridze', p_member='g09')['token']
     j = call(p, 'rsvp_answer', p_token=tok, p_answer={'members': {'g09': {'coming': False}, 'g01': {'coming': True}}, 'message': 'x'})
-    assert j['status'] == 'ok' and j['person'] == {'kind': 'member', 'name': 'თეონა ბერიძე'}, j
+    assert j['status'] == 'ok' and (j['person']['kind'], j['person']['name']) == ('member', 'თეონა ბერიძე'), j
     s = stored(p)
     assert s['state'] == 'pending' and list(s['answer']['members']) == ['g09'] and s['answer']['message'] == '', s
     assert 'error' in call(p, 'rsvp_answer', p_token=tok, p_answer={'members': {'g01': {'coming': True}}})
@@ -49,7 +49,7 @@ def a_plus_one_link_works_by_name_and_shows_their_seat_once_in_the_plan(pw, base
     j = call(p, 'person_link', p_token='tokBeridze', p_extra='  nika  BERIDZE')
     assert j['status'] == 'ok', j
     g = call(p, 'rsvp_get', p_token=j['token'])
-    assert g['person'] == {'kind': 'extra', 'name': 'Nika Beridze'} and g['invite']['members'] == [] and g['seats'] == [], g
+    assert (g['person']['kind'], g['person']['name']) == ('extra', 'Nika Beridze') and not g['person']['colors'] and g['invite']['members'] == [] and g['seats'] == [], g
     assert g['invite']['answer']['extras'][0]['meal'] == 'meat' and 'ლაშა' not in json.dumps(g, ensure_ascii=False)
     assert call(p, 'rsvp_answer', p_token=j['token'], p_answer={'members': {}})['status'] == 'readonly'
     # the planner added Nika as g10 (invApply): the link now shows their seat
