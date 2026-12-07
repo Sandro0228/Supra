@@ -1,7 +1,7 @@
 import { $, UL, appState, esc, setDocLang, setLang, t, tn } from './core.js';
 import { toast } from './state.js';
 import { logSafe } from './panels.js';
-import { fmtDate } from './guest.js';
+import { fmtDate, poweredBy } from './guest.js';
 import { fatal } from './boot.js';
 import { parseQuickList } from './quicklist.js';
 /* G6c the family page (/f/<token>): relatives the couple sent a link to type or paste the guests from their side.
@@ -68,7 +68,7 @@ function famPageRender() {
           ${!closed && n.status === 'waiting' ? `<button type="button" class="linkbtn fback" data-fback="${esc(n.id)}">${t('fpTakeBack')}<span class="sr"> · ${esc(n.name)}</span></button>` : ''}</span></li>`
       )
       .join('')}</ul><p class="rnote">${t('fpSentHint')}</p></section>`;
-  h += `<footer class="gpowered"><span>${esc(t('poweredBy'))}</span>${window.SupraLogo({ kind: 'full', width: 100, alt: UL() === 'ka' ? '' : 'Supra', cls: 'gplogo' })}</footer></div>`;
+  h += `${poweredBy()}</div>`;
   $('#guest').innerHTML = h;
 }
 async function famSend() {

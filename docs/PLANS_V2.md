@@ -161,8 +161,9 @@ Plans first, because everything else depends on them.
   - **P2b** (done): card designs and the Supra mark by plan (`designOk`, `cardMark` in `js/access.js`): Free prints
     the classic design with a small "Made with Supra" under the QR code; Standard all five designs, no mark; the other
     designs stay visible with a lock and open the panel; a design the plan no longer has prints as classic, and the
-    choice stays in the plan. Still to do: "Made with Supra" on the guest pages by plan (`mark`), which needs
-    `public_plan` / `rsvp_get` / `family_get` to return it (a small migration, or added to 018 before it runs).
+    choice stays in the plan. "Made with Supra" on the guest pages by plan came with migration `019`:
+    `page_mark(token)` (any guest link) gives `full` (Free), `small` (Standard) or `none` (Pro); `poweredBy()` in
+    `js/guest.js` draws it on the guest, RSVP and family pages.
   - **P2c** the photo wall section in the planner (with PH1).
 - **P3** in three steps:
   - **P3a** (done): the pricing page (`pricing.html`, keys `pp*`): Free, Standard and Pro per wedding, the photo wall

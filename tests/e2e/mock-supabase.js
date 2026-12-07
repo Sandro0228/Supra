@@ -695,6 +695,20 @@
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
           // migration 017: the family page (only this link's names; 150 per link; duplicates skipped)
           if (fn === 'family_get' || fn === 'family_send' || fn === 'family_withdraw') return familyRpc(fn, args);
+          // migration 019: "Made with Supra" by plan for any guest link (guest page, invitation, family link)
+          if (fn === 'page_mark') {
+            const d = db(),
+              tk = args.p_token,
+              live = id => evs.find(e => e.id === id && !e.deleted_at),
+              inv = (d.invites || []).find(i => i.token === tk && !i.revoked),
+              fam = (d.family_links || []).find(l => l.token === tk),
+              ev =
+                evs.find(e => e.slug === tk && !e.deleted_at) ||
+                (inv && live(inv.event_id)) ||
+                (fam && live(fam.event_id));
+            if (cfg().markFail) return { data: null, error: { message: 'network' } };
+            return { data: ev ? featuresOf(ev).mark : null, error: null };
+          }
           // migration 017: a new link for the same family
           if (fn === 'rotate_family_link') {
             const d = db(),

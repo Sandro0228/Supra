@@ -143,12 +143,20 @@ async function boot() {
     return;
   }
   appState.SB = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  // 019: how a guest page shows "Made with Supra" (full on Free, small on Standard, none on Pro), asked alongside the
+  // page's own data; unknown (older database, network) = full
+  const markOf = tok =>
+    appState.SB.rpc('page_mark', { p_token: tok }).then(
+      r => (r.error ? null : r.data),
+      () => null
+    );
   // G6c: the family page (/f/<token>): only this link's names, no drawings
   const fm = path.match(/^\/f\/([\w-]+)/);
   if (fm) {
     appState.MODE = 'family';
     appState.FTOK = fm[1];
     appState.readOnly = true;
+    const mark = markOf(appState.FTOK);
     let r;
     try {
       const { data, error } = await appState.SB.rpc('family_get', { p_token: appState.FTOK });
@@ -164,6 +172,7 @@ async function boot() {
       return;
     }
     appState.F = r;
+    appState.MARK = await mark;
     appState.S = {
       event: {
         name: r.event?.name || '',
@@ -185,6 +194,7 @@ async function boot() {
     appState.MODE = 'rsvp';
     appState.RTOK = rm[1];
     appState.readOnly = true;
+    const mark = markOf(appState.RTOK);
     let r;
     try {
       const { data, error } = await appState.SB.rpc('rsvp_get', { p_token: appState.RTOK });
@@ -200,6 +210,7 @@ async function boot() {
       return;
     }
     appState.R = r;
+    appState.MARK = await mark;
     appState.RD = rsvpDraftFrom(appState.R.invite.answer);
     // only this household's drawings
     await loadImages(r.invite.members.flatMap(m => lookImages(portraitLook(m))));
@@ -226,11 +237,13 @@ async function boot() {
   if (slug) {
     appState.MODE = 'guest';
     appState.SLUG = slug;
+    const mark = markOf(slug);
     const { data, error } = await appState.SB.rpc('public_plan', { p_slug: slug });
     if (error || !data || !data.event) {
       fatal(t('fgUnavailable'));
       return;
     }
+    appState.MARK = await mark;
     appState.S = fromPublic(data);
     appState.readOnly = true;
   } else {
