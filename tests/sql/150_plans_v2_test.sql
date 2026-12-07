@@ -120,7 +120,7 @@ do $$ declare f jsonb; begin
   perform public.supra_grant('18181818-0000-0000-0000-000000000003', 'photos_more', 'grant', 'pv-ph-2', 29, 2000);
   perform public.supra_grant('18181818-0000-0000-0000-000000000003', 'photos_extend', 'grant', 'pv-ph-3', 19);
   f := public.supra_event_features('18181818-0000-0000-0000-000000000003');
-  assert (f->>'photoCap')::int = 4000 and f->>'photosUntil' = '2027-09-10', f::text;     -- 12 June + 30 + 90 days
+  assert (f->>'photoCap')::int = 4000 and f->>'photosUntil' = '2027-10-10', f::text;     -- 12 June + 30 + 90 days
   -- a design pack on Standard
   perform public.supra_grant('18181818-0000-0000-0000-000000000003', 'standard', 'grant', 'pv-std-3', 79);
   perform public.supra_grant('18181818-0000-0000-0000-000000000003', 'design_pack', 'grant', 'pv-pack-1', 19, null, 'garden');
