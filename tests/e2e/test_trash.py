@@ -61,8 +61,9 @@ def delete_forever_needs_the_typed_name(pw, base):
     assert p.locator('#fverr').count() == 0                            # error clears while typing
     p.click('#fvform [type=submit]')
     p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).events.length === 0")
-    p.wait_for_selector('#nform.first')                                # nothing left: first-run panel
-    assert p.locator('[data-trashtog]').count() == 0
+    # the first-run panel already shows while the only event is in the trash: wait for the trash itself to go
+    p.wait_for_selector('[data-trashtog]', state='detached')
+    assert p.locator('#nform.first').count() == 1                     # nothing left: first-run panel
     c.close()
 
 @test
