@@ -837,6 +837,175 @@
     put(d);
     return res({ status: 'ok', look: clean });
   }
+  // migrations 023 and 025 (PH1a, PH2a): the photo wall for guest links. Rows in mockdb.photos, file sizes in
+  // mockdb.photo_files (the files themselves in window.__mockFiles). mockcfg.photoNet: every photo call fails;
+  // mockcfg.uploadFail = n: the first n uploads fail (as on a bad signal).
+  const PHOTO_LIVE = 2 * 3600e3,
+    PHOTO_MAX = 5242880,
+    THUMB_MAX = 307200;
+  function photoWho(tk, dev) {
+    const d = db(),
+      evOf = id => d.events.find(e => e.id === id && !e.deleted_at),
+      l = (d.guest_links || []).find(o => o.token === tk && !o.revoked);
+    if (l) {
+      const inv = (d.invites || []).find(i => i.id === l.invite_id && !i.revoked),
+        ev = inv && evOf(inv.event_id),
+        per = ev ? personOf(inv, ev, l) : null;
+      return per ? { ev, kind: 'person', name: per.name, key: 'l:' + l.id, invite: inv.id, link: l.id } : null;
+    }
+    const inv = (d.invites || []).find(i => i.token === tk && !i.revoked),
+      iev = inv && evOf(inv.event_id);
+    if (iev) return { ev: iev, kind: 'household', name: inv.name, key: 'i:' + inv.id, invite: inv.id };
+    const ev = d.events.find(e => e.slug === tk && live(e));
+    return ev && /^[A-Za-z0-9_-]{16,64}$/.test(dev || '') ? { ev, kind: 'guest', key: 'd:' + dev } : null;
+  }
+  function photoWindow(ev) {
+    const day = ev.event_date || ev.data?.event?.date;
+    if (!day) return null;
+    const opens = Date.parse(day + 'T08:00:00+04:00');
+    return { opens, closes: opens + 19 * 3600e3 };
+  }
+  const photoPer = ev => {
+    const v = String(ev.data?.event?.photoPer ?? '');
+    return /^\d{1,4}$/.test(v) ? Math.max(1, Math.min(2000, +v)) : 200;
+  };
+  const photoLive = (p, now) =>
+    p.state === 'ready' || (p.state === 'pending' && now - Date.parse(p.created_at) < PHOTO_LIVE);
+  function photoRpc(fn, args) {
+    window.__mockCalls.push([fn, args]);
+    if (cfg().photoNet) return { data: null, error: { message: 'Failed to fetch' } };
+    const d = db(),
+      res = x => ({ data: x, error: null }),
+      bad = m => ({ data: null, error: { message: m, code: '22023' } }),
+      w = photoWho(args.p_token, args.p_device),
+      now = Date.now();
+    if (!w) return res({ status: 'unavailable' });
+    const ev = w.ev,
+      f = featuresOf(ev),
+      win = photoWindow(ev),
+      iso = t => new Date(t).toISOString(),
+      all = (d.photos = d.photos || []).filter(p => p.event_id === ev.id),
+      mine = all.filter(p => p.who_key === w.key);
+    if (fn === 'photo_info') {
+      if (!f.photos || !win) return res({ status: 'none' });
+      const span = { opens: iso(win.opens), closes: iso(win.closes) };
+      if (now < win.opens) return res({ status: 'soon', ...span });
+      if (now >= win.closes) return res({ status: 'closed', ...span });
+      const per = photoPer(ev);
+      return res({
+        status: 'open',
+        ...span,
+        sent: mine.filter(p => p.state === 'ready').length,
+        limit: per,
+        left: Math.max(0, per - mine.filter(p => photoLive(p, now)).length),
+        full: all.filter(p => photoLive(p, now)).length >= (f.photoCap || 0)
+      });
+    }
+    if (fn === 'photo_begin') {
+      if (!f.photos) return res({ status: 'locked' });
+      if (!win) return res({ status: 'closed' });
+      if (now < win.opens || now >= win.closes)
+        return res({ status: 'closed', opens: iso(win.opens), closes: iso(win.closes) });
+      if (!['image/jpeg', 'image/webp'].includes(args.p_type)) return bad('photos are JPEG or WebP');
+      if (!(args.p_bytes >= 1 && args.p_bytes <= PHOTO_MAX)) return bad('photo too large');
+      if (!(args.p_thumb_bytes >= 1 && args.p_thumb_bytes <= THUMB_MAX)) return bad('thumbnail too large');
+      if (all.filter(p => photoLive(p, now)).length >= (f.photoCap || 0)) return res({ status: 'full' });
+      const per = photoPer(ev);
+      if (mine.filter(p => photoLive(p, now)).length >= per) return res({ status: 'limit', limit: per });
+      if (mine.filter(p => now - Date.parse(p.created_at) < 3600e3).length >= 60)
+        return res({ status: 'rate_limited', retry_after: 3600 });
+      const id = crypto.randomUUID(),
+        ext = args.p_type === 'image/webp' ? 'webp' : 'jpg',
+        base = ev.id + '/' + id;
+      d.photos.push({
+        id,
+        event_id: ev.id,
+        path: base + '.' + ext,
+        thumb: base + '-t.' + ext,
+        kind: w.kind,
+        who_key: w.key,
+        invite_id: w.invite || null,
+        link_id: w.link || null,
+        by_name: w.name || null,
+        bytes: args.p_bytes,
+        thumb_bytes: args.p_thumb_bytes,
+        state: 'pending',
+        hidden: false,
+        created_at: iso(now)
+      });
+      put(d);
+      return res({ status: 'ok', id, bucket: 'photos', path: base + '.' + ext, thumb: base + '-t.' + ext });
+    }
+    const p = mine.find(x => x.id === args.p_id);
+    if (fn === 'photo_done') {
+      if (!p) return res({ status: 'unavailable' });
+      if (p.state === 'ready') return res({ status: 'ok' });
+      if (p.state !== 'pending') return res({ status: 'unavailable' });
+      const files = d.photo_files || {},
+        a = files[p.path],
+        b = files[p.thumb];
+      if (a === undefined || b === undefined) return res({ status: 'missing' });
+      if (a > PHOTO_MAX || b > THUMB_MAX) {
+        Object.assign(p, { state: 'deleted', deleted_at: iso(now) });
+        put(d);
+        return res({ status: 'too_large' });
+      }
+      Object.assign(p, { state: 'ready', ready_at: iso(now), bytes: Math.max(a, 1), thumb_bytes: Math.max(b, 1) });
+      put(d);
+      return res({ status: 'ok' });
+    }
+    if (fn === 'photo_mine')
+      return res({
+        status: 'ok',
+        photos: mine
+          .filter(x => x.state === 'ready')
+          .sort((x, y) => (x.created_at < y.created_at ? 1 : -1))
+          .map(x => ({ id: x.id, at: x.created_at }))
+      });
+    if (fn === 'photo_delete') {
+      if (!p || p.state === 'deleted') return res({ status: 'unavailable' });
+      Object.assign(p, { state: 'deleted', deleted_at: iso(now) });
+      put(d);
+      return res({ status: 'ok' });
+    }
+    return { data: null, error: { message: 'unknown rpc' } };
+  }
+  // Supabase Storage: uploads only into a slot photo_begin made in the last two hours (023's policy), never twice
+  const storage = {
+    from(bucket) {
+      return {
+        async upload(name, file, opts) {
+          await sleep(cfg().uploadDelay || 0);
+          window.__mockCalls.push(['upload', bucket, name, (opts && opts.contentType) || null]);
+          const c = cfg();
+          window.__mockUploadsFailed = window.__mockUploadsFailed || 0;
+          if (c.uploadFail && window.__mockUploadsFailed < c.uploadFail) {
+            window.__mockUploadsFailed++;
+            return { data: null, error: { message: 'Failed to fetch' } };
+          }
+          const d = db(),
+            now = Date.now(),
+            slot =
+              bucket === 'photos' &&
+              (d.photos || []).some(
+                p =>
+                  (p.path === name || p.thumb === name) &&
+                  p.state === 'pending' &&
+                  now - Date.parse(p.created_at) < PHOTO_LIVE
+              );
+          if (!slot)
+            return { data: null, error: { message: 'new row violates row-level security policy', statusCode: '403' } };
+          d.photo_files = d.photo_files || {};
+          if (name in d.photo_files)
+            return { data: null, error: { message: 'The resource already exists', statusCode: '409' } };
+          d.photo_files[name] = file && file.size !== undefined ? file.size : 0;
+          (window.__mockFiles = window.__mockFiles || {})[name] = file;
+          put(d);
+          return { data: { path: name, fullPath: bucket + '/' + name }, error: null };
+        }
+      };
+    }
+  };
   // migration 021 (GP2a): the household asks for a person's link (Standard; the same link again if one exists)
   function personLink(args) {
     const d = db(),
@@ -880,10 +1049,13 @@
     createClient() {
       return {
         from: q,
+        storage,
         async rpc(fn, args) {
           await sleep(cfg().rpcDelay || 0);
           const evs = db().events;
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
+          if (['photo_info', 'photo_begin', 'photo_done', 'photo_mine', 'photo_delete'].includes(fn))
+            return photoRpc(fn, args);
           if (fn === 'person_link') return personLink(args);
           if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person
