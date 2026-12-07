@@ -184,8 +184,12 @@ Plans first, because everything else depends on them.
 **The guest's own page (GP)**
 - **GP1** (done, migration 020): "Seating is ready" in the Invitations tab; the invitation page then shows the
   household's tables and seats (plus-ones already in the plan, tablemates when the guest page shows them), on every plan.
-- **GP2** person links on the server (`guest_links`, migration) for each person and plus-one, sent from the household
-  page.
+- **GP2** links for each person and plus-one, in three steps:
+  - **GP2a** (done, migration 021): `guest_links` on the server; the household asks `person_link` for a member's or a
+    plus-one's link (Standard); a person link shows that person only, a member answers only for themselves, a
+    plus-one's link shows their seat once the planner adds them and doesn't answer.
+  - **GP2b** the household page: "Send Ana her own page" (share or copy); the person page shows one person.
+  - **GP2c** the planner: each invitation's person links (turn off, new link); "has their own link" on the guest.
 - **GP3** the guest's character with colour changes.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
 
