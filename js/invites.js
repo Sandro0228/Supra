@@ -382,6 +382,9 @@ function invPanel() {
       ${n ? '' : `<p class="small muted">${guestsOnly().length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
   }
   h += `<div class="row"><button type="button" class="btn" data-card="open">${t('cardOpen')}</button></div>`;
+  // GP1: each invitation page shows where its guests sit, once the couple say so (migration 020); on every plan
+  h += `<div class="field"><label class="check"><input type="checkbox" id="rs-seats"${e.seatsReady ? ' checked' : ''}> ${t('invSeatsReady')}</label>
+    <p class="small muted">${t('invSeatsHint')}</p></div>`;
   if (L.length) {
     const q = skel(INV.q),
       list = L.filter(
@@ -716,6 +719,13 @@ function invSettingChange(e) {
       appState.S.event.rsvp = rsvpOf(appState.S.event);
       fn(appState.S.event.rsvp);
     });
+  if (id === 'rs-seats') {
+    commit(() => {
+      if (el.checked) appState.S.event.seatsReady = true;
+      else delete appState.S.event.seatsReady;
+    });
+    return true;
+  }
   if (id === 'rs-open') {
     set(r => (r.open = el.checked));
     return true;
