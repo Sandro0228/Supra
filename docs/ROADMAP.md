@@ -47,6 +47,7 @@ Phones and follow-ups (2026-12-03):
 - Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
 
 ### Waiting on the owner
+- At launch, after testing with friends: the Supabase Pro plan, the domain and an email service (`docs/PLANS_V2.md` section 8).
 - Run migration `017_family_links.sql` (G6), then merge #87 and the G6d/G6e PRs after it; schedule `supra_purge_family_names()` with pg_cron.
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
@@ -55,6 +56,12 @@ Phones and follow-ups (2026-12-03):
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
 
 ### Next, in small steps (one PR each)
+Plans v2 (proposal 2026-12-07, details and open questions in `docs/PLANS_V2.md`): Free (1 event, 40 guests), Standard 79 ₾ and Pro 99 ₾, paid per wedding, the photo wall as an add-on on any plan (69 ₾, 2,000 photos; more room 29 ₾ / 49 ₾; 3 more months 19 ₾), design packs 19 ₾; a Business plan for halls after launch; locked features shown with their price, checked by the server; guests see only what the couple bought.
+- **P1–P4** plans: migration 018 (feature checks), locks in the planner, pricing/terms/account pages, a test for every plan combination.
+- **GP1–GP4** the guest's own page, grown from the RSVP page: personal links (no logins), their seat once seating is ready, links for each person and plus-one, character colours.
+- **PH1–PH4** the photo wall (needs the Supabase Pro plan): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
+- **X1–X2** design packs and the animated invitation opening.
+
 Easy guest list:
 - **G6 Families add their own guests** through a link and the couple approves (split agreed 2026-12-04; any number of links, each with a label and a side; a family sees only what its link sent; names, groups and households only; up to 150 names per link):
   - **G6a** ✅ (2026-12-04, migration `017_family_links.sql` waiting for the owner to run it) `family_links` and `family_names` (owner-only), `family_get` / `family_send` / `family_withdraw` for the family page (only this link's names; 150 per link, 30 sends an hour, duplicates skipped), `rotate_family_link`, trashed events and turned-off links stop taking names, `supra_purge_family_names()` 90 days after the wedding (schedule with pg_cron); SQL tests; privacy page.
