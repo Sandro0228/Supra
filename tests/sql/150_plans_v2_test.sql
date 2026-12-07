@@ -128,7 +128,7 @@ do $$ declare f jsonb; begin
   assert f->'packs' = '["garden"]' and f->>'designs' = 'standard', f::text;
   begin perform public.supra_grant('18181818-0000-0000-0000-000000000003', 'photos_more', 'grant', 'pv-bad', 29);
         raise exception 'photos_more without qty';
-  exception when raise_exception then assert sqlerrm = 'photos_more needs qty', sqlerrm; end;
+  exception when invalid_parameter_value then assert sqlerrm = 'photos_more needs qty', sqlerrm; end;
   raise notice 'ok G Pro, design packs and the photo wall (2,000 photos, more room, 30 + 90 days)';
 end $$;
 
