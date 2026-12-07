@@ -62,6 +62,15 @@ function guestMeta() {
   }
   m.content = t('fgMeta', { event: appState.S.event.name || 'Supra' });
 }
+/* "Made with Supra" under the guest pages (guest page, RSVP, family page) by the wedding's plan (019): 'full' on Free,
+   'small' on Standard, 'none' on Pro. Guests get it from page_mark(token) (appState.MARK); the organiser's preview
+   follows the plan the planner loaded. Unknown = full, as before plans. */
+function poweredBy() {
+  const m = (appState.MODE === 'edit' ? appState.ACCESS?.features?.mark : appState.MARK) || 'full';
+  if (m === 'none') return '';
+  const small = m === 'small';
+  return `<footer class="gpowered${small ? ' small' : ''}"><span>${esc(t('poweredBy'))}</span>${SupraLogo({ kind: 'full', width: small ? 64 : 100, alt: UL() === 'ka' ? '' : 'Supra', cls: 'gplogo' })}</footer>`;
+}
 function guestRender() {
   document.body.classList.add('guestmode');
   guestMeta();
@@ -89,7 +98,7 @@ function guestRender() {
     </form>
     <div id="gres" class="gres" aria-live="polite"></div><div id="gmap" class="gmap" tabindex="-1"></div>
     ${appState.MODE === 'edit' ? `<button type="button" class="linkbtn" data-gback>${t('fgBack')}</button>` : ''}
-    <footer class="gpowered"><span>${esc(t('poweredBy'))}</span>${SupraLogo({ kind: 'full', width: 100, alt: UL() === 'ka' ? '' : 'Supra', cls: 'gplogo' })}</footer></div>`;
+    ${poweredBy()}</div>`;
   guestShow();
 }
 function guestStatusMsg(st) {
@@ -383,4 +392,4 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 
-export { GERR, fmtDate, gDate, guestClick, route, setGuestErr };
+export { GERR, fmtDate, gDate, guestClick, poweredBy, route, setGuestErr };

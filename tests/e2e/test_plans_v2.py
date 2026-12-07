@@ -176,3 +176,31 @@ def the_account_page_lists_plans_and_add_ons(pw, base):
     c = Ctx(pw, base, events=ev(plan='free'), extra="localStorage.setItem('supra.lang','ka');"); p = c.goto('/account', '#ac-plans')
     assert 'შენი ქორწილები უფასო გეგმაზეა' in p.inner_text('.acsec:has(#ac-plans)')
     c.close()
+
+def guest_page(pw, base, plan, **kw):
+    e = ev(plan=plan, guest_page=True, share_status='published')[0]
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=[e], **kw)
+    p = c.goto('/e/guestcode1', wait='#guest:not([hidden]) .gfind')
+    return c, p
+
+@test
+def made_with_supra_under_the_guest_pages_by_plan(pw, base):
+    for plan, want in (('free', 'full'), ('pass', 'small'), ('pro', 'none'), ('business', 'none')):
+        c, p = guest_page(pw, base, plan)
+        n, small = p.locator('.gpowered').count(), p.locator('.gpowered.small').count()
+        assert (n, small) == {'full': (1, 0), 'small': (1, 1), 'none': (0, 0)}[want], (plan, n, small)
+        assert not c.errors, c.errors
+        c.close()
+    # the invitation page and the family page follow the same rule
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=[event(plan='pro')], invites=[invite()])
+    p = c.goto('/r/tokBeridze', wait='#guest:not([hidden]) h1'); assert p.locator('.gpowered').count() == 0
+    c.close()
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=ev(plan='pass'), extra=seed([LINK]))
+    p = c.goto('/f/tokFam', wait='#guest:not([hidden]) h1'); assert p.locator('.gpowered.small').count() == 1
+    c.close()
+
+@test
+def without_an_answer_the_guest_page_keeps_the_full_mark(pw, base):
+    c, p = guest_page(pw, base, 'pro', cfg={'markFail': True})
+    assert p.locator('.gpowered').count() == 1 and p.locator('.gpowered.small').count() == 0
+    c.close()

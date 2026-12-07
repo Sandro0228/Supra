@@ -2,7 +2,7 @@ import { $, MEAL_LBL, UL, appState, esc, setLang, t, tn, uid, setDocLang } from 
 import { toast } from './state.js';
 import { logSafe, portrait } from './panels.js';
 import { fname, offerFile } from './files.js';
-import { fmtDate } from './guest.js';
+import { fmtDate, poweredBy } from './guest.js';
 import { fatal } from './boot.js';
 /* The household RSVP page (/r/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- RSVP: /r/<token> ----------------
@@ -187,7 +187,7 @@ function rsvpRender() {
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${parts.length ? rsvpParts(parts) : ''}
     ${body}
-    <footer class="gpowered"><span>${esc(t('poweredBy'))}</span>${SupraLogo({ kind: 'full', width: 100, alt: UL() === 'ka' ? '' : 'Supra', cls: 'gplogo' })}</footer></div>`;
+    ${poweredBy()}</div>`;
 }
 function rsvpInput(e) {
   const el = e.target;
