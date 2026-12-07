@@ -164,8 +164,13 @@ Plans first, because everything else depends on them.
     choice stays in the plan. Still to do: "Made with Supra" on the guest pages by plan (`mark`), which needs
     `public_plan` / `rsvp_get` / `family_get` to return it (a small migration, or added to 018 before it runs).
   - **P2c** the photo wall section in the planner (with PH1).
-- **P3** pricing page, "Your events" (the plan pill), the Account page (plans and add-ons bought), and the terms
-  (#90 reworked to the new plans).
+- **P3** in three steps:
+  - **P3a** (done): the pricing page (`pricing.html`, keys `pp*`): Free, Standard and Pro per wedding, the photo wall
+    as its own add-on card ("coming soon") with more room and longer keeping, design packs, and FAQ answers on
+    subscriptions and on halls and planners.
+  - **P3b** "Your events" (the plan pill, the one-free-wedding message) and the Account page (plans and add-ons
+    bought), in `dash.js`.
+  - **P3c** the terms (#90 reworked to the new plans; the owner decides refunds and notice periods).
 - **P4** one browser test per combination (Free, Standard, Pro; with and without the photo wall), checking what the
   couple and the guests see and what the server refuses.
 

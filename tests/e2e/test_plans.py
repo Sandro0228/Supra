@@ -115,10 +115,15 @@ def dashboard_shows_each_events_plan(pw, base):
 def pricing_page_in_both_languages(pw, base):
     c = Ctx(pw, base, session=False); p = c.goto('/pricing', '.plans')
     txt = p.inner_text('.plans')
-    assert '79 ₾' in txt and '99 ₾' in txt and 'Up to 40 guests' in txt
-    assert p.locator('.plan').count() == 3 and p.locator('.plan.best').count() == 1
+    assert '79 ₾' in txt and '99 ₾' in txt and 'One wedding, up to 40 guests' in txt and 'a month' not in txt
+    assert p.locator('.plan').count() == 3 and p.inner_text('.plan.best h2') == 'Standard'
+    # Plans v2: the photo wall is its own add-on, for any plan
+    ph = p.inner_text('.addon')
+    assert 'Photo wall' in ph and '69 ₾' in ph and 'Coming soon' in ph and '29 ₾' in ph and '49 ₾' in ph and '19 ₾' in ph
+    assert p.locator('.faq details').count() == 6
     p.click('[data-lang=ka]')
-    assert 'ღონისძიების პაკეტი' in p.inner_text('.plans') and p.evaluate('document.documentElement.lang') == 'ka'
+    assert 'ერთი ქორწილი, 40 სტუმრამდე' in p.inner_text('.plans') and 'ფოტოკედელი' in p.inner_text('.addon')
+    assert p.evaluate('document.documentElement.lang') == 'ka'
     assert p.evaluate("document.activeElement.dataset.lang") == 'ka'
     p.click('#theme'); assert p.evaluate("document.documentElement.dataset.theme") in ('dark', 'light')
     assert not c.errors, c.errors
