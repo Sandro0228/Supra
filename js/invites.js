@@ -74,6 +74,7 @@ async function invLoad() {
     if (b.error) throw b.error;
     INV.list = a.data || [];
     INV.log = b.data || [];
+    await plLoad();
   } catch (e) {
     logSafe('invites', e);
     INV.err = t('invLoadErr');
@@ -90,6 +91,55 @@ function invRender(focus) {
   if (el && el !== document.activeElement) el.focus({ preventScroll: true });
 }
 const invById = id => (INV.list || []).find(i => i.id === id);
+/* GP2c: person links (migration 021) of this wedding, for the invitation form and the guest card. */
+async function plLoad() {
+  const { data, error } = await appState.SB.from('guest_links').select('*').eq('event_id', appState.ROW.id);
+  if (error) logSafe('guest_links', error);
+  INV.links = error ? [] : data || [];
+}
+const plOf = (inv, p) =>
+  (INV.links || []).find(
+    l => l.invite_id === inv.id && (p.gid ? l.gid === p.gid : l.extra_name && skel(l.extra_name) === skel(p.name))
+  );
+// The people of one invitation who can have their own link: its members, then the plus-ones it named
+function plPeople(inv) {
+  return [
+    ...(inv.members || [])
+      .filter(id => appState.S.guests[id])
+      .map(id => ({ key: 'm:' + id, gid: id, name: appState.S.guests[id].name })),
+    ...(inv.answer?.extras || []).map((x, i) => ({ key: 'x:' + i, name: x.name }))
+  ];
+}
+// A guest's own link (a member's, or a plus-one's the planner added: rsvpExtra), when it is on
+function plOfGuest(gid) {
+  const x = appState.S.rsvpExtra && appState.S.rsvpExtra[gid];
+  return (INV.links || []).find(
+    l =>
+      !l.revoked && (x ? l.invite_id === x.inv && l.extra_name && skel(l.extra_name) === skel(x.name) : l.gid === gid)
+  );
+}
+function plSection(inv) {
+  if (!feat('personLinks')) return lockBox('people');
+  const ps = plPeople(inv);
+  if (!ps.length) return '';
+  const b = (k, id, label, cls = '') =>
+    `<button type="button" class="btn sm ${cls}" data-inv="${k}" data-id="${esc(id)}">${label}</button>`;
+  return `<section class="invown" aria-labelledby="ipl-h"><h4 id="ipl-h">${t('plinksH')}</h4><p class="small muted">${t('plinksHint')}</p>
+    <ul>${ps
+      .map(p => {
+        const l = plOf(inv, p);
+        return `<li><span class="plname">${esc(p.name)}${l ? ` <span class="pill${l.revoked ? ' invno' : ' invok'}">${t(l.revoked ? 'plinkOff' : 'plinkOn')}</span>` : ''}</span><div class="row">${
+          !l
+            ? b('pl-make', p.key, t('plinkMake'))
+            : `${l.revoked ? '' : b('pl-copy', l.id, t('plinkCopy'))}${b(l.revoked ? 'pl-on' : 'pl-off', l.id, t(l.revoked ? 'plinkTurnOn' : 'plinkTurnOff'))}${l.revoked ? '' : b('pl-rot', l.id, t('plinkNew'))}`
+        }</div>${
+          l && INV.confirm === 'pl-rot' && INV.plId === l.id
+            ? `<div class="confirm" role="group" aria-label="${esc(t('plinkNewQ', { name: p.name }))}"><span>${esc(t('plinkNewQ', { name: p.name }))}</span><div class="row">${b('pl-rot-yes', l.id, t('invRotateYes'), 'primary')}${b('nope', '', t('keepIt'))}</div></div>`
+            : ''
+        }</li>`;
+      })
+      .join('')}</ul></section>`;
+}
 function invPut(row) {
   const L = INV.list || (INV.list = []),
     k = L.findIndex(i => i.id === row.id);
@@ -332,6 +382,7 @@ function invForm() {
     <p class="small muted">${t('invContactsHint')}</p>
     <p class="err" id="if-err" role="alert">${esc(INV.formErr)}</p>
     <div class="row">${btn('save', t('invSave'), 'primary')}${btn('cancel', t('cancel'))}</div>
+    ${f.id && invById(f.id) ? plSection(invById(f.id)) : ''}
     ${
       f.id
         ? `<div class="row invmore">${btn('rotate', t('invNewLink'))}${btn(f.revoked ? 'unrevoke' : 'revoke', f.revoked ? t('invLinkOn') : t('invLinkOff'))}${btn('del', t('invDelete'), 'danger')}</div>
@@ -513,6 +564,7 @@ async function invSaveForm() {
 }
 async function invAct(k, id) {
   const f = INV.form;
+  if (k.startsWith('pl-')) return plAct(k, id);
   switch (k) {
     case 'reload':
       INV.list = null;
@@ -637,6 +689,64 @@ async function invAct(k, id) {
       invRender('[data-inv="clear"]');
       return;
     }
+  }
+}
+/* GP2c: the couple make, copy, turn off and renew person links from an invitation's form. */
+async function plAct(k, id) {
+  const inv = INV.form && invById(INV.form.id);
+  if (!inv) return;
+  const l = (INV.links || []).find(x => x.id === id),
+    fail = e => {
+      logSafe('plink', e);
+      toast(t('invSaveErr'));
+    };
+  if (k === 'pl-make') {
+    const p = plPeople(inv).find(x => x.key === id);
+    if (!p) return;
+    const args = { p_token: inv.token };
+    if (p.gid) args.p_member = p.gid;
+    else args.p_extra = p.name;
+    const { data, error } = await appState.SB.rpc('person_link', args);
+    if (error || !data || data.status !== 'ok') {
+      if (data?.status === 'locked') return paywall('people');
+      return fail(error || data);
+    }
+    await plLoad();
+    toast(t('plinkMade', { name: p.name }));
+    invRender(`[data-inv="pl-copy"]`);
+    return;
+  }
+  if (!l) return;
+  if (k === 'pl-copy') {
+    const u = `${location.origin}/r/${l.token}`;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(
+      () => toast(t('plinkCopied')),
+      () => toast(t('copyFail', { url: u }))
+    );
+    return;
+  }
+  if (k === 'pl-off' || k === 'pl-on') {
+    const off = k === 'pl-off',
+      { error } = await appState.SB.from('guest_links').update({ revoked: off }).eq('id', l.id);
+    if (error) return fail(error);
+    l.revoked = off;
+    toast(t(off ? 'plinkOffDone' : 'plinkOnDone'));
+    invRender(`[data-inv="${off ? 'pl-on' : 'pl-off'}"][data-id="${l.id}"]`);
+    return;
+  }
+  if (k === 'pl-rot') {
+    INV.confirm = 'pl-rot';
+    INV.plId = l.id;
+    invRender(`[data-inv="pl-rot-yes"]`);
+    return;
+  }
+  if (k === 'pl-rot-yes') {
+    INV.confirm = null;
+    const { data, error } = await appState.SB.rpc('rotate_person_link', { p_link: l.id });
+    if (error) return fail(error);
+    l.token = data;
+    toast(t('plinkNewDone'));
+    invRender(`[data-inv="pl-rot"][data-id="${l.id}"]`);
   }
 }
 /* Returns true when the event was the Invitations tab's, so the planner's own handlers skip it. */
@@ -868,6 +978,7 @@ export {
   invGuestStatus,
   invInput,
   invOfGuest,
+  plOfGuest,
   invPanel,
   invRefresh,
   invSeatedNo,

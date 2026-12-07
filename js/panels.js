@@ -33,7 +33,17 @@ import { P, T, V, headName, hist, tName, toast, where } from './state.js';
 import { arrangeDefaults, arrangePreview, ruleBroken } from './layout.js';
 import { isPhone, keepView } from './actions.js';
 import { fmtDate } from './guest.js';
-import { INV, INV_AT, invGuestStatus, invOfGuest, invPanel, invRefresh, invSeatedNo, okMapUrl } from './invites.js';
+import {
+  INV,
+  INV_AT,
+  invGuestStatus,
+  invOfGuest,
+  invPanel,
+  invRefresh,
+  invSeatedNo,
+  okMapUrl,
+  plOfGuest
+} from './invites.js';
 import { needsPass, paywall, planMeter } from './access.js';
 import { historyBody } from './history.js';
 import { groupHintBox } from './groups.js';
@@ -885,7 +895,7 @@ function renderRight() {
       const iv = invOfGuest(G.id),
         st = invGuestStatus(G.id);
       return iv
-        ? `<p class="small invg">${esc(t('invGuestLine', { name: iv.name }))} <span class="pill${st === 'yes' ? ' invok' : st === 'no' ? ' invno' : ''}">${t(st === 'yes' ? 'invSt_coming' : st === 'no' ? 'invSt_declined' : 'invSt_pending')}</span></p>`
+        ? `<p class="small invg">${esc(t('invGuestLine', { name: iv.name }))} <span class="pill${st === 'yes' ? ' invok' : st === 'no' ? ' invno' : ''}">${t(st === 'yes' ? 'invSt_coming' : st === 'no' ? 'invSt_declined' : 'invSt_pending')}</span>${plOfGuest(G.id) ? ` <span class="pill">${t('plinkHas')}</span>` : ''}</p>`
         : '';
     })()}
     <label class="field"><span class="lbl">${t('name')}</span><input id="g-name" class="inp" value="${esc(G.name)}"></label>
