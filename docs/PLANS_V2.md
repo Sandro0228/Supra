@@ -190,7 +190,8 @@ Plans first, because everything else depends on them.
     plus-one's link shows their seat once the planner adds them and doesn't answer.
   - **GP2b** (done): the household page's "Their own pages" (share, WhatsApp, copy); a member's page asks only them; a
     plus-one's page says they are on the list; a household with someone unanswered is asked the rest.
-  - **GP2c** the planner: each invitation's person links (turn off, new link); "has their own link" on the guest.
+  - **GP2c** (done): the planner's invitation form lists its person links (make, copy, turn off and on, new link;
+    locked with its price on Free); the guest card says "Has their own link".
 - **GP3** the guest's character with colour changes.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
 
