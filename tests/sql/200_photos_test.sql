@@ -170,7 +170,7 @@ end $$;
 reset role;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set role authenticated;
-do $$ declare j jsonb; id uuid := (select v::uuid from ft where k = 'id'); begin
+do $$ declare j jsonb; begin
   assert (select count(*) from public.photos where id = (select v::uuid from ft where k = 'id')) = 1, 'owner reads';
   assert (select count(*) from storage.objects where bucket_id = 'photos'
            and name in ((select v from ft where k = 'path'), (select v from ft where k = 'thumb'))) = 2, 'owner reads files';
