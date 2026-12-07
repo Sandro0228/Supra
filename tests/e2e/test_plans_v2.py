@@ -1,5 +1,6 @@
 """P1 Plans v2 (migration 018, mirrored by the mock): what each plan gives a wedding. Free: one wedding per account,
 invitations that show the day but take no replies, no family links. Standard and up: replies and family links."""
+import json
 from harness import Ctx, test
 from test_plans import ev, editor
 from test_rsvp import event, invite
@@ -144,4 +145,34 @@ def a_design_the_plan_lost_prints_as_classic(pw, base):
     c, p = card_designer(pw, base, 'free', data=d)
     assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true'
     assert p.evaluate("window.__supraState().event.card.design") == 'garden'     # the choice stays in the plan
+    c.close()
+
+def ents(rows):
+    return ("const d = JSON.parse(localStorage.getItem('mockdb')); d.entitlements = %s;"
+            "localStorage.setItem('mockdb', JSON.stringify(d));") % json.dumps(rows)
+def ent(kind, event='ev1', qty=None, item=None):
+    return dict(kind=kind, event_id=event, status='active', starts_at='2026-01-01', ends_at=None, qty=qty, item=item)
+
+@test
+def your_events_names_each_weddings_plan_and_the_photo_wall(pw, base):
+    evs = ev(plan='free') + [dict(ev(plan='pass')[0], id='ev2', slug='s2', name='Ana & Luka'),
+                             dict(ev(plan='pro')[0], id='ev3', slug='s3', name='Mari & Dato')]
+    c = Ctx(pw, base, events=evs, extra=ents([ent('photos', 'ev1')])); p = c.goto('/', '.ev')
+    pills = p.locator('.pill.plan').all_inner_texts()
+    assert 'Standard' in pills and 'Pro' in pills and 'Photo wall' in pills and any(x.startswith('Free') for x in pills), pills
+    assert 'Event pass' not in pills and 'Business' not in pills
+    c.close()
+    c = Ctx(pw, base, events=ev(plan='business')); p = c.goto('/', '.ev')
+    assert p.locator('.pill.plan').all_inner_texts() == ['Business']
+    c.close()
+
+@test
+def the_account_page_lists_plans_and_add_ons(pw, base):
+    rows = [ent('photos'), ent('photos_more', qty=2000), ent('photos_extend'), ent('design_pack', item='Garden')]
+    c = Ctx(pw, base, events=ev(plan='pro'), extra=ents(rows)); p = c.goto('/account', '#ac-plans')
+    txt = p.inner_text('.aclist')
+    assert 'Pro · Photo wall, 4,000 photos · album kept 3 more months · design pack “Garden”' in txt, txt
+    c.close()
+    c = Ctx(pw, base, events=ev(plan='free'), extra="localStorage.setItem('supra.lang','ka');"); p = c.goto('/account', '#ac-plans')
+    assert 'შენი ქორწილები უფასო გეგმაზეა' in p.inner_text('.acsec:has(#ac-plans)')
     c.close()
