@@ -6,8 +6,11 @@ import { modal } from './files.js';
    answers are never blocked, so nobody loses work. Part of the planner (app.html); see js/README.md. */
 
 const FREE_LIMIT = 40;
-const PASS_PRICE = 79,
-  PRO_PRICE = 99;
+// Plans v2 (docs/PLANS_V2.md): paid once per wedding. Keep in step with dash.js, pricing.html and the SQL comments.
+const STANDARD_PRICE = 79,
+  PRO_PRICE = 99,
+  PHOTOS_PRICE = 69;
+const PASS_PRICE = STANDARD_PRICE; // 011's event pass is Standard
 
 // appState.ACCESS = {plan: 'free'|'pass'|'pro', limit, guests}. Unknown (older database, network) = no limit.
 async function loadAccess() {
@@ -38,18 +41,53 @@ function planMeter() {
   return `<div class="planmeter${full ? ' full' : ''}"><div class="pmtop"><span>${esc(t('plFreeCount', { n, max }))}</span><button type="button" class="btn sm${full ? ' primary' : ''}" data-act="getpass">${esc(t('plGetPass'))}</button></div><div class="pmbar" role="progressbar" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(n, max)}" aria-label="${esc(t('plFreeCount', { n, max }))}"><i style="width:${Math.min(100, Math.round((n / max) * 100))}%"></i></div></div>`;
 }
 
-// why: 'limit' (adding guests), 'publish' (guest page), 'invite' (RSVP links) or 'info' (opened from the meter).
+/* P2: one panel to get a plan, opened from the meter, a lock or a refusal. why: 'limit' (adding guests), 'publish'
+   (guest page), 'invite' (invitation links), 'replies', 'families', 'photos' or 'info'. It shows the plans this wedding
+   doesn't have yet, the one that answers `why` first and marked; the photo wall is an add-on on any plan. */
+const PLAN_ORDER = { free: 0, standard: 1, pro: 2, business: 3 };
+const planNow = () => appState.ACCESS?.features?.plan || (isFree() ? 'free' : appState.ACCESS ? 'standard' : '');
+const lockSvg =
+  '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function planCard(k, rec) {
+  const perks = { standard: [1, 2, 3, 4], pro: [1, 2, 3, 4], photos: [1, 2, 3] }[k];
+  const key = { standard: 'plStd', pro: 'plProN', photos: 'plPh' }[k];
+  const price = { standard: STANDARD_PRICE, pro: PRO_PRICE, photos: PHOTOS_PRICE }[k];
+  return `<div class="passcard${rec ? ' rec' : ''}" data-plan="${k}"><div class="passhead"><span class="passname">${esc(t(key))}${rec ? ` <span class="chip small">${esc(t('plRec'))}</span>` : ''}</span><span class="passprice">${esc(t('plPrice', { p: price }))}</span></div>
+      <p class="muted small">${esc(t(k === 'photos' ? 'plPhSub' : 'plOnce'))}</p>
+      <ul class="ticks2">${perks.map(i => `<li>${esc(t(key + i))}</li>`).join('')}</ul></div>`;
+}
 function paywall(why) {
   const mail = (window.SUPRA_CONFIG || {}).supportEmail || '';
-  const reason = why === 'publish' ? 'plWhyPublish' : why === 'invite' ? 'plWhyInvite' : 'plWhyLimit';
-  modal(`<h2>${esc(t(why === 'info' ? 'plTitleInfo' : 'plTitle', { max: guestLimit() }))}</h2>
-    ${why === 'info' ? '' : `<p>${esc(t(reason, { max: guestLimit() }))}</p>`}
-    <div class="passcard"><div class="passhead"><span class="passname">${esc(t('plPass'))}</span><span class="passprice">${esc(t('plPrice', { p: PASS_PRICE }))}</span></div>
-      <p class="muted">${esc(t('plPassSub'))}</p>
-      <ul class="ticks2"><li>${esc(t('plPerk1'))}</li><li>${esc(t('plPerk2'))}</li><li>${esc(t('plPerk3'))}</li></ul></div>
-    <p class="muted">${esc(t('plPro', { p: PRO_PRICE }))}</p>
-    <p class="paysoon" role="note">${esc(t('plSoon'))}${mail ? ' ' + t('plWrite', { mail: `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Supra event pass ' + (appState.ROW?.id || ''))}">${esc(mail)}</a>` }) : ''}</p>
+  const now = PLAN_ORDER[planNow()] ?? -1;
+  const cards = ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
+  const rec = why === 'photos' ? 'photos' : cards[0];
+  const title = {
+    info: 'plTitleInfo',
+    replies: 'plTitleReplies',
+    families: 'plTitleFamilies',
+    photos: 'plTitlePhotos'
+  }[why];
+  const reason = {
+    limit: 'plWhyLimit',
+    publish: 'plWhyPublish',
+    invite: 'plWhyInvite',
+    replies: 'plWhyReplies',
+    families: 'plWhyFamilies',
+    photos: 'plWhyPhotos'
+  }[why];
+  modal(`<h2>${esc(t(title || 'plTitle', { max: guestLimit() }))}</h2>
+    ${reason ? `<p>${esc(t(reason, { max: guestLimit() }))}</p>` : ''}
+    <div class="plancards">${cards.map(k => planCard(k, k === rec)).join('')}</div>
+    <p class="paysoon" role="note">${esc(t('plSoon'))}${mail ? ' ' + t('plWrite', { mail: `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Supra ' + rec + ' ' + (appState.ROW?.id || ''))}">${esc(mail)}</a>` }) : ''}</p>
     <div class="row"><a class="btn" href="/pricing" target="_blank" rel="noopener">${esc(t('plSeePricing'))}</a></div>`);
+}
+// A locked feature in the planner: what it does, the plan it needs and its price, never hidden (P2).
+function lockBox(why, plan = 'standard') {
+  const price = plan === 'photos' ? PHOTOS_PRICE : plan === 'pro' ? PRO_PRICE : STANDARD_PRICE;
+  const name = t({ standard: 'plStd', pro: 'plProN', photos: 'plPh' }[plan]);
+  return `<div class="lockbox" data-lock="${why}"><p class="lockhead">${lockSvg}<b>${esc(t('lock_' + why))}</b><span class="lockplan">${esc(t('lockPlan', { plan: name, p: price }))}</span></p>
+    <p class="small muted">${esc(t('plWhy' + why[0].toUpperCase() + why.slice(1)))}</p>
+    <div class="row"><button type="button" class="btn sm" data-getplan="${why}">${esc(t('lockSee', { plan: name }))}</button></div></div>`;
 }
 
 export {
@@ -59,6 +97,7 @@ export {
   feat,
   guestLimit,
   isFree,
+  lockBox,
   loadAccess,
   needsPass,
   overAfter,
