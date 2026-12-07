@@ -195,7 +195,9 @@
             // mirrors migration 010: version counts plan changes (only for rows that have the column)
             if (r.version !== undefined && 'data' in p && JSON.stringify(p.data) !== JSON.stringify(r.data))
               r.version++;
-            Object.assign(r, p, { updated_at: new Date().toISOString() });
+            // mirrors migration 022: the owner only marks a guest's colours as applied
+            if (table === 'guest_looks') r.applied_at = p.applied_at;
+            else Object.assign(r, p, { updated_at: new Date().toISOString() });
             if (table === 'invites') invDerive(r);
             // mirrors migration 017: the owner changes only the status, and the server notes when
             if (table === 'family_names') r.decided_at = new Date().toISOString();
@@ -204,7 +206,7 @@
         });
         put(d);
         window.__mockCalls.push([
-          table === 'invites' || table === 'family_names' ? 'update:' + table : 'update',
+          table === 'invites' || table === 'family_names' || table === 'guest_looks' ? 'update:' + table : 'update',
           payload
         ]);
         return { data: out, error: null };

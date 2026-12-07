@@ -1,4 +1,4 @@
-import { $, L10N, appState, esc, guestsOnly, skel, t, tn } from './core.js';
+import { $, L10N, appState, esc, guestsOnly, isHost, skel, t, tn } from './core.js';
 import { commit, mkGuest, toast } from './state.js';
 import { det, dhead, focusKeyOf, logSafe, radios, renderLeft, renderRight } from './panels.js';
 import { renderPlan } from './actions.js';
@@ -75,6 +75,7 @@ async function invLoad() {
     INV.list = a.data || [];
     INV.log = b.data || [];
     await plLoad();
+    await lkLoad();
   } catch (e) {
     logSafe('invites', e);
     INV.err = t('invLoadErr');
@@ -96,6 +97,44 @@ async function plLoad() {
   const { data, error } = await appState.SB.from('guest_links').select('*').eq('event_id', appState.ROW.id);
   if (error) logSafe('guest_links', error);
   INV.links = error ? [] : data || [];
+}
+/* GP3c: colours guests chose on their own page (guest_looks, migration 022) that the plan doesn't have yet. */
+async function lkLoad() {
+  const { data, error } = await appState.SB.from('guest_looks').select('*').eq('event_id', appState.ROW.id);
+  if (error) logSafe('guest_looks', error);
+  INV.looks = error ? [] : (data || []).filter(x => !x.applied_at);
+}
+const LOOK_KEYS = ['hairColor', 'beardColor', 'outfitColor'];
+// One undoable step for every new choice; the drawing is then the guest's (look.guest) and never restyled (look.hand)
+function lookApply() {
+  if (appState.MODE !== 'edit' || appState.readOnly) return;
+  const fresh = (INV.looks || []).filter(x => {
+    const g = appState.S.guests[x.gid];
+    return g && !isHost(g) && x.look && LOOK_KEYS.some(k => x.look[k]);
+  });
+  INV.looks = [];
+  if (!fresh.length) return;
+  commit(
+    () =>
+      fresh.forEach(x => {
+        const g = appState.S.guests[x.gid],
+          L = Object.fromEntries(LOOK_KEYS.filter(k => x.look[k]).map(k => [k, x.look[k]]));
+        if (['gown', 'tuxedo'].includes(g.look.outfit)) delete L.outfitColor;
+        if (g.look.beard === 'none' && L.hairColor) L.beardColor = L.hairColor;
+        Object.assign(g.look, L, { hand: true, guest: true });
+      }),
+    { allowOver: true }
+  );
+  toast(tn('lookApplied', fresh.length));
+  const at = new Date().toISOString();
+  fresh.forEach(async x => {
+    // a guest who changed their colours again meanwhile keeps the newer choice for next time
+    const { error } = await appState.SB.from('guest_looks')
+      .update({ applied_at: at })
+      .eq('id', x.id)
+      .eq('updated_at', x.updated_at);
+    if (error) logSafe('lookapply', error);
+  });
 }
 const plOf = (inv, p) =>
   (INV.links || []).find(
@@ -436,6 +475,11 @@ function invPanel() {
   // GP1: each invitation page shows where its guests sit, once the couple say so (migration 020); on every plan
   h += `<div class="field"><label class="check"><input type="checkbox" id="rs-seats"${e.seatsReady ? ' checked' : ''}> ${t('invSeatsReady')}</label>
     <p class="small muted">${t('invSeatsHint')}</p></div>`;
+  // GP3c: guests choose their own colours through their link (Standard); the couple can turn it off
+  h += feat('looks')
+    ? `<div class="field"><label class="check"><input type="checkbox" id="rs-looks"${e.looksOff ? '' : ' checked'}> ${t('invLooksOn')}</label>
+    <p class="small muted">${t('invLooksHint')}</p></div>`
+    : lockBox('looks');
   if (L.length) {
     const q = skel(INV.q),
       list = L.filter(
@@ -836,6 +880,13 @@ function invSettingChange(e) {
     });
     return true;
   }
+  if (id === 'rs-looks') {
+    commit(() => {
+      if (el.checked) delete appState.S.event.looksOff;
+      else appState.S.event.looksOff = true;
+    });
+    return true;
+  }
   if (id === 'rs-open') {
     set(r => (r.open = el.checked));
     return true;
@@ -945,6 +996,7 @@ async function invRefresh() {
   await invLoad();
   if (appState.MODE !== 'edit') return;
   invApply();
+  lookApply();
   renderPlan();
   if (appState.panel === 'guests' && !appState.sel.kind) renderLeft();
   if (appState.sel.kind === 'seat') renderRight();
