@@ -23,9 +23,9 @@ def a_member_link_shows_and_answers_for_that_person_only(pw, base):
     p.click('.rsend'); p.wait_for_selector('#rdone')
     a = stored(p)
     assert a['answer']['members'] == {'g09': {'coming': True, 'meal': 'fish'}} and a['state'] == 'coming', a
-    # the household page shows Teona's answer and that Lasha hasn't answered yet (GP2b asks the rest)
-    p.goto(base + '/r/tokBeridze'); p.wait_for_selector('#rdone')
-    assert 'No answer yet' in p.inner_text('#rdone'), p.inner_text('#rdone')
+    # the household page keeps Teona's answer and asks the rest (GP2b)
+    p.goto(base + '/r/tokBeridze'); p.wait_for_selector('#rform')
+    assert p.is_checked('input[name="c-g09"][value="yes"]') and not p.is_checked('input[name="c-g01"][value="yes"]')
     assert not c.errors, c.errors
     c.close()
 

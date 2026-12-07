@@ -188,7 +188,8 @@ Plans first, because everything else depends on them.
   - **GP2a** (done, migration 021): `guest_links` on the server; the household asks `person_link` for a member's or a
     plus-one's link (Standard); a person link shows that person only, a member answers only for themselves, a
     plus-one's link shows their seat once the planner adds them and doesn't answer.
-  - **GP2b** the household page: "Send Ana her own page" (share or copy); the person page shows one person.
+  - **GP2b** (done): the household page's "Their own pages" (share, WhatsApp, copy); a member's page asks only them; a
+    plus-one's page says they are on the list; a household with someone unanswered is asked the rest.
   - **GP2c** the planner: each invitation's person links (turn off, new link); "has their own link" on the guest.
 - **GP3** the guest's character with colour changes.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
