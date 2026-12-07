@@ -149,11 +149,9 @@ def colours_fit_phones_in_georgian(pw, base):
 
 @test
 def choosing_colours_does_not_replay_the_thank_you(pw, base):
-    from test_rsvp import invite
-    ans = {'members': {'g01': {'coming': True, 'meal': ''}, 'g09': {'coming': True, 'meal': ''}},
-           'extras': [], 'allergies': '', 'message': ''}
-    c, p = own_page(pw, base, inv=invite(answer=ans))
-    assert 'rseen' not in p.get_attribute('#rdone', 'class'), 'the first view plays it'
+    c, p = own_page(pw, base)
+    p.locator('[data-mid="g01"] .rc-yes').click(); p.click('.rsend'); p.wait_for_selector('#rdone')
+    assert 'rseen' not in p.get_attribute('#rdone', 'class'), 'right after answering it plays'
     p.click('[data-lkopen]'); p.click('[data-lk=hairColor][data-v="#9C6430"]')
     assert 'rseen' in p.get_attribute('#rdone', 'class')
     p.click('[data-lksave]'); p.wait_for_selector('[data-lkopen]')

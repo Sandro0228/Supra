@@ -540,7 +540,7 @@ body.swapping #plan .tbody{cursor:pointer}
 .rtt b{display:block;font-weight:600}.rtplace{display:block;color:var(--muted);font-size:14px}
 .rtt a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-8px;color:var(--accent);font-weight:500;font-size:14px}
 /* GP1: where the household sits, once the couple say seating is ready (the table large, as on the guest page) */
-.rseats{margin:18px 0 6px;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}.rtt+.rseats{border-top:0;margin-top:0}
+.rseats{margin:18px 0 6px;padding:14px 0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}.rtt+.rseats{border-top:0;margin-top:0}.rseats+.rtt{border-top:0;margin-top:0}
 .rseats h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .rseats>ul{list-style:none;margin:0 auto;padding:0;display:grid;gap:16px;max-width:440px}
 .rstable{font-family:var(--display);font-size:clamp(24px,6vw,30px);line-height:1.15;color:var(--ink)}
@@ -612,6 +612,7 @@ textarea.ginput{min-height:64px;resize:vertical;line-height:1.45}
 .rdone{display:flex;flex-direction:column;gap:18px;padding:28px 20px 22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);outline:none}
 .rinvited{display:flex;flex-direction:column;gap:14px;padding:24px 20px;border:1px solid var(--line);border-radius:22px;background:var(--panel)}.rinvited .rlead{margin:0;font-size:17px;color:var(--ink)}
 .rdonehead{display:flex;flex-direction:column;gap:6px}
+.rcompact{gap:12px;padding:18px 20px}.rcompact h2{margin:0;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
 .rdone .rfaces{gap:10px;padding:8px 0 4px}
 .rcoming .rfaces .ron .gportrait{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--gold),0 0 30px 10px color-mix(in srgb,var(--gold) 18%,transparent)}
 @media (prefers-reduced-motion:no-preference){
