@@ -550,6 +550,16 @@ body.swapping #plan .tbody{cursor:pointer}
 /* GP2c: an invitation's person links in the planner */
 .invown{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}.invown h4{margin:0 0 2px;font-size:14px}
 .invown ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.invown li{display:grid;gap:4px}.invown .row{flex-wrap:wrap;gap:6px}
+/* GP3b: a guest chooses the colours of their own drawing */
+.rlook{margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+.rlook h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.rlookface{display:flex;justify-content:center;margin:8px 0 4px}
+.rlookrow{display:grid;gap:6px;margin:12px auto 0;max-width:440px;text-align:left}.rlookl{font-size:14px;font-weight:500}
+.rsws{display:flex;flex-wrap:wrap;gap:6px}
+.rsw{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.rsw[aria-checked="true"]{box-shadow:0 0 0 2px var(--accent)}
+.rsw:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.rlook .racts{margin-top:14px}.rlook .gerr:empty{display:none}
 /* GP2b: the household hands out each person's own page */
 .rown{margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
 .rown h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-align:center}.rown>.rnote{text-align:center}
@@ -597,8 +607,8 @@ textarea.ginput{min-height:64px;resize:vertical;line-height:1.45}
 .rdone .rfaces{gap:10px;padding:8px 0 4px}
 .rcoming .rfaces .ron .gportrait{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--gold),0 0 30px 10px color-mix(in srgb,var(--gold) 18%,transparent)}
 @media (prefers-reduced-motion:no-preference){
-  .rdone{animation:greveal .45s cubic-bezier(.2,.7,.2,1) both}
-  .rcoming .rfaces .ron .gportrait{animation:gglow 1.6s ease-out both}
+  .rdone:not(.rseen){animation:greveal .45s cubic-bezier(.2,.7,.2,1) both}
+  .rcoming:not(.rseen) .rfaces .ron .gportrait{animation:gglow 1.6s ease-out both}
 }
 .rfaces{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
 .rfaces span{transition:filter .5s ease,opacity .5s ease,transform .5s ease}

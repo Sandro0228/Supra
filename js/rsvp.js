@@ -1,4 +1,4 @@
-import { $, MEAL_LBL, UL, appState, esc, setLang, t, tn, uid, setDocLang } from './core.js';
+import { $, MEAL_LBL, OPT, UL, appState, esc, setLang, t, tn, uid, setDocLang } from './core.js';
 import { toast } from './state.js';
 import { logSafe, portrait } from './panels.js';
 import { fname, offerFile } from './files.js';
@@ -9,6 +9,7 @@ import { fatal } from './boot.js';
    One household's invitation. The server sends only this household (rsvp_get) and checks every answer and the
    deadline itself (rsvp_answer); this page helps people answer and keeps their typing across language switches. */
 let REDIT = false,
+  RSEEN = false, // the thank-you card has played its entrance: redraws (language, colours) don't replay it
   RBUSY = false,
   RERR = '';
 /* GP2b: a person link (migration 021) opens this page for one person; the household's page hands those links out.
@@ -135,7 +136,7 @@ function rsvpDone() {
     ex = a.extras || [],
     n = inv.members.filter(m => a.members[m.id]?.coming).length + ex.length;
   // The household's peak moment: everyone coming shines in the same gold glow as the guest page's seat reveal.
-  return `<section class="rdone${n ? ' rcoming' : ''}" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
+  return `<section class="rdone${n ? ' rcoming' : ''}${RSEEN ? ' rseen' : ''}" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
     <div class="rfaces" aria-hidden="true">${inv.members.map(m => `<span class="${a.members[m.id]?.coming ? 'ron' : 'rno'}">${portrait(m, 64)}</span>`).join('')}</div>
     <div class="rdonehead"><h2 id="rdoneh">${n ? esc(tn('rsvpThanksYes', n)) : t('rsvpThanksNo')}</h2>${n ? `<p class="rlead">${t('rsvpSeeYou')}</p>` : ''}</div>
     <ul class="rsum">${inv.members
@@ -196,12 +197,94 @@ const unanswered = () => {
 /* A plus-one's own page: the household answers for them (the server takes no answer from this link). */
 function rsvpPlusOne() {
   const x = appState.R.invite.answer?.extras?.[0];
-  return `<section class="rdone rcoming" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
+  return `<section class="rdone rcoming${RSEEN ? ' rseen' : ''}" id="rdone" tabindex="-1" aria-labelledby="rdoneh">
     <div class="rdonehead"><h2 id="rdoneh">${esc(appState.R.person.name)}</h2><p class="rlead">${esc(t('rsvpPlusOneLead', { household: appState.R.invite.name || '' }))}</p></div>
     ${x?.meal ? `<ul class="rsum"><li><span class="rn">${t('meal')}</span><span class="ryes">${esc(mealName(x.meal))}</span>${partsLine(x.parts)}</li></ul>` : ''}
     <p class="rnote">${t('rsvpPlusOneAsk')}</p>
     ${appState.R.event.startsAt ? `<div class="racts"><button type="button" class="btn primary" data-rics>${t('rsvpCalendar')}</button></div>` : ''}
   </section>`;
+}
+/* GP3b: a guest changes the hair, beard and clothes colours of their own drawing (look_set, migration 022). The
+   server says when it is allowed (person.colors: Standard, not turned off, a member, never the couple); the planner
+   applies the choice later (GP3c). LK.draft holds the colours being tried; the drawing shows them at once. */
+const LK = { open: false, draft: null, busy: false, msg: '' };
+const lookMember = () => (appState.R?.person?.colors && appState.R.invite.members[0]) || null;
+function lookRows(L) {
+  return [
+    L.hair !== 'bald' && ['hairColor', 'hairColour', OPT.hairColor],
+    L.beard && L.beard !== 'none' && ['beardColor', 'beardColour', OPT.hairColor],
+    !['gown', 'tuxedo'].includes(L.outfit) && ['outfitColor', 'outfitColour', OPT.outfitColor]
+  ].filter(Boolean);
+}
+function rsvpLook() {
+  const m = lookMember();
+  if (!m) return '';
+  const L = m.look || {};
+  const rows = lookRows(L);
+  if (!rows.length) return '';
+  if (!LK.open)
+    return `<section class="rlook" aria-labelledby="rlook-h"><h2 id="rlook-h">${t('rlookH')}</h2><p class="rnote">${t('rlookHint')}</p>
+    <div class="racts"><button type="button" class="btn" data-lkopen>${t('rlookOpen')}</button></div>
+    ${LK.msg ? `<p class="rnote" role="status">${esc(LK.msg)}</p>` : ''}</section>`;
+  const d = LK.draft;
+  return `<section class="rlook" aria-labelledby="rlook-h"><h2 id="rlook-h">${t('rlookH')}</h2>
+    <div class="rlookface">${portrait({ ...m, look: { ...L, ...d } }, 132, t('rlookPreviewA11y'))}</div>
+    ${rows
+      .map(
+        ([k, lbl, list]) =>
+          `<div class="rlookrow"><span class="rlookl" id="lk-${k}">${t(lbl)}</span><div class="rsws" role="radiogroup" aria-labelledby="lk-${k}">${list
+            .map((c, i) => {
+              const on = String(d[k] || '').toUpperCase() === c.toUpperCase(),
+                any = list.some(x => x.toUpperCase() === String(d[k] || '').toUpperCase());
+              return `<button type="button" role="radio" class="rsw" data-lk="${k}" data-v="${c}" aria-checked="${on}" tabindex="${on || (!any && i === 0) ? 0 : -1}" aria-label="${esc(t('shadeN', { n: i + 1, of: list.length }))}" style="background:${c}"></button>`;
+            })
+            .join('')}</div></div>`
+      )
+      .join('')}
+    <p class="gerr" role="alert">${esc(LK.msg)}</p>
+    <div class="racts"><button type="button" class="btn" data-lksave${LK.busy ? ' aria-busy="true" disabled' : ''}>${LK.busy ? t('rlookSaving') : t('rlookSave')}</button><button type="button" class="btn" data-lkcancel>${t('rlookCancel')}</button></div>
+    <button type="button" class="linkbtn" data-lkreset${LK.busy ? ' disabled' : ''}>${t('rlookReset')}</button></section>`;
+}
+async function lookSend(look) {
+  const m = lookMember();
+  if (!m || LK.busy) return;
+  LK.busy = true;
+  LK.msg = '';
+  rsvpRender();
+  let r;
+  try {
+    const { data, error } = await appState.SB.rpc('look_set', { p_token: appState.RTOK, p_look: look });
+    if (error) throw error;
+    r = data || {};
+  } catch (e) {
+    logSafe('look_set', e);
+    r = {};
+  }
+  LK.busy = false;
+  if (r.status === 'ok') {
+    if (Object.keys(look).length) {
+      m.look = { ...m.look, ...r.look };
+      LK.msg = t('rlookSaved');
+    } else {
+      // the couple's own colours come back from the server (the page never had them apart from the choice)
+      try {
+        const { data } = await appState.SB.rpc('rsvp_get', { p_token: appState.RTOK });
+        const back = data?.invite?.members?.find(x => x.id === m.id);
+        if (back) m.look = back.look;
+      } catch (e) {
+        logSafe('rsvp_get', e);
+      }
+      LK.msg = t('rlookResetDone');
+    }
+    LK.open = false;
+    LK.draft = null;
+  } else if (r.status === 'off' || r.status === 'locked' || r.status === 'unavailable') {
+    appState.R.person.colors = false;
+    LK.open = false;
+    toast(t('rlookOff'));
+  } else LK.msg = t(r.status === 'rate_limited' ? 'rlookRate' : 'rlookErr');
+  rsvpRender();
+  ($(LK.open ? '[data-lksave]' : '[data-lkopen]') || $('#rlook-h') || $('#guest h1'))?.focus();
 }
 /* GP2b: the household hands each person their own link (person_link, Standard; guests never see a lock: on Free
    the section isn't there). Shared through the phone's share sheet, WhatsApp, or copied. */
@@ -305,8 +388,10 @@ function rsvpRender() {
     ${parts.length ? rsvpParts(parts) : ''}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
     ${appState.R.person?.kind === 'extra' && appState.R.replies !== false ? rsvpPlusOne() : body}
+    ${rsvpLook()}
     ${isPerson() || appState.R.replies === false || PLOCKED ? '' : ownPages()}
     ${poweredBy()}</div>`;
+  RSEEN = !!$('#rdone');
 }
 function rsvpInput(e) {
   const el = e.target;
@@ -498,6 +583,32 @@ function rsvpClick(e) {
     $('[data-rchange]')?.focus();
     return;
   }
+  if (b.dataset.lkopen !== undefined) {
+    const L = lookMember()?.look || {};
+    LK.open = true;
+    LK.msg = '';
+    LK.draft = Object.fromEntries(lookRows(L).map(([k]) => [k, L[k] || '']));
+    rsvpRender();
+    $('.rsw[tabindex="0"]')?.focus();
+    return;
+  }
+  if (b.dataset.lk) {
+    LK.draft[b.dataset.lk] = b.dataset.v;
+    LK.msg = '';
+    rsvpRender();
+    $(`[data-lk="${b.dataset.lk}"][data-v="${b.dataset.v}"]`)?.focus();
+    return;
+  }
+  if (b.dataset.lkcancel !== undefined) {
+    LK.open = false;
+    LK.draft = null;
+    LK.msg = '';
+    rsvpRender();
+    $('[data-lkopen]')?.focus();
+    return;
+  }
+  if (b.dataset.lksave !== undefined) lookSend(Object.fromEntries(Object.entries(LK.draft || {}).filter(([, v]) => v)));
+  if (b.dataset.lkreset !== undefined) lookSend({});
   if (b.dataset.rics !== undefined) rsvpIcs();
   if (b.dataset.oget) ownGet(b.dataset.oget);
   if (b.dataset.oshare) ownShare(b.dataset.oshare, false);

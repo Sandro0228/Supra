@@ -64,3 +64,98 @@ def a_plus_one_chooses_once_the_planner_added_them(pw, base):
     assert call(p, 'look_set', p_token=tok, p_look={'outfitColor': '#9C3F3A'})['status'] == 'ok'
     assert db(p, 'guest_looks')[0]['gid'] == 'g10'
     c.close()
+
+# GP3b: the person's own page
+
+def own_page(pw, base, gid='g01', ev=None, **kw):
+    d = copy.deepcopy(PLAN); d['guests']['g01']['look']['outfit'] = 'suit'
+    c, p = rsvp(pw, base, ev=ev or event(data=d), **kw)
+    p.goto(base + '/r/' + link(p, gid)); p.wait_for_selector('#guest h1')
+    return c, p
+
+@test
+def a_guest_chooses_their_colours_on_their_own_page(pw, base):
+    c, p = own_page(pw, base)
+    box = p.locator('.rlook')
+    assert box.locator('h2').inner_text() == 'Your colours'
+    p.click('[data-lkopen]')
+    assert [x.inner_text() for x in box.locator('.rlookl').all()] == ['Hair colour', 'Beard colour', 'Outfit colour']
+    assert box.locator('[data-lk=hairColor][aria-checked=true]').get_attribute('data-v') == '#1E1916', 'starts from their drawing'
+    before = box.locator('.rlookface').inner_html()
+    p.click('[data-lk=hairColor][data-v="#B4472C"]')
+    assert box.locator('.rlookface').inner_html() != before, 'the drawing shows the colour at once'
+    p.focus('[data-lk=outfitColor][aria-checked=true]'); p.keyboard.press('ArrowRight')
+    on = box.locator('[data-lk=outfitColor][aria-checked=true]')
+    assert on.get_attribute('data-v') == '#8E7CC3' and p.evaluate("document.activeElement.dataset.v") == '#8E7CC3'
+    assert db(p, 'guest_looks') == [], 'nothing is saved before Save'
+    p.click('[data-lksave]'); p.wait_for_selector('[data-lkopen]')
+    assert 'The couple will see your colours.' in box.inner_text()
+    look = db(p, 'guest_looks')[0]['look']
+    assert look == {'hairColor': '#B4472C', 'beardColor': '#1E1916', 'outfitColor': '#8E7CC3'}, look
+    p.click('[data-lkopen]')
+    assert box.locator('[data-lk=hairColor][aria-checked=true]').get_attribute('data-v') == '#B4472C'
+    p.click('[data-lkcancel]')
+    p.reload(); p.wait_for_selector('.rlook')
+    p.click('[data-lkopen]')
+    assert box.locator('[data-lk=hairColor][aria-checked=true]').get_attribute('data-v') == '#B4472C', 'kept after reload'
+    p.click('[data-lkreset]'); p.wait_for_selector('[data-lkopen]')
+    assert db(p, 'guest_looks') == [] and "couple's colours again" in box.inner_text()
+    p.click('[data-lkopen]')
+    assert box.locator('[data-lk=hairColor][aria-checked=true]').get_attribute('data-v') == '#1E1916'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def colours_show_only_where_the_server_allows_them(pw, base):
+    c, p = rsvp(pw, base)
+    assert p.locator('.rlook').count() == 0, 'not on the household page'
+    p.goto(base + '/r/' + link(p)); p.wait_for_selector('.rlook')
+    p.click('[data-lkopen]')
+    assert [x.inner_text() for x in p.locator('.rlookl').all()] == ['Hair colour'], 'no beard; a tuxedo keeps its colour'
+    c.close()
+    d = copy.deepcopy(PLAN); d['event']['looksOff'] = True
+    c, p = own_page(pw, base, ev=event(data=d))
+    assert p.locator('.rlook').count() == 0, 'turned off'
+    c.close()
+    c, p = rsvp(pw, base, ev=event(plan='free'))
+    p.evaluate("""() => { const db = JSON.parse(localStorage.getItem('mockdb'));
+      db.guest_links = [{id: 'gl1', event_id: 'ev1', invite_id: 'i1', token: 'personTok1234567', gid: 'g01', extra_name: null, revoked: false}];
+      localStorage.setItem('mockdb', JSON.stringify(db)); }""")
+    p.goto(base + '/r/personTok1234567'); p.wait_for_selector('#guest h1')
+    assert p.locator('.rlook').count() == 0, 'free wedding'
+    c.close()
+
+@test
+def colours_turned_off_meanwhile_close_the_section(pw, base):
+    c, p = own_page(pw, base)
+    p.click('[data-lkopen]'); p.click('[data-lk=hairColor][data-v="#D2AE6B"]')
+    p.evaluate("""() => { const db = JSON.parse(localStorage.getItem('mockdb'));
+      db.events[0].data.event.looksOff = true; localStorage.setItem('mockdb', JSON.stringify(db)); }""")
+    p.click('[data-lksave]'); p.wait_for_selector('.rlook', state='detached')
+    assert db(p, 'guest_looks') == []
+    c.close()
+
+@test
+def colours_fit_phones_in_georgian(pw, base):
+    c, p = own_page(pw, base, vp=(320, 700), is_mobile=True, has_touch=True)
+    p.click('[data-glang=ka]'); p.click('[data-lkopen]')
+    assert p.locator('.rlook h2').inner_text() == 'შენი ფერები'
+    assert p.evaluate("document.documentElement.scrollWidth") <= 320
+    assert p.evaluate("Math.min(...[...document.querySelectorAll('.rsw')].map(e=>e.getBoundingClientRect().width))") >= 44
+    assert p.locator('.rlook [role=radiogroup][aria-labelledby]').count() == 3
+    bad = p.evaluate("""[...document.querySelectorAll('button')].filter(b=>!b.getAttribute('type')||!(b.getAttribute('aria-label')||b.textContent.trim())).map(b=>b.outerHTML.slice(0,80))""")
+    assert not bad, bad
+    c.close()
+
+@test
+def choosing_colours_does_not_replay_the_thank_you(pw, base):
+    from test_rsvp import invite
+    ans = {'members': {'g01': {'coming': True, 'meal': ''}, 'g09': {'coming': True, 'meal': ''}},
+           'extras': [], 'allergies': '', 'message': ''}
+    c, p = own_page(pw, base, inv=invite(answer=ans))
+    assert 'rseen' not in p.get_attribute('#rdone', 'class'), 'the first view plays it'
+    p.click('[data-lkopen]'); p.click('[data-lk=hairColor][data-v="#9C6430"]')
+    assert 'rseen' in p.get_attribute('#rdone', 'class')
+    p.click('[data-lksave]'); p.wait_for_selector('[data-lkopen]')
+    assert 'rseen' in p.get_attribute('#rdone', 'class')
+    c.close()
