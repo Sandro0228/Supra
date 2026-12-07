@@ -158,8 +158,11 @@ Plans first, because everything else depends on them.
   - **P2a** (done): one panel to get a plan (`paywall(why)` in `js/access.js`: a card per plan the wedding doesn't
     have yet, Standard, Pro and the photo wall add-on, the one that answers `why` marked) and locks with their price
     (`lockBox(why)`) on replies (the Invitations tab: counts and reply settings) and family links.
-  - **P2b** card designs and the Supra mark by plan (Free: the classic design with a small mark; Standard: the five
-    designs; Pro: all); "Made with Supra" on guest pages by plan.
+  - **P2b** (done): card designs and the Supra mark by plan (`designOk`, `cardMark` in `js/access.js`): Free prints
+    the classic design with a small "Made with Supra" under the QR code; Standard all five designs, no mark; the other
+    designs stay visible with a lock and open the panel; a design the plan no longer has prints as classic, and the
+    choice stays in the plan. Still to do: "Made with Supra" on the guest pages by plan (`mark`), which needs
+    `public_plan` / `rsvp_get` / `family_get` to return it (a small migration, or added to 018 before it runs).
   - **P2c** the photo wall section in the planner (with PH1).
 - **P3** pricing page, "Your events" (the plan pill), the Account page (plans and add-ons bought), and the terms
   (#90 reworked to the new plans).

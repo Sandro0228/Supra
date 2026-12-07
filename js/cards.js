@@ -5,6 +5,7 @@ import { fname, offerFile } from './files.js';
 import { fmtDate } from './guest.js';
 import { INV, invLink } from './invites.js';
 import { partsFor, shownParts } from './timetable.js';
+import { cardMark, designOk, paywall } from './access.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -31,7 +32,9 @@ const inLang = (lang, key, vars) => withLang(lang, () => t(key, vars));
 const COLORS = { event: null, wine: '#7B1F3E', green: '#4E6A4C', navy: '#2B3A55', ink: '#2A2326' },
   FONTS = ['serif', 'sans'],
   DESIGNS = ['classic', 'flowers', 'garden', 'arch', 'simple'], // F2d
-  OWN_MAX = 60;
+  OWN_MAX = 60,
+  LOCK =
+    '<svg class="lockic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function cardOf(e) {
   const c = e.card || {},
     line = v => String(v || '').slice(0, OWN_MAX);
@@ -42,7 +45,9 @@ function cardOf(e) {
     bottom: line(c.bottom),
     color: c.color in COLORS ? c.color : 'event',
     font: FONTS.includes(c.font) ? c.font : 'serif',
-    design: DESIGNS.includes(c.design) ? c.design : 'classic'
+    // P2b: a design the plan doesn't have (chosen before, or a plan refunded) prints as the classic one; the choice
+    // itself stays in the plan and comes back with the plan
+    design: DESIGNS.includes(c.design) && designOk(c.design) ? c.design : 'classic'
   };
 }
 // A suggested wording's lines, in the card's language (also the placeholders of the couple's own words).
@@ -189,6 +194,8 @@ function cardLayout(c, household, inv) {
     wrap(w.venue, 34, 2).forEach((l, i) => add(404 + i * 20, l, 14, SANS));
   }
   add(554, w.scan, 11, SANS, { alpha: 0.75 });
+  // P2b: free cards carry a small mark under the QR code
+  if (cardMark()) add(580, inLang(c.lang, 'cardMark'), 9, SANS, { alpha: 0.55 });
   return { art, texts };
 }
 /* The preview as SVG markup (no outer <svg>), viewBox 0 0 420 592; without a QR code, its place is marked. */
@@ -229,11 +236,13 @@ function cardPanel() {
     t('cardDesign'),
     DESIGNS.map(k => ({
       attr: `data-card-design="${k}"`,
-      cls: 'chip carddesign',
+      cls: 'chip carddesign' + (designOk(k) ? '' : ' locked'),
       on: c.design === k,
-      html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg><span>${esc(t('cardDesign_' + k))}</span>`
+      // P2b: designs the plan doesn't have stay visible with a lock; choosing one opens the plans panel
+      label: designOk(k) ? '' : t('cardLocked', { name: t('cardDesign_' + k) }),
+      html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg>${designOk(k) ? '' : LOCK}<span>${esc(t('cardDesign_' + k))}</span>`
     }))
-  )}</div>`;
+  )}${cardMark() ? `<p class="small muted">${t('cardMarkNote')} <button type="button" class="linkbtn" data-getplan="designs">${esc(t('lockSee', { plan: t('plStd') }))}</button></p>` : ''}</div>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(
     t('cardLang'),
     [
@@ -471,7 +480,8 @@ function cardClick(b) {
     return true;
   }
   if (d.cardDesign) {
-    setCard({ design: d.cardDesign });
+    if (!designOk(d.cardDesign)) paywall('designs');
+    else setCard({ design: d.cardDesign });
     return true;
   }
   if (d.card === 'pdf4' || d.card === 'pdf1' || d.card === 'png') {

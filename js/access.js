@@ -27,6 +27,11 @@ const guestCount = () => (appState.S ? guestsOnly().length : 0); // the couple (
 const isFree = () => appState.ACCESS?.plan === 'free';
 // 018: what this wedding has (supra_event_features). Unknown (older database) = everything, as with the limit.
 const feat = k => !appState.ACCESS?.features || !!appState.ACCESS.features[k];
+/* P2b card designs: 'basic' (Free: the classic design, with a small Supra mark), 'standard' (the five designs) or
+   'all' (Pro). Unknown (older database) = all, no mark. */
+const designsOf = () => appState.ACCESS?.features?.designs || 'all';
+const designOk = k => designsOf() !== 'basic' || k === 'classic';
+const cardMark = () => designsOf() === 'basic';
 const guestLimit = () => appState.ACCESS?.limit || FREE_LIMIT;
 // A step that added guests and ended above the free limit.
 const overAfter = before => isFree() && guestCount() > guestLimit() && guestCount() > before;
@@ -42,7 +47,7 @@ function planMeter() {
 }
 
 /* P2: one panel to get a plan, opened from the meter, a lock or a refusal. why: 'limit' (adding guests), 'publish'
-   (guest page), 'invite' (invitation links), 'replies', 'families', 'photos' or 'info'. It shows the plans this wedding
+   (guest page), 'invite' (invitation links), 'replies', 'families', 'designs', 'photos' or 'info'. It shows the plans this wedding
    doesn't have yet, the one that answers `why` first and marked; the photo wall is an add-on on any plan. */
 const PLAN_ORDER = { free: 0, standard: 1, pro: 2, business: 3 };
 const planNow = () => appState.ACCESS?.features?.plan || (isFree() ? 'free' : appState.ACCESS ? 'standard' : '');
@@ -65,6 +70,7 @@ function paywall(why) {
     info: 'plTitleInfo',
     replies: 'plTitleReplies',
     families: 'plTitleFamilies',
+    designs: 'plTitleDesigns',
     photos: 'plTitlePhotos'
   }[why];
   const reason = {
@@ -73,6 +79,7 @@ function paywall(why) {
     invite: 'plWhyInvite',
     replies: 'plWhyReplies',
     families: 'plWhyFamilies',
+    designs: 'plWhyDesigns',
     photos: 'plWhyPhotos'
   }[why];
   modal(`<h2>${esc(t(title || 'plTitle', { max: guestLimit() }))}</h2>
@@ -93,6 +100,8 @@ function lockBox(why, plan = 'standard') {
 export {
   FREE_LIMIT,
   PASS_PRICE,
+  cardMark,
+  designOk,
   PRO_PRICE,
   feat,
   guestLimit,

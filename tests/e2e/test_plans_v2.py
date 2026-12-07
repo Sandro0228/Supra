@@ -103,3 +103,45 @@ def one_free_wedding_per_account(pw, base):
     p.click('[data-newopen]'); p.fill('#nname', 'Second wedding'); p.click('#nform [type=submit]')
     p.wait_for_function("JSON.parse(localStorage.getItem('mockdb')).events.length == 2")
     c.close()
+
+def card_designer(pw, base, plan, **kw):
+    c, p = editor(pw, base, ev(plan=plan, **kw))
+    p.click('#tab-invites'); p.wait_for_selector('[data-card=open]')
+    p.click('[data-card=open]'); p.wait_for_selector('.cardprev svg')
+    return c, p
+
+@test
+def free_cards_are_classic_with_a_small_mark(pw, base):
+    c, p = card_designer(pw, base, 'free')
+    assert p.locator('.carddesign.locked').count() == 4
+    assert p.get_attribute('[data-card-design=garden]', 'aria-label') == 'Garden, with Standard'
+    assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true'
+    assert 'Made with Supra' in p.inner_html('.cardprev svg')
+    p.click('[data-card-design=garden]'); p.wait_for_selector('#modalroot .passcard')
+    assert 'More card designs come with Standard' in p.inner_text('#mtitle'), p.inner_text('#modalroot')
+    assert p.get_attribute('#modalroot .passcard.rec', 'data-plan') == 'standard'
+    p.keyboard.press('Escape'); p.wait_for_selector('#modalroot .passcard', state='detached')
+    assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true'
+    assert (p.evaluate("window.__supraState().event.card || {}").get('design') or 'classic') == 'classic'
+    p.click('.cardprev ~ .field [data-getplan=designs], [data-getplan=designs]'); p.wait_for_selector('#modalroot .passcard')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def standard_cards_have_every_design_and_no_mark(pw, base):
+    c, p = card_designer(pw, base, 'pass')
+    assert p.locator('.carddesign.locked').count() == 0 and p.locator('[data-getplan=designs]').count() == 0
+    assert 'Made with Supra' not in p.inner_html('.cardprev svg')
+    p.click('[data-card-design=garden]')
+    p.wait_for_function("document.querySelector('[data-card-design=garden]').getAttribute('aria-checked') == 'true'")
+    c.close()
+
+@test
+def a_design_the_plan_lost_prints_as_classic(pw, base):
+    import copy
+    from harness import PLAN
+    d = copy.deepcopy(PLAN); d['event']['card'] = {'design': 'garden'}
+    c, p = card_designer(pw, base, 'free', data=d)
+    assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true'
+    assert p.evaluate("window.__supraState().event.card.design") == 'garden'     # the choice stays in the plan
+    c.close()
