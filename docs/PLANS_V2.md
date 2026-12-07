@@ -207,7 +207,11 @@ Plans first, because everything else depends on them.
   - **GP4c** (optional, migration) the couple's own words on the page.
 
 **Photo wall (PH)**, needs the Supabase Pro plan
-- **PH1** storage bucket, upload function (guest link, limits, window), deletion schedule; migration; SQL tests.
+- **PH1** storage bucket, upload function (guest link, limits, window), deletion schedule; migration; SQL tests:
+  - **PH1a** (done, migration 023): the bucket, `photos`, upload slots with every limit, the couple's reads and deletes.
+  - **PH1b** the purge Edge Function (files of deleted photos and of albums past `photosUntil`) and its schedule.
+  Decided 2026-12-07: Supabase Storage (not R2); thumbnails are made on the phone (Supabase's resizing is Pro-only and
+  charged per image); building and testing work on the free plan (1 GB).
 - **PH2** the camera button and uploads on the guest pages (shrinking on the phone, retries on bad signal).
 - **PH3** the album in the planner: browse, hide, delete, download all.
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
