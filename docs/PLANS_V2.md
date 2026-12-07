@@ -1,8 +1,8 @@
 # Plans v2, the guest's own page and the photo wall
 
 Proposal, 2026-12-07. Agreed with the owner in conversation: three plans paid **per wedding**, the photo wall as an
-**add-on on any plan**, **personal links instead of logins**, and guests see **only what the couple bought**. Nothing
-here is built yet. Open questions are marked **Decide:** and collected at the end.
+**add-on on any plan**, **personal links instead of logins**, and guests see **only what the couple bought**. The
+owner answered the open questions the same day (section 7). Nothing here is built yet.
 
 ## 1. Why
 
@@ -32,18 +32,19 @@ Paid once per wedding (couples plan one wedding; a monthly price feels like a su
 | Design packs (new frames and skins) | — | buy a pack | all included |
 | **Photo wall** | add-on | add-on | add-on |
 
-**Photo wall add-on** (any plan, Free included): **Decide:** price; suggested 60–80 ₾. Extra time for the album
-("keep 3 more months"): **Decide:** price; suggested 20 ₾.
+**Photo wall add-on** (any plan, Free included): **69 ₾**, up to 2,000 photos. More room: **+2,000 photos (4,000 in
+all) 29 ₾**, **+4,000 photos (6,000 in all) 49 ₾**. Keeping the album 3 more months: **19 ₾**. (Prices to be tried
+and changed after launch.)
 
-**Design packs:** a few frames or skins together; **Decide:** price; suggested 15–25 ₾ a pack. Not single designs at
-5 ₾: every bank payment has a fee and a checkout step.
+**Design packs:** a few frames or skins together, **19 ₾** a pack. Not single designs at 5 ₾: every bank payment
+has a fee and a checkout step.
 
-**Business (banquet halls, planners):** today's monthly "Pro" (99 ₾ a month, every event of the account).
-**Decide:** keep it under the name Business, with everything in Pro for every event? Photo wall included or per
-event? Price?
+**Business (banquet halls, planners):** later, after launch, once Supra is known: talk to halls and planners first
+and shape a plan around what they need. Until then the monthly plan is not sold; the `pro` kind from 011 stays
+readable so a grant made by hand keeps working.
 
 **Existing customers:** event passes already bought (and the `launch` passes from 011) become Standard. Today's
-monthly Pro becomes Business. Free events that already use replies or family links before v2 keep those features
+monthly Pro (none sold) keeps working as everything for every event. Free events that already use replies or family links before v2 keep those features
 (a `launch` grant), so nobody loses something that worked yesterday.
 
 ### How locked features look
@@ -105,8 +106,8 @@ pointing at the guest it creates.
 - **Guests:** a camera button on their page and on the public guest page. Photos are shrunk on the phone (longest
   side about 2000 px, about 0.4 MB) and uploaded at once, marked with who took them. Selfies, other guests, the
   couple. A guest can delete their own photos.
-- **When:** open from the wedding day (**Decide:** or the evening before) until 2 days after; then closed to new
-  photos.
+- **When:** guests can take photos on the wedding day from **08:00 until 03:00 the next night** (Tbilisi time;
+  weddings often go on past midnight). The couple can upload their own until the album is deleted.
 - **The couple:** the album in the planner (newest first, by person, hide or delete any photo), "Download all" (a
   computer gets the whole album in parts of a few hundred photos; phones download in smaller parts), single
   photos, and "Share the album with guests" (on or off).
@@ -115,13 +116,16 @@ pointing at the guest it creates.
     then.";
   - on the album, always: "Kept until 14 August · 12 days left", in red in the last week;
   - on "Your events" and in the planner 7 days and 1 day before;
-  - by email 7 days and 1 day before (needs an email sender: **Decide:** which one);
+  - by email 7 days and 1 day before (through the email service chosen at launch, section 8);
   - guests see "the couple's album is kept until …".
   - "Keep 3 more months" for a small price.
 - **Needs a wedding date:** the countdown starts from it; the add-on can't be bought without one.
-- **Limits:** per event (**Decide:** e.g. 3,000 photos or 5 GB), per guest per hour, file type and size checked by
-  the server, uploads only through a guest link of that event.
-- **Hosting:** Supabase Storage in a private bucket, which needs the **Supabase Pro plan (about 25 $ a month)**.
+- **Limits:** 2,000 photos per wedding (more can be bought, above). No fixed share per guest, since many guests
+  take none: instead one guest can take at most 200 photos (the couple can raise it) and at most 60 in an hour, so
+  one enthusiastic guest can't fill the album. When the album is nearly full the couple are told, with the option
+  to add room. File type and size checked by the server; uploads only through a guest link of that event.
+- **Hosting:** Supabase Storage in a private bucket, which needs the **Supabase Pro plan (about 25 $ a month)**,
+  switched on at launch (section 8).
   A wedding of 150 guests who take many photos is about 1–2 GB, so storage per wedding costs little; the price is
   about the memories, not the storage. Deleting needs a scheduled server function (Storage files can't be removed
   from SQL alone).
@@ -174,13 +178,37 @@ Plans first, because everything else depends on them.
 Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with
 manual grants.
 
-## 7. Decide
+## 7. Decided (owner, 2026-12-07)
 
-1. Photo wall price (suggested 60–80 ₾) and "keep 3 more months" (suggested 20 ₾).
-2. Design pack price (suggested 15–25 ₾).
-3. Business for halls and planners: keep today's monthly plan under that name? Price, and is the photo wall
-   included?
-4. Photo window: from the wedding day, or the evening before?
-5. Photo limits per event (suggested 3,000 photos or 5 GB).
-6. Email reminders before photos are deleted: which email sender (Supabase sends only sign-in emails)?
-7. Supabase Pro plan (about 25 $ a month) from the first photo wall sale.
+1. Photo wall 69 ₾ (2,000 photos); +2,000 photos 29 ₾, +4,000 photos 49 ₾; keep 3 more months 19 ₾.
+2. Design packs 19 ₾ each.
+3. Business plan for halls and planners: after launch, once Supra is known, shaped with them.
+4. Photos open on the wedding day from 08:00 until 03:00 the next night.
+5. 2,000 photos per wedding, with per-guest limits so one guest can't fill it (200 each, 60 an hour; the couple can
+   raise a guest's limit).
+6. Email service: Claude's suggestion, chosen at launch (section 8).
+7. Supabase Pro, the domain and the email service at launch, after testing with friends (section 8).
+
+Still to confirm: "+2,000 photos 29 ₾ and +4,000 photos 49 ₾" is how the owner's spoken numbers were read; the
+per-guest limits (200, 60 an hour) are Claude's suggestion.
+
+## 8. Launch checklist
+
+Order agreed: finish the product, test it (the owner, then friends), then launch:
+
+1. **Supabase Pro plan** (about 25 $ a month): needed for photo storage, daily backups, and so the database never
+   pauses (free projects pause after a week without use).
+2. **The domain:** buy it, point it at Vercel, and add it in Supabase (sign-in redirect addresses) and in the guest
+   links.
+3. **An email service**, used both for Supabase's sign-in emails (its built-in sender allows only a few emails an hour
+   and isn't meant for real use) and for reminders. Suggested: **Resend** (free up to about 3,000 emails a month,
+   simple, works as Supabase's email sender); alternative **Brevo** (free about 300 a day). Both need the domain
+   first, so emails come from it.
+4. **Payments** (E1): the bank merchant account.
+5. **Terms** (#90, rewritten to these plans) and the privacy page updated for photos.
+6. **pg_cron schedules** for every clean-up job, and `supportEmail` and `operator` in `config.js`.
+
+**Hosting choice:** stay on Supabase. Moving the database (Firebase, Neon with separate sign-in, and others) would
+mean rewriting sign-in, the security rules and every server function for little saving. The one change worth
+weighing is **Cloudflare R2 for the photos only**: about the same storage price, with no charge when guests view and
+download photos, which is where photo costs grow. Decide when building PH1, by the prices of that day.
