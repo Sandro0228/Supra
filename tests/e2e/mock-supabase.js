@@ -447,7 +447,14 @@
     i.coming_count = i.answer
       ? Object.values(i.answer.members).filter(v => v.coming).length + (i.answer.extras || []).length
       : 0;
-    i.state = !i.answer ? 'pending' : i.coming_count > 0 ? 'coming' : 'declined';
+    // migration 021: a household with members still unanswered (a person answered first) stays pending
+    i.state = !i.answer
+      ? 'pending'
+      : i.coming_count > 0
+        ? 'coming'
+        : ids.some(id => !(id in i.answer.members))
+          ? 'pending'
+          : 'declined';
     return i;
   }
   // RSVP (migration 008): one household per token; strict answers; deadline 24 h before starts_at unless set or switched off.
@@ -486,10 +493,10 @@
       }));
   }
   // migration 020 (GP1): where the household sits (members, then plus-ones already in the plan), once seating is ready
-  function householdSeats(inv, ev) {
+  function householdSeats(inv, ev, only) {
     const d = ev.data || {},
       ex = d.rsvpExtra && typeof d.rsvpExtra === 'object' && !Array.isArray(d.rsvpExtra) ? d.rsvpExtra : {},
-      ids = [
+      ids = only || [
         ...(inv.members || []),
         ...Object.keys(ex)
           .filter(k => ex[k] && ex[k].inv === inv.id)
@@ -516,9 +523,39 @@
           : null
       }));
   }
-  function rsvpPayload(inv, ev, status) {
+  // migration 021 (GP2a): who a person link is for today (supra_person), or null once they left the household
+  function personOf(inv, ev, l) {
+    const d = ev.data || {},
+      gs = d.guests || {};
+    if (l.gid)
+      return (inv.members || []).includes(l.gid) && gs[l.gid]
+        ? { kind: 'member', id: l.gid, name: gs[l.gid].name }
+        : null;
+    const k = skel(l.extra_name),
+      ex = ((inv.answer && inv.answer.extras) || []).find(x => skel(x.name) === k) || null,
+      re = d.rsvpExtra && typeof d.rsvpExtra === 'object' ? d.rsvpExtra : {},
+      g =
+        Object.keys(re)
+          .sort()
+          .find(id => re[id] && re[id].inv === inv.id && skel(re[id].name) === k && gs[id]) || null;
+    if (!ex && !g) return null;
+    return { kind: 'extra', id: g, name: (g && gs[g].name) || (ex && ex.name) || l.extra_name, extra: ex };
+  }
+  function rsvpPayload(inv, ev, status, per) {
     const d = ev.data || {},
       dl = rsvpDeadline(ev);
+    const a = inv.answer || null,
+      ans = !per
+        ? a
+        : !a
+          ? null
+          : per.kind === 'member'
+            ? per.id in (a.members || {})
+              ? { members: { [per.id]: a.members[per.id] }, extras: [] }
+              : null
+            : per.extra
+              ? { members: {}, extras: [per.extra] }
+              : null;
     return strip({
       status: status || 'ok',
       replies: has(ev, 'replies'), // migration 018: replies need Standard
@@ -537,9 +574,9 @@
       invite: {
         name: inv.name || '',
         lang: inv.lang || 'ka',
-        extraAllowed: inv.extra_allowed || 0,
+        extraAllowed: per ? 0 : inv.extra_allowed || 0,
         members: (inv.members || [])
-          .filter(id => d.guests && d.guests[id])
+          .filter(id => d.guests && d.guests[id] && (!per || (per.kind === 'member' && id === per.id)))
           .map(id => {
             const g = d.guests[id],
               L = g.look || {};
@@ -550,10 +587,12 @@
               kid: !!g.kid
             };
           }),
-        answer: inv.answer || null,
-        answeredAt: inv.answered_at || null
+        answer: ans,
+        answeredAt: ans ? inv.answered_at || null : null
       },
-      seats: ev.data?.event?.seatsReady === true ? householdSeats(inv, ev) : null,
+      person: per ? { kind: per.kind, name: per.name } : null,
+      seats:
+        ev.data?.event?.seatsReady === true ? householdSeats(inv, ev, per ? (per.id ? [per.id] : []) : null) : null,
       deadline: dl,
       closed: ev.rsvp_open === false || (dl !== null && Date.now() >= new Date(dl).getTime())
     });
@@ -682,22 +721,30 @@
   }
   function rsvpRpc(fn, args) {
     const d = db(),
-      inv = (d.invites || []).find(i => i.token === args.p_token && !i.revoked);
+      link = (d.guest_links || []).find(l => l.token === args.p_token && !l.revoked),
+      inv = (d.invites || []).find(i => (link ? i.id === link.invite_id : i.token === args.p_token) && !i.revoked);
     window.__mockCalls.push([fn, args]);
-    const ev = inv && d.events.find(e => e.id === inv.event_id);
-    if (!inv || !ev || ev.deleted_at) return { data: { status: 'unavailable' }, error: null };
-    if (fn === 'rsvp_get') return { data: rsvpPayload(inv, ev), error: null };
-    const p = rsvpPayload(inv, ev);
+    const ev = inv && d.events.find(e => e.id === inv.event_id),
+      per = link && inv && ev ? personOf(inv, ev, link) : null;
+    if (!inv || !ev || ev.deleted_at || (link && !per)) return { data: { status: 'unavailable' }, error: null };
+    if (fn === 'rsvp_get') return { data: rsvpPayload(inv, ev, null, per), error: null };
+    const p = rsvpPayload(inv, ev, null, per);
     if (!p.replies) return { data: p, error: null }; // 018: nothing is saved without Standard
     if (p.closed) return { data: Object.assign(p, { status: 'closed' }), error: null };
+    if (per && per.kind !== 'member') return { data: Object.assign(p, { status: 'readonly' }), error: null }; // 021
     if (cfg().rsvp === 'rate') return { data: { status: 'rate_limited', retry_after: 3600 }, error: null };
     if (cfg().rsvp === 'net') return { data: null, error: { message: 'network' } };
     try {
-      inv.answer = rsvpClean(
-        inv,
-        args.p_answer,
-        (p.event.parts || []).map(x => x.id)
-      );
+      const ids = (p.event.parts || []).map(x => x.id);
+      if (!per) inv.answer = rsvpClean(inv, args.p_answer, ids);
+      else {
+        // 021: a member's link answers only for that member; the rest of the household's answer stays
+        const v = args.p_answer && args.p_answer.members && args.p_answer.members[per.id];
+        if (!v || typeof v.coming !== 'boolean') throw { message: 'say coming yes or no', code: '22023' };
+        const one = rsvpClean({ members: [per.id], extra_allowed: 0 }, { members: { [per.id]: v } }, ids);
+        const a = inv.answer || { members: {}, extras: [], allergies: '', message: '' };
+        inv.answer = Object.assign({}, a, { members: Object.assign({}, a.members, one.members) });
+      }
     } catch (e) {
       return { data: null, error: e };
     }
@@ -715,7 +762,46 @@
       coming_after: inv.coming_count
     });
     put(d);
-    return { data: rsvpPayload(inv, ev), error: null };
+    return { data: rsvpPayload(inv, ev, null, per), error: null };
+  }
+  // migration 021 (GP2a): the household asks for a person's link (Standard; the same link again if one exists)
+  function personLink(args) {
+    const d = db(),
+      inv = (d.invites || []).find(i => i.token === args.p_token && !i.revoked),
+      ev = inv && d.events.find(e => e.id === inv.event_id),
+      res = x => ({ data: x, error: null });
+    window.__mockCalls.push(['person_link', args]);
+    if (!inv || !ev || ev.deleted_at) return res({ status: 'unavailable' });
+    if (!has(ev, 'personLinks')) return res({ status: 'locked' });
+    const m = args.p_member || null,
+      x = args.p_extra || null;
+    if (!m === !x) return { data: null, error: { message: 'one person: a member or a plus-one', code: '22023' } };
+    const ls = (d.guest_links = d.guest_links || []);
+    let l, nm;
+    if (m) {
+      if (!(inv.members || []).includes(m) || !(ev.data.guests || {})[m]) return res({ status: 'unknown' });
+      l = ls.find(o => o.invite_id === inv.id && o.gid === m);
+    } else {
+      const e = ((inv.answer && inv.answer.extras) || []).find(o => skel(o.name) === skel(x));
+      if (!e || !skel(e.name)) return res({ status: 'unknown' });
+      nm = e.name;
+      l = ls.find(o => o.invite_id === inv.id && o.extra_name && skel(o.extra_name) === skel(nm));
+    }
+    if (l) return res(l.revoked ? { status: 'off' } : { status: 'ok', token: l.token });
+    if (ls.filter(o => o.invite_id === inv.id).length >= 40) return res({ status: 'full' });
+    l = {
+      id: 'gl' + Date.now() + ls.length,
+      event_id: inv.event_id,
+      invite_id: inv.id,
+      token: newToken(),
+      gid: m,
+      extra_name: nm || null,
+      revoked: false,
+      created_at: new Date().toISOString()
+    };
+    ls.push(l);
+    put(d);
+    return res({ status: 'ok', token: l.token });
   }
   window.supabase = {
     createClient() {
@@ -725,6 +811,17 @@
           await sleep(cfg().rpcDelay || 0);
           const evs = db().events;
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
+          if (fn === 'person_link') return personLink(args);
+          // migration 021: a new link for the same person
+          if (fn === 'rotate_person_link') {
+            const d = db(),
+              l = (d.guest_links || []).find(x => x.id === args.p_link);
+            if (!l) return { data: null, error: { message: 'not found', code: '42501' } };
+            l.token = newToken();
+            put(d);
+            window.__mockCalls.push([fn, args]);
+            return { data: l.token, error: null };
+          }
           // migration 017: the family page (only this link's names; 150 per link; duplicates skipped)
           if (fn === 'family_get' || fn === 'family_send' || fn === 'family_withdraw') return familyRpc(fn, args);
           // migration 019: "Made with Supra" by plan for any guest link (guest page, invitation, family link)
@@ -734,10 +831,13 @@
               live = id => evs.find(e => e.id === id && !e.deleted_at),
               inv = (d.invites || []).find(i => i.token === tk && !i.revoked),
               fam = (d.family_links || []).find(l => l.token === tk),
+              gl = (d.guest_links || []).find(l => l.token === tk && !l.revoked),
+              gi = gl && (d.invites || []).find(i => i.id === gl.invite_id && !i.revoked),
               ev =
                 evs.find(e => e.slug === tk && !e.deleted_at) ||
                 (inv && live(inv.event_id)) ||
-                (fam && live(fam.event_id));
+                (fam && live(fam.event_id)) ||
+                (gi && live(gi.event_id));
             if (cfg().markFail) return { data: null, error: { message: 'network' } };
             return { data: ev ? featuresOf(ev).mark : null, error: null };
           }
