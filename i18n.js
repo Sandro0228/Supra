@@ -310,7 +310,7 @@ window.SUPRA_I18N = {
       "Your guest page shows only what you publish: the hall and the guests' drawings if you allow them, and a guest's own table and seat when they search for their name, one name at a time. Meals, allergies, groups, notes and the rest of the guest list are never sent to guests. You can unpublish the page or replace its link at any time.",
     'prvRsvpH': 'Invitations and RSVP',
     'prvRsvp':
-      'For each invited household we keep its name, its members and their answers (coming or not, meal, which parts of the day, extra guests, allergies, a message), with a log of changes. A phone number or email you add to an invitation is deleted 90 days after the event, or at once when you choose “Delete contact details”. Removing a guest from your plan also removes them from their invitation; an invitation left with nobody and no answer is deleted, with its contact details. If you add a day timetable, each invitation link shows it: every part, or only the parts you invite that household to.',
+      'For each invited household we keep its name, its members and their answers (coming or not, meal, which parts of the day, extra guests, allergies, a message), with a log of changes. A phone number or email you add to an invitation is deleted 90 days after the event, or at once when you choose “Delete contact details”. Removing a guest from your plan also removes them from their invitation; an invitation left with nobody and no answer is deleted, with its contact details. If you add a day timetable, each invitation link shows it: every part, or only the parts you invite that household to. When you say seating is ready, each invitation link also shows where that household sits (table and seat), and the names of the others at their tables only if your guest page shows tablemates.',
     'fpLoading': 'Opening the guest list…',
     'fpLoadErr': "Couldn't open the page. Check the connection and try again.",
     'fpGone': 'This link no longer works. Ask the couple for a new one.',
@@ -1296,6 +1296,11 @@ window.SUPRA_I18N = {
     'rsvpAt': '{date}, {time}',
     'rsvpMap': 'Open map',
     'rsvpDay': 'The day',
+    'rsvpSeats': 'Where you sit',
+    'rsvpSeatsMates': 'Also at this table',
+    'invSeatsReady': 'Seating is ready: show each invitation where its guests sit',
+    'invSeatsHint':
+      'Turn this on when the seating is final. Each household sees only its own seats; tablemates only if the guest page shows them.',
     'rsvpComingTo': 'Coming to',
     'rsvpPickPart': 'Choose at least one part of the day for {name}.',
     'rsvpOnlyParts': 'Coming to: {parts}',
@@ -1781,7 +1786,7 @@ window.SUPRA_I18N = {
       'სტუმრების გვერდზე მხოლოდ ის ჩანს, რასაც გამოაქვეყნებ: დარბაზი და სტუმრების ნახატები, თუ ამის ნებას დართავ, და სტუმრის საკუთარი მაგიდა და ადგილი, როცა თავის სახელს ეძებს, ერთ ჯერზე ერთ სახელს. კერძები, ალერგიები, ჯგუფები, შენიშვნები და სტუმრების დანარჩენი სია სტუმრებთან არასდროს იგზავნება. გვერდის გამოქვეყნების გაუქმება ან ბმულის შეცვლა ნებისმიერ დროს შეგიძლია.',
     'prvRsvpH': 'მოსაწვევები და პასუხები',
     'prvRsvp':
-      'თითოეული მოწვეული ოჯახისთვის ვინახავთ მის სახელს, წევრებს და მათ პასუხებს (მოდის თუ არა, კერძი, დღის რომელ ნაწილზე, დამატებითი სტუმრები, ალერგიები, წერილი) და ცვლილებების ისტორიას. მოსაწვევზე დამატებული ტელეფონის ნომერი ან ელფოსტა ღონისძიებიდან 90 დღის შემდეგ იშლება, ან მაშინვე, როცა „საკონტაქტო მონაცემების წაშლას“ აირჩევ. გეგმიდან სტუმრის წაშლისას ის მოსაწვევიდანაც იშლება; მოსაწვევი, რომელშიც აღარავინაა დარჩენილი და პასუხი არ აქვს, საკონტაქტო მონაცემებიანად იშლება. თუ დღის განრიგს დაამატებ, ის ყველა მოსაწვევის ბმულზე ჩანს: მთლიანად ან მხოლოდ ის ნაწილები, რომლებზეც ამ ოჯახს იწვევ.',
+      'თითოეული მოწვეული ოჯახისთვის ვინახავთ მის სახელს, წევრებს და მათ პასუხებს (მოდის თუ არა, კერძი, დღის რომელ ნაწილზე, დამატებითი სტუმრები, ალერგიები, წერილი) და ცვლილებების ისტორიას. მოსაწვევზე დამატებული ტელეფონის ნომერი ან ელფოსტა ღონისძიებიდან 90 დღის შემდეგ იშლება, ან მაშინვე, როცა „საკონტაქტო მონაცემების წაშლას“ აირჩევ. გეგმიდან სტუმრის წაშლისას ის მოსაწვევიდანაც იშლება; მოსაწვევი, რომელშიც აღარავინაა დარჩენილი და პასუხი არ აქვს, საკონტაქტო მონაცემებიანად იშლება. თუ დღის განრიგს დაამატებ, ის ყველა მოსაწვევის ბმულზე ჩანს: მთლიანად ან მხოლოდ ის ნაწილები, რომლებზეც ამ ოჯახს იწვევ. როცა მონიშნავ, რომ დასხდომის გეგმა მზადაა, თითოეული მოსაწვევის ბმულზე ისიც ჩანს, სად სხედან ამ ოჯახის წევრები (მაგიდა და ადგილი), ხოლო მაგიდის მეზობლების სახელები — მხოლოდ თუ სტუმრის გვერდზეც ჩანან.',
     'fpLoading': 'სტუმრების სია იხსნება…',
     'fpLoadErr': 'გვერდი ვერ გაიხსნა. შეამოწმე კავშირი და სცადე ხელახლა.',
     'fpGone': 'ეს ბმული აღარ მუშაობს. ახალი ბმული წყვილს სთხოვე.',
@@ -2770,6 +2775,11 @@ window.SUPRA_I18N = {
     'rsvpAt': '{date}, {time}',
     'rsvpMap': 'რუკაზე ნახვა',
     'rsvpDay': 'დღის განრიგი',
+    'rsvpSeats': 'სად სხდებით',
+    'rsvpSeatsMates': 'ამ მაგიდასთან ასევე სხედან',
+    'invSeatsReady': 'გეგმა მზადაა: ყოველ მოსაწვევზე გამოჩნდეს, სად სხედან მისი სტუმრები',
+    'invSeatsHint':
+      'ჩართე, როცა დასხდომის გეგმა საბოლოოა. თითოეული ოჯახი მხოლოდ საკუთარ ადგილებს ხედავს; მაგიდის მეზობლებს — მხოლოდ თუ სტუმრის გვერდზეც ჩანან.',
     'rsvpComingTo': 'მოდის',
     'rsvpPickPart': '{name}: აირჩიე დღის ერთი ნაწილი მაინც.',
     'rsvpOnlyParts': 'მოდის: {parts}',

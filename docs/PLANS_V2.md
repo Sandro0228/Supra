@@ -96,10 +96,10 @@ What the page shows (each part only when the plan includes it):
 - **On the day:** a large "Take a photo" button with one line on what it does (photo wall only).
 - **After the wedding:** the album, if the couple share it (photo wall only).
 
-Design point to settle in GP1: today RSVP extras become guests only when the couple open the planner
-(`invApply`). A plus-one's own link must work before that, so person links are made on the server for each member
-and each named extra (a `guest_links` table: token, invite, member id or extra index), and `invApply` keeps them
-pointing at the guest it creates.
+Design point settled in GP1 (2026-12-07): the seat needs no person links. `rsvp_get` finds the household's plus-ones
+through `data.rsvpExtra` (set by `invApply` when the couple open the planner), so a plus-one's seat shows once they are
+in the plan. Person links (`guest_links`: token, invite, member id or extra index, kept pointing at the guest `invApply`
+creates) move to GP2, where they are first sent.
 
 ## 4. The photo wall (add-on)
 
@@ -182,9 +182,10 @@ Plans first, because everything else depends on them.
   with Supra") and the plan named in Your events.
 
 **The guest's own page (GP)**
-- **GP1** seat on the guest's page once the couple say seating is ready; person links on the server (`guest_links`);
-  migration.
-- **GP2** links for each person and for plus-ones, sent from the household page.
+- **GP1** (done, migration 020): "Seating is ready" in the Invitations tab; the invitation page then shows the
+  household's tables and seats (plus-ones already in the plan, tablemates when the guest page shows them), on every plan.
+- **GP2** person links on the server (`guest_links`, migration) for each person and plus-one, sent from the household
+  page.
 - **GP3** the guest's character with colour changes.
 - **GP4** the page redesigned around the day: what's next, where, your seat, then the reply.
 

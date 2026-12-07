@@ -485,6 +485,37 @@
         map: /^https:\/\/\S+$/.test(p.map || '') && p.map.length <= 500 ? p.map : null
       }));
   }
+  // migration 020 (GP1): where the household sits (members, then plus-ones already in the plan), once seating is ready
+  function householdSeats(inv, ev) {
+    const d = ev.data || {},
+      ex = d.rsvpExtra && typeof d.rsvpExtra === 'object' && !Array.isArray(d.rsvpExtra) ? d.rsvpExtra : {},
+      ids = [
+        ...(inv.members || []),
+        ...Object.keys(ex)
+          .filter(k => ex[k] && ex[k].inv === inv.id)
+          .sort()
+      ],
+      rows = [];
+    (Array.isArray(d.tables) ? d.tables : []).forEach((t, ti) =>
+      (t && Array.isArray(t.seats) ? t.seats : []).forEach((s, si) => {
+        const g = typeof s === 'string' && d.guests && d.guests[s];
+        if (g && typeof g === 'object') rows.push({ gid: s, g, ti, si, t });
+      })
+    );
+    return rows
+      .filter(r => ids.includes(r.gid))
+      .sort((a, b) => ids.indexOf(a.gid) - ids.indexOf(b.gid) || a.ti - b.ti || a.si - b.si)
+      .map(r => ({
+        id: r.gid,
+        name: r.g.name,
+        table: r.ti,
+        tableName: r.t.name,
+        seat: d.event?.seatMode === 'table' ? null : r.si + 1,
+        mates: ev.show_tablemates
+          ? rows.filter(o => o.ti === r.ti && o.si !== r.si && !ids.includes(o.gid)).map(o => o.g.name)
+          : null
+      }));
+  }
   function rsvpPayload(inv, ev, status) {
     const d = ev.data || {},
       dl = rsvpDeadline(ev);
@@ -522,6 +553,7 @@
         answer: inv.answer || null,
         answeredAt: inv.answered_at || null
       },
+      seats: ev.data?.event?.seatsReady === true ? householdSeats(inv, ev) : null,
       deadline: dl,
       closed: ev.rsvp_open === false || (dl !== null && Date.now() >= new Date(dl).getTime())
     });

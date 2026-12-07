@@ -153,6 +153,32 @@ function rsvpParts(parts) {
     })
     .join('')}</ol></section>`;
 }
+/* GP1 (migration 020): once the couple say seating is ready, the server sends where this household sits (members and
+   plus-ones already in the plan), one table at a time; tablemates only when the couple show them on the guest page. */
+const seatTable = n =>
+  n === 'Head table' ? t('headTable') : String(n || '').replace(/^Table (\d+)$/, (m, k) => t('table') + ' ' + k);
+function rsvpSeats(seats) {
+  const byT = [];
+  for (const x of seats) {
+    let g = byT.find(o => o.table === x.table);
+    if (!g) byT.push((g = { table: x.table, name: x.tableName, people: [], mates: [] }));
+    g.people.push(x);
+    for (const m of Array.isArray(x.mates) ? x.mates : []) if (m && !g.mates.includes(m)) g.mates.push(m);
+  }
+  return `<section class="rseats" aria-labelledby="rseats-h"><h2 id="rseats-h">${t('rsvpSeats')}</h2><ul>${byT
+    .map(
+      g =>
+        `<li><div class="rstable">${esc(seatTable(g.name))}</div><ul class="rspeople">${g.people
+          .map(
+            x =>
+              `<li><span class="rn">${esc(x.name || '')}</span>${x.seat ? `<span class="rseat">${esc(t('seatN', { number: x.seat }))}</span>` : ''}</li>`
+          )
+          .join(
+            ''
+          )}</ul>${g.people.some(x => x.seat) ? '' : `<p class="small">${t('fgAnySeat')}</p>`}${g.mates.length ? `<p class="rmates"><span>${t('rsvpSeatsMates')}</span> ${esc(g.mates.join(', '))}</p>` : ''}</li>`
+    )
+    .join('')}</ul></section>`;
+}
 function rsvpRender() {
   document.body.classList.add('guestmode');
   setDocLang(UL());
@@ -186,6 +212,7 @@ function rsvpRender() {
     <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${parts.length ? rsvpParts(parts) : ''}
+    ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
     ${body}
     ${poweredBy()}</div>`;
 }
