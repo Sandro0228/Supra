@@ -1,7 +1,9 @@
 -- Minimal stand-in for Supabase's auth schema and API roles, for local tests only.
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
-do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
+-- service_role (Edge Functions): as on Supabase, it skips RLS and gets every table in public
+do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
+alter default privileges in schema public grant all on tables to service_role;
 create schema auth;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
