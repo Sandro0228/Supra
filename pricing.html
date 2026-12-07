@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pricing · Supra</title>
-<meta name="description" content="Supra is free for up to 40 guests. The event pass for a whole wedding is 79 ₾, once. Pro for banquet halls and planners is 99 ₾ a month.">
+<meta name="description" content="Supra is free for one wedding of up to 40 guests. Standard is 79 ₾ and Pro 99 ₾, paid once per wedding. The photo wall is an add-on for any plan.">
 <script>try{var th=localStorage.getItem("supra.theme");if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Display:wght@400;500;600&family=Noto+Serif+Georgian:wght@400;500;600;700&display=swap">
 <style>
-/* Pricing (plans from migration 011). Same tokens as index.html. */
+/* Pricing: Plans v2 (migration 018, docs/PLANS_V2.md). Same tokens as index.html. */
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;
@@ -52,6 +52,11 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.1;text-wrap:balance}
 details{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-control);padding:12px 16px}
 summary{cursor:pointer;font-weight:500}
 details p{margin:8px 0 0;color:var(--muted)}
+/* the photo wall: an add-on for any plan, shown on its own under the plans */
+.addon{background:var(--panel);border:1px dashed color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:var(--r-panel);padding:24px;display:grid;gap:12px;max-width:760px}
+.addonhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.addon h2{font-size:24px}
+.soon{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 10px;color:var(--muted)}
+.packs{max-width:760px}
 footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:13px}
 footer a{color:inherit}
 </style>
@@ -63,18 +68,25 @@ footer a{color:inherit}
     <section aria-labelledby="h"><h1 id="h" data-t="ppH"></h1><p class="lead" data-t="ppLead"></p></section>
     <section class="plans" aria-labelledby="h">
       <article class="plan" aria-labelledby="p-free"><h2 id="p-free" data-t="ppFree"></h2><div class="price"><b data-t="ppFreePrice"></b></div><p class="sub" data-t="ppFreeSub"></p>
-        <ul class="ticks"><li data-t="ppFree1"></li><li data-t="ppFree2"></li><li data-t="ppFree3"></li></ul></article>
-      <article class="plan best" aria-labelledby="p-pass"><span class="badge" data-t="ppBest"></span><h2 id="p-pass" data-t="ppPass"></h2><div class="price"><b data-t="ppPassPrice"></b><span data-t="ppPassPer"></span></div><p class="sub" data-t="ppPassSub"></p>
-        <ul class="ticks"><li data-t="ppPass1"></li><li data-t="ppPass2"></li><li data-t="ppPass3"></li></ul></article>
+        <ul class="ticks"><li data-t="ppFree1"></li><li data-t="ppFree2"></li><li data-t="ppFree3"></li><li data-t="ppFree4"></li><li data-t="ppFree5"></li></ul></article>
+      <article class="plan best" aria-labelledby="p-std"><span class="badge" data-t="ppBest"></span><h2 id="p-std" data-t="ppStd"></h2><div class="price"><b data-t="ppStdPrice"></b><span data-t="ppStdPer"></span></div><p class="sub" data-t="ppStdSub"></p>
+        <ul class="ticks"><li data-t="ppStd1"></li><li data-t="ppStd2"></li><li data-t="ppStd3"></li><li data-t="ppStd4"></li><li data-t="ppStd5"></li></ul></article>
       <article class="plan" aria-labelledby="p-pro"><h2 id="p-pro" data-t="ppPro"></h2><div class="price"><b data-t="ppProPrice"></b><span data-t="ppProPer"></span></div><p class="sub" data-t="ppProSub"></p>
-        <ul class="ticks"><li data-t="ppPro1"></li><li data-t="ppPro2"></li><li data-t="ppPro3"></li></ul></article>
+        <ul class="ticks"><li data-t="ppPro1"></li><li data-t="ppPro2"></li><li data-t="ppPro3"></li><li data-t="ppPro4"></li></ul></article>
     </section>
+    <section class="addon" aria-labelledby="p-ph"><div class="addonhead"><h2 id="p-ph" data-t="ppPh"></h2><span class="soon" data-t="ppSoon"></span></div>
+      <div class="price"><b data-t="ppPhPrice"></b><span data-t="ppPhPer"></span></div><p class="sub" data-t="ppPhSub"></p>
+      <ul class="ticks"><li data-t="ppPh1"></li><li data-t="ppPh2"></li><li data-t="ppPh3"></li><li data-t="ppPh4"></li></ul>
+      <p class="sub" data-t="ppPhMore"></p></section>
+    <p class="sub packs" data-t="ppPacks"></p>
     <div class="cta"><a class="btn primary" href="/" data-t="ppStart"></a></div>
     <section class="faq" aria-labelledby="faqh"><h2 id="faqh" data-t="ppFaqH"></h2>
       <details><summary data-t="ppQ1"></summary><p data-t="ppA1"></p></details>
       <details><summary data-t="ppQ2"></summary><p data-t="ppA2"></p></details>
       <details><summary data-t="ppQ3"></summary><p><span data-t="ppA3"></span><span id="mail"></span></p></details>
       <details><summary data-t="ppQ4"></summary><p data-t="ppA4"></p></details>
+      <details><summary data-t="ppQ5"></summary><p data-t="ppA5"></p></details>
+      <details><summary data-t="ppQ6"></summary><p data-t="ppA6"></p></details>
     </section>
   </main>
   <footer><a href="/" data-t="ppBack"></a> · <a href="/privacy" data-t="lpPrivacy"></a></footer>
