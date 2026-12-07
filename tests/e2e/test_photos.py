@@ -151,3 +151,36 @@ def a_person_link_sends_to_their_own_share(pw, base):
     ph = db(p)['photos'][0]
     assert ph['kind'] == 'person' and ph['who_key'].startswith('l:'), ph
     c.close()
+
+@test
+def the_find_my_seat_page_sends_photos_under_the_phones_own_key(pw, base):
+    c = Ctx(pw, base, session=False, viewport=(390, 844), cfg={'rpcDelay': 400}, events=[event(addons={'photos': True})])
+    c.page.clock.install(time='2027-06-12T08:00:00Z')
+    p = c.goto('/e/guestcode1', wait='#gq')
+    p.fill('#gq', 'Lasha')   # typing before the photo wall shows up is kept
+    p.wait_for_selector('#gphotos #rphotos [data-ph="add"]')
+    assert p.input_value('#gq') == 'Lasha'
+    assert p.locator('#guest .btn.primary').count() == 1, 'one wine action: Find my seat'
+    key = p.evaluate("localStorage.getItem('supra.photoKey')")
+    assert len(key) == 24, key
+    p.evaluate(PICK, 1)
+    p.wait_for_selector('#rphotos .rph.is-done', timeout=15000)
+    ph = db(p)['photos'][0]
+    assert ph['kind'] == 'guest' and ph['who_key'] == 'd:' + key and ph['by_name'] is None, ph
+    # the same phone keeps its key: coming back, its photo still counts
+    p.reload()
+    p.wait_for_selector('#rphotos .rphcount')
+    assert p.inner_text('#rphotos .rphcount') == '1 photo sent · You can send 199 more'
+    assert p.evaluate("localStorage.getItem('supra.photoKey')") == key
+    # the seat search still works under it
+    p.fill('#gq', 'ლაშა')
+    p.click('.gfind')
+    p.wait_for_selector('#gcard, .ghits')
+    assert not c.errors, c.errors
+    c.close()
+    c = Ctx(pw, base, session=False, viewport=(390, 844), events=[event()])
+    c.page.clock.install(time='2027-06-12T08:00:00Z')
+    p = c.goto('/e/guestcode1', wait='#gq')
+    p.wait_for_timeout(300)
+    assert p.locator('#rphotos').count() == 0, 'no photo wall: nothing'
+    c.close()

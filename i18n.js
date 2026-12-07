@@ -404,7 +404,7 @@ window.SUPRA_I18N = {
       'Your plans stay until you delete them. Deleted events stay in the trash for 30 days, then they are removed for good. Deleting your account removes it and all its events at once; payment records are kept for accounting, without your email or events.',
     'prvBrowserH': 'In your browser',
     'prvBrowser':
-      "Supra keeps your sign-in session, language, light or dark theme, a few view settings and the unsaved draft of the plan you are editing in your browser's storage. There are no advertising or tracking cookies and no analytics.",
+      "Supra keeps your sign-in session, language, light or dark theme, a few view settings, the unsaved draft of the plan you are editing and, if you send photos from the find-my-seat page, a random key for this phone in your browser's storage. There are no advertising or tracking cookies and no analytics.",
     'prvThirdH': 'Services we use',
     'prvThird':
       'Supabase (sign-in, database and photo storage), Vercel (hosting the website), Google Fonts (typefaces), and jsDelivr and cdnjs (code for sign-in, PDFs, spreadsheets and QR codes). Your browser loads files from them, so they receive your internet address. Map links you add open in the map service you linked.',
@@ -1368,7 +1368,7 @@ window.SUPRA_I18N = {
     'phErrNow': "Photos can't be sent right now.",
     'prvPhotoH': 'Photos from guests',
     'prvPhoto':
-      'If the couple add the photo wall, guests can send photos from their invitation link on the wedding day, from 8 in the morning until 3 at night. Before sending, the phone makes each photo smaller (about 2,000 pixels on the long side) and makes a small preview; this also drops the hidden details cameras add, such as where the photo was taken. We store the picture files, their size, when they were sent and which invitation or personal link sent them. Only the couple see the photos, and a guest can delete a photo they sent. Photos are deleted for good 30 days after the wedding (or later if the couple keep the album longer), and when the couple delete them, the wedding or their account.',
+      'If the couple add the photo wall, guests can send photos from their invitation link or the find-my-seat page on the wedding day, from 8 in the morning until 3 at night. Before sending, the phone makes each photo smaller (about 2,000 pixels on the long side) and makes a small preview; this also drops the hidden details cameras add, such as where the photo was taken. We store the picture files, their size, when they were sent and which invitation or personal link sent them. Photos sent from the find-my-seat page are tied only to a random key kept on that phone, not to a name. Only the couple see the photos, and a guest can delete a photo they sent. Photos are deleted for good 30 days after the wedding (or later if the couple keep the album longer), and when the couple delete them, the wedding or their account.',
     'wnTomorrow': 'Tomorrow',
     'wnToday': 'Today is the day',
     'wnAfter': 'Thank you for celebrating with us',
@@ -1978,7 +1978,7 @@ window.SUPRA_I18N = {
       'შენი გეგმები რჩება, სანამ არ წაშლი. წაშლილი ღონისძიებები ნაგავში 30 დღე რჩება, შემდეგ კი სამუდამოდ იშლება. ანგარიშის წაშლისას იშლება თავად ანგარიში და მისი ყველა ღონისძიება ერთბაშად; გადახდების ჩანაწერები ბუღალტერიისთვის რჩება, შენი ელფოსტისა და ღონისძიებების გარეშე.',
     'prvBrowserH': 'შენს ბრაუზერში',
     'prvBrowser':
-      'Supra შენს ბრაუზერში ინახავს შესვლის სესიას, ენას, ღია ან მუქ თემას, ხედის რამდენიმე პარამეტრს და იმ გეგმის შეუნახავ ასლს, რომელსაც არედაქტირებ. სარეკლამო ან თვალთვალის ქუქიები და ანალიტიკა არ გვაქვს.',
+      'Supra შენს ბრაუზერში ინახავს შესვლის სესიას, ენას, ღია ან მუქ თემას, ხედის რამდენიმე პარამეტრს, იმ გეგმის შეუნახავ ასლს, რომელსაც არედაქტირებ, და, თუ ადგილის საძებნი გვერდიდან ფოტოებს აგზავნი, ამ ტელეფონის შემთხვევით გასაღებს. სარეკლამო ან თვალთვალის ქუქიები და ანალიტიკა არ გვაქვს.',
     'prvThirdH': 'სერვისები, რომლებსაც ვიყენებთ',
     'prvThird':
       'Supabase (შესვლა, მონაცემთა ბაზა და ფოტოების საცავი), Vercel (ვებსაიტის ჰოსტინგი), Google Fonts (შრიფტები), jsDelivr და cdnjs (კოდი შესვლის, PDF-ების, ცხრილებისა და QR კოდებისთვის). შენი ბრაუზერი მათგან ფაილებს ტვირთავს, ამიტომ ისინი შენს ინტერნეტ-მისამართს იღებენ. შენ მიერ დამატებული რუკის ბმულები იმ სერვისში იხსნება, რომლის ბმულიც მიუთითე.',
@@ -2944,7 +2944,7 @@ window.SUPRA_I18N = {
     'phErrNow': 'ფოტოების გაგზავნა ახლა ვერ ხერხდება.',
     'prvPhotoH': 'სტუმრების ფოტოები',
     'prvPhoto':
-      'თუ წყვილი ფოტოკედელს დაამატებს, სტუმრებს შეუძლიათ ქორწილის დღეს, დილის 8 საათიდან ღამის 3 საათამდე, თავიანთი მოსაწვევის ბმულიდან ფოტოები გამოგზავნონ. გაგზავნამდე ტელეფონი თითოეულ ფოტოს ამცირებს (გრძელ მხარეს დაახლოებით 2000 პიქსელამდე) და პატარა ესკიზს ამზადებს; ამ დროს ქრება ის დამალული ინფორმაციაც, რასაც კამერა ფოტოს ამატებს, მაგალითად, სად იყო ის გადაღებული. ვინახავთ ფოტოს ფაილებს, მათ ზომას, გაგზავნის დროს და იმას, რომელი მოსაწვევიდან ან პირადი ბმულიდან გაიგზავნა. ფოტოებს მხოლოდ წყვილი ხედავს, სტუმარს კი შეუძლია თავისი გაგზავნილი ფოტო წაშალოს. ფოტოები სამუდამოდ იშლება ქორწილიდან 30 დღის შემდეგ (ან უფრო გვიან, თუ წყვილი ალბომს დიდხანს შეინახავს), ასევე მაშინ, როცა წყვილი წაშლის მათ, ქორწილს ან თავის ანგარიშს.',
+      'თუ წყვილი ფოტოკედელს დაამატებს, სტუმრებს შეუძლიათ ქორწილის დღეს, დილის 8 საათიდან ღამის 3 საათამდე, თავიანთი მოსაწვევის ბმულიდან ან ადგილის საძებნი გვერდიდან ფოტოები გამოგზავნონ. გაგზავნამდე ტელეფონი თითოეულ ფოტოს ამცირებს (გრძელ მხარეს დაახლოებით 2000 პიქსელამდე) და პატარა ესკიზს ამზადებს; ამ დროს ქრება ის დამალული ინფორმაციაც, რასაც კამერა ფოტოს ამატებს, მაგალითად, სად იყო ის გადაღებული. ვინახავთ ფოტოს ფაილებს, მათ ზომას, გაგზავნის დროს და იმას, რომელი მოსაწვევიდან ან პირადი ბმულიდან გაიგზავნა. ადგილის საძებნი გვერდიდან გაგზავნილი ფოტოები მხოლოდ შემთხვევით გასაღებს უკავშირდება, რომელსაც ის ტელეფონი ინახავს, და არა სახელს. ფოტოებს მხოლოდ წყვილი ხედავს, სტუმარს კი შეუძლია თავისი გაგზავნილი ფოტო წაშალოს. ფოტოები სამუდამოდ იშლება ქორწილიდან 30 დღის შემდეგ (ან უფრო გვიან, თუ წყვილი ალბომს დიდხანს შეინახავს), ასევე მაშინ, როცა წყვილი წაშლის მათ, ქორწილს ან თავის ანგარიშს.',
     'wnTomorrow': 'ხვალ',
     'wnToday': 'დღეს ჩვენი დღეა',
     'wnAfter': 'მადლობა, რომ ჩვენთან ერთად იზეიმე',

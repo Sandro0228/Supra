@@ -24,6 +24,22 @@ async function call(fn, args) {
 const placeOf = () =>
   !PH.info ? '' : PH.info.status === 'open' ? 'top' : /^(soon|closed)$/.test(PH.info.status) ? 'end' : '';
 
+/* PH2c: the public guest page has no invitation, so a phone sends photos under a random key kept on it
+   (localStorage supra.photoKey; no name). null when the browser keeps nothing: then the page shows no camera. */
+function photoKey() {
+  const ok = k => /^[A-Za-z0-9_-]{16,64}$/.test(k || '');
+  try {
+    let k = localStorage.getItem('supra.photoKey');
+    if (!ok(k)) {
+      const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+      k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => abc[b & 63]).join('');
+      localStorage.setItem('supra.photoKey', k);
+    }
+    return ok(localStorage.getItem('supra.photoKey')) ? k : null;
+  } catch (e) {
+    return null;
+  }
+}
 /* Load photo_info for this page's token (a household, a person, or the guest page with its device key). */
 async function photosLoad(tok, dev, render) {
   PH.tok = tok;
@@ -87,7 +103,7 @@ function photoSection(where) {
   return `${head}<p class="rnote">${t('phLead')}</p>
     <p class="rphcount">${esc(tn('phSent', I.sent || 0))}${can ? ` · ${esc(tn('phLeft', I.left))}` : ''}</p>
     ${!can ? `<p class="rnote">${esc(I.full ? t('phFull') : tn('phLimit', I.limit || 0))}</p>` : ''}
-    ${can ? `<div class="racts"><button type="button" class="btn primary" data-ph="add">${t('phAdd')}</button></div><input type="file" id="phfile" accept="image/*" multiple hidden>` : ''}
+    ${can ? `<div class="racts"><button type="button" class="btn${appState.MODE === 'rsvp' ? ' primary' : ''}" data-ph="add">${t('phAdd')}</button></div><input type="file" id="phfile" accept="image/*" multiple hidden>` : ''}
     <p class="rphprog" role="status">${going ? esc(t('phGoing', { count: going })) : ''}</p>
     <p class="gerr" role="alert">${esc(PH.msg)}</p>
     ${PH.items.length ? photoGrid() : ''}</section>`;
@@ -303,4 +319,4 @@ window.addEventListener('online', () => {
   pump();
 });
 
-export { photoClick, photoPick, photoSection, photosLoad };
+export { photoClick, photoKey, photoPick, photoSection, photosLoad };

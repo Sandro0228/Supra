@@ -4,7 +4,7 @@ import { logSafe, portrait } from './panels.js';
 import { fname, offerFile } from './files.js';
 import { fmtDate, poweredBy } from './guest.js';
 import { fatal } from './boot.js';
-import { photoClick, photoPick, photoSection } from './photos.js';
+import { photoClick, photoSection } from './photos.js';
 /* The household RSVP page (/r/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- RSVP: /r/<token> ----------------
    One household's invitation. The server sends only this household (rsvp_get) and checks every answer and the
@@ -477,10 +477,7 @@ function rsvpRender() {
 }
 function rsvpInput(e) {
   const el = e.target;
-  if (el.id === 'phfile') {
-    if (e.type === 'change') photoPick(el);
-    return;
-  }
+  if (el.id === 'phfile') return; // photos: js/photos.js (through actions.js)
   if (!appState.RD) return;
   if (el.type === 'radio' && el.name.startsWith('c-')) {
     const li = el.closest('[data-mid]'),

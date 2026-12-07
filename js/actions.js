@@ -69,6 +69,7 @@ import {
 } from './listview.js';
 import { GERR, guestClick, setGuestErr } from './guest.js';
 import { rsvpClick, rsvpInput } from './rsvp.js';
+import { photoPick } from './photos.js';
 import { invClick, invDropGuests, invInput, invSettingChange } from './invites.js';
 import { paywall } from './access.js';
 import { addRestorePoint, loadVersions, restoreVersion, saveVersionNow } from './history.js';
@@ -1377,6 +1378,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (appState.guestMode) {
+    // PH2b/PH2c: photos picked on the phone (invitation page and guest page)
+    if (e.target.id === 'phfile') return photoPick(e.target);
     if (appState.MODE === 'rsvp') rsvpInput(e);
     return;
   }

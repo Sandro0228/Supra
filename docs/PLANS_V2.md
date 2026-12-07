@@ -219,7 +219,7 @@ Plans first, because everything else depends on them.
     mock does the photo wall and uploads.
   - **PH2b** (done) the camera on the invitation page (household and person links): shrinking on the phone, sending
     one at a time with retries, "Your photos" with remove, a note before the day; the privacy page.
-  - **PH2c** the camera on the public guest page (a device key kept on the phone).
+  - **PH2c** (done) the camera on the public guest page, under the seat search (a random key kept on the phone).
 - **PH3** the album in the planner: browse, hide, delete, download all.
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
 
