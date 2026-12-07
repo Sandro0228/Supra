@@ -7,13 +7,16 @@ def terms_page_in_both_languages(pw, base):
     c = Ctx(pw, base, session=False); p = c.goto('/terms', '#h')
     assert p.title() == 'Terms · Supra' and p.inner_text('#h') == 'Terms of use'
     txt = p.inner_text('main')
-    for s in ('40 guests', '79 ₾', '99 ₾ a month', '14 days', 'law of Georgia', 'Nothing is deleted'):
+    for s in ('one wedding per account', '40 guests', '79 ₾', '99 ₾', 'no subscription', '14 days', 'law of Georgia',
+              'Nothing is deleted', 'Add-ons', '69 ₾', 'Photos from guests', '30 days after the wedding'):
         assert s in txt, s
+    assert 'a month' not in txt and 'event pass' not in txt.lower(), 'Plans v2: no monthly plan, no event pass'
     assert p.inner_text('#op') == '' and p.is_hidden('#ask'), 'no operator or email configured in tests'
     assert p.get_attribute('footer a[href="/privacy"]', 'href') == '/privacy'
     p.click('[data-lang=ka]')
     assert p.title() == 'პირობები · Supra' and p.evaluate('document.documentElement.lang') == 'ka'
     assert '79 ₾' in p.inner_text('main') and 'საქართველოს კანონმდებლობით' in p.inner_text('main')
+    assert 'სტუმრების ფოტოები' in p.inner_text('main') and 'საშვ' not in p.inner_text('main')
     assert not c.errors, c.errors
     c.close()
 
