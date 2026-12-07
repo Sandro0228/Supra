@@ -163,6 +163,64 @@ function rsvpParts(parts) {
     })
     .join('')}</ol></section>`;
 }
+/* GP4a: "What's next", worked out from the day's parts (or the start time and venue) in Tbilisi time: before the day
+   a countdown and how it starts; on the day what is on now and next (until 04:00 the next night, as weddings run late);
+   afterwards a thank-you. The card alone is redrawn each minute, so nobody's typing is disturbed. */
+const hm = s => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
+  return m ? +m[1] * 60 + +m[2] : null;
+};
+function nextParts() {
+  const ev = appState.R.event,
+    ps = (Array.isArray(ev.parts) ? ev.parts : []).filter(x => x && (x.name || x.place));
+  if (ps.length) return ps;
+  const p = ev.startsAt ? tbParts(ev.startsAt) : null;
+  return p || ev.venue
+    ? [{ time: p ? `${p.hour}:${p.minute}` : '', name: '', place: ev.venue || '', map: ev.mapUrl }]
+    : [];
+}
+function whatNext(now = Date.now()) {
+  const ev = appState.R.event;
+  let day = ev.date;
+  if (!day && ev.startsAt) {
+    const p = tbParts(ev.startsAt);
+    day = `${p.year}-${p.month}-${p.day}`;
+  }
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+  if (!d) return '';
+  const n = tbParts(new Date(now).toISOString()),
+    diff = Math.round((Date.UTC(+d[1], +d[2] - 1, +d[3]) - Date.UTC(+n.year, +n.month - 1, +n.day)) / 864e5),
+    late = diff === -1 && +n.hour < 4,
+    ps = nextParts(),
+    row = (lbl, x) => {
+      const what = x.name || x.place || '';
+      return `<li><span class="rnl">${t(lbl)}</span><div>${x.time ? `<b class="rntime">${esc(x.time)}</b> ` : ''}<b>${esc(what)}</b>${x.name && x.place ? `<span class="rtplace">${esc(x.place)}</span>` : ''}${okMap(x.map) ? ` <a href="${esc(x.map)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}<span class="sr">: ${esc(what)}</span></a>` : ''}</div></li>`;
+    };
+  let head,
+    rows = [];
+  if (diff > 0) {
+    head = diff === 1 ? t('wnTomorrow') : tn('wnIn', diff);
+    // without a timetable the header already says when and where it starts
+    if (ps[0] && ps[0].id) rows.push(row('wnFirst', ps[0]));
+  } else if (diff === 0 || late) {
+    head = t('wnToday');
+    const m = +n.hour * 60 + +n.minute + (late ? 1440 : 0),
+      timed = ps.filter(x => hm(x.time) !== null),
+      cur = timed.filter(x => hm(x.time) <= m).pop(),
+      nxt = timed.find(x => hm(x.time) > m);
+    if (cur) rows.push(row('wnNow', cur));
+    if (nxt) rows.push(row('wnNext', nxt));
+    if (!rows.length && ps[0]) rows.push(row('wnFirst', ps[0]));
+  } else head = t('wnAfter');
+  return `<section class="rnext" id="rnext" aria-labelledby="rnext-h"><h2 id="rnext-h">${esc(head)}</h2>${rows.length ? `<ul>${rows.join('')}</ul>` : ''}</section>`;
+}
+let WN_TIMER = 0;
+function whatNextTick() {
+  const el = $('#rnext');
+  if (!el) return;
+  const html = whatNext();
+  if (html && el.outerHTML !== html) el.outerHTML = html;
+}
 /* GP1 (migration 020): once the couple say seating is ready, the server sends where this household sits (members and
    plus-ones already in the plan), one table at a time; tablemates only when the couple show them on the guest page. */
 const seatTable = n =>
@@ -385,6 +443,7 @@ function rsvpRender() {
       .join('')}</div>
     <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
+    ${whatNext()}
     ${parts.length ? rsvpParts(parts) : ''}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
     ${appState.R.person?.kind === 'extra' && appState.R.replies !== false ? rsvpPlusOne() : body}
@@ -392,6 +451,7 @@ function rsvpRender() {
     ${isPerson() || appState.R.replies === false || PLOCKED ? '' : ownPages()}
     ${poweredBy()}</div>`;
   RSEEN = !!$('#rdone');
+  if (!WN_TIMER) WN_TIMER = window.setInterval(whatNextTick, 60000);
 }
 function rsvpInput(e) {
   const el = e.target;

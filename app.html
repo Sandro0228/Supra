@@ -550,6 +550,14 @@ body.swapping #plan .tbody{cursor:pointer}
 /* GP2c: an invitation's person links in the planner */
 .invown{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}.invown h4{margin:0 0 2px;font-size:14px}
 .invown ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.invown li{display:grid;gap:4px}.invown .row{flex-wrap:wrap;gap:6px}
+/* GP4a: what's next on the day */
+.rnext{margin:18px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel);text-align:left}
+.rnext h2{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,5.4vw,26px);line-height:1.2;color:var(--ink);text-align:center}
+.rnext ul{list-style:none;margin:12px auto 0;padding:12px 0 0;border-top:1px solid var(--gold);display:grid;gap:10px;max-width:440px}
+.rnext li{display:grid;gap:2px}
+.rnl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.rnext .rntime{font-variant-numeric:tabular-nums}.rnext .rtplace{display:block;color:var(--muted);font-size:14px}
+.rnext a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-8px;color:var(--accent);font-weight:500;font-size:14px}
 /* GP3b: a guest chooses the colours of their own drawing */
 .rlook{margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
 .rlook h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
