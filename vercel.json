@@ -14,6 +14,10 @@
       "destination": "/app"
     },
     {
+      "source": "/f/:token",
+      "destination": "/app"
+    },
+    {
       "source": "/account",
       "destination": "/"
     }

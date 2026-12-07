@@ -12,7 +12,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=ROOT, **k)
     def do_GET(s):
         p = s.path.split('?')[0]
-        if re.match(r'^/(edit|e|r)/[\w-]+$', p): s.path = '/app.html'
+        if re.match(r'^/(edit|e|r|f)/[\w-]+$', p): s.path = '/app.html'
         elif p == '/app': s.path = '/app.html'
         elif p == '/pricing': s.path = '/pricing.html'
         elif p == '/privacy': s.path = '/privacy.html'
