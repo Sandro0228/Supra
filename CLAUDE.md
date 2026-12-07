@@ -1,6 +1,6 @@
 # Supra: wedding seating planner
 
-Couples sign in, draw their hall, seat guests (each guest is an illustrated character), print PDFs and place cards, and share a "find my seat" guest page (link + QR). English and Georgian. Goal: turn it into a paid product (couples pay per event, banquet halls/planners pay monthly). See `docs/ROADMAP.md` for the risk register (R1–R12), what is done and **what's next** (section 0 is the current status and backlog, last updated 2026-12-03: the couple and wedding party (H1, H2), the easy guest list (G1–G5), multi-select (C6), CI and the phone planner (B3) are done; next are B2, the smaller C3/C4/D1, then the bigger F1/F2 and G6).
+Couples sign in, draw their hall, seat guests (each guest is an illustrated character), print PDFs and place cards, and share a "find my seat" guest page (link + QR). English and Georgian. Goal: turn it into a paid product (couples pay per event, banquet halls/planners pay monthly). The next big piece is Plans v2 (Free / Standard / Pro per wedding, the photo wall add-on, the guest's own page): `docs/PLANS_V2.md`. See `docs/ROADMAP.md` for the risk register (R1–R12), what is done and **what's next** (section 0 is the current status and backlog, last updated 2026-12-03: the couple and wedding party (H1, H2), the easy guest list (G1–G5), multi-select (C6), CI and the phone planner (B3) are done; next are B2, the smaller C3/C4/D1, then the bigger F1/F2 and G6).
 
 ## Stack
 - Plain static site, **no build step, no package.json**. ES2020 in IIFEs, string-template rendering into the DOM and SVG.
