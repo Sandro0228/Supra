@@ -51,6 +51,7 @@ Phones and follow-ups (2026-12-03):
 - Run migration `017_family_links.sql` (G6), then merge #87 and the G6d/G6e PRs after it; schedule `supra_purge_family_names()` with pg_cron.
 - `supportEmail` in `config.js` (how to buy a pass until online payment exists).
 - pg_cron schedules for `supra_purge_trash()` and `supra_purge_rsvp_contacts()`.
+- Run migration `024_photo_purge.sql`, deploy the Edge Function `purge-photos` and schedule it (steps at the top of 024).
 - Who runs Supra and from where (privacy page, terms).
 - Check the terms draft (refund and notice periods are business choices) and set `operator` in `config.js`.
 - A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
@@ -59,7 +60,7 @@ Phones and follow-ups (2026-12-03):
 Plans v2 (proposal 2026-12-07, details and open questions in `docs/PLANS_V2.md`): Free (1 event, 40 guests), Standard 79 ₾ and Pro 99 ₾, paid per wedding, the photo wall as an add-on on any plan (69 ₾, 2,000 photos; more room 29 ₾ / 49 ₾; 3 more months 19 ₾), design packs 19 ₾; a Business plan for halls after launch; locked features shown with their price, checked by the server; guests see only what the couple bought.
 - **P1–P4** plans: migration 018 (018 run on 2026-12-07; done: P1 server checks, P2a plans panel and locks, P2b card designs by plan, P3a pricing page, P3b Your events and account, P3c terms, P4 a browser test for every plan combination; the guest-page mark (019, run on 2026-12-07)), locks in the planner, pricing/terms/account pages, a test for every plan combination.
 - **GP1–GP4** the guest's own page, grown from the RSVP page: their seat once seating is ready (GP1 done, migration 020), personal links for each person and plus-one (no logins; GP2 done: server, migration 021, pages and the planner), character colours (GP3a server done, migration 022; GP3b the person page and GP3c the planner done); GP4a "What's next" and GP4b the page in the day's order done.
-- **PH1–PH4** the photo wall (the Supabase Pro plan at launch; PH1a server done, migration 023; next PH1b purge, PH2 the camera): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
+- **PH1–PH4** the photo wall (the Supabase Pro plan at launch; PH1a server done, migration 023; PH1b purge done, migration 024; next PH2 the camera): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
 - **X1–X2** design packs and the animated invitation opening.
 
 Easy guest list:

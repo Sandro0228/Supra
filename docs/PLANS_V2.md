@@ -209,7 +209,9 @@ Plans first, because everything else depends on them.
 **Photo wall (PH)**, needs the Supabase Pro plan
 - **PH1** storage bucket, upload function (guest link, limits, window), deletion schedule; migration; SQL tests:
   - **PH1a** (done, migration 023): the bucket, `photos`, upload slots with every limit, the couple's reads and deletes.
-  - **PH1b** the purge Edge Function (files of deleted photos and of albums past `photosUntil`) and its schedule.
+  - **PH1b** (done, migration 024): files to remove are listed by a trigger whenever a photo row goes (deleted photos
+    after an hour, unfinished uploads after 3 hours, albums past `photosUntil`, weddings deleted forever, deleted
+    accounts); the Edge Function `purge-photos` removes them through the Storage API, daily from pg_cron.
   Decided 2026-12-07: Supabase Storage (not R2); thumbnails are made on the phone (Supabase's resizing is Pro-only and
   charged per image); building and testing work on the free plan (1 GB).
 - **PH2** the camera button and uploads on the guest pages (shrinking on the phone, retries on bad signal).
