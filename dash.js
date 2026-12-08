@@ -917,7 +917,9 @@
       else if (has('standard') || has('event_pass')) bits.push(t('dPlanStd'));
       if (has('photos')) bits.push(t('acPhotos', { n: num(2000 + more) }));
       if (has('photos') && keep) bits.push(t('acKeep', { n: 3 * keep }));
-      own.filter(x => x.kind === 'design_pack' && x.item).forEach(x => bits.push(t('acPack', { name: x.item })));
+      own
+        .filter(x => x.kind === 'design_pack' && x.item)
+        .forEach(x => bits.push(t('acPack', { name: L.en['pack_' + x.item] ? t('pack_' + x.item) : x.item })));
       if (bits.length)
         rows.push(`<li><b>${esc(e.name || '—')}</b> <span class="small">${esc(bits.join(' · '))}</span></li>`);
     });

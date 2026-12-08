@@ -239,7 +239,13 @@ Plans first, because everything else depends on them.
   - **PH4d** Your events: the warning 7 days and 1 day before the album is deleted (email waits for launch).
 
 **Extras (X)**
-- **X1** design packs: the shop list, locks, the first pack.
+- **X1** design packs (split agreed 2026-12-08):
+  - **X1a** (done) the pack list (`js/packs.js`), locks and the plans panel's pack card, the first pack "Kartuli"
+    (vine, ornament, pomegranate) drawn in code; packs need Standard (a free wedding is shown Standard first).
+  - **X1b** prompts for real artwork (a doc), then pack 2 from the owner's art.
+  - **X1c** matching looks for the invitation and guest pages (migration 027; shown only when the wedding owns the
+    pack or has Pro, never a lock for guests).
+  - **X1d** the packs on the pricing page, the terms checked.
 - **X2** the animated invitation: prompts and layer list first (a doc), then the animation.
 
 Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with

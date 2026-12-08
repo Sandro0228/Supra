@@ -1,5 +1,6 @@
-import { appState, esc, guestsOnly, t } from './core.js';
+import { appState, esc, guestsOnly, t, tn } from './core.js';
 import { modal } from './files.js';
+import { PACKS, PACK_PRICE, packOf, packOwned } from './packs.js';
 /* Plans (migration 011): a free event seats up to 40 guests; an event pass or Pro removes the limit. The planner
    stops new guests past the limit (commit() in state.js undoes the step and opens the "get the pass" panel); the
    server refuses publishing and invitations for a free event above it. Editing, saving and guests added by RSVP
@@ -34,7 +35,11 @@ const feat = k => !appState.ACCESS?.features || !!appState.ACCESS.features[k];
 /* P2b card designs: 'basic' (Free: the classic design, with a small Supra mark), 'standard' (the five designs) or
    'all' (Pro). Unknown (older database) = all, no mark. */
 const designsOf = () => appState.ACCESS?.features?.designs || 'all';
-const designOk = k => designsOf() !== 'basic' || k === 'classic';
+// X1a: a design from a pack needs that pack (or Pro), whatever the plan
+const designOk = k => {
+  const pk = packOf(k);
+  return pk ? packOwned(pk.id) : designsOf() !== 'basic' || k === 'classic';
+};
 const cardMark = () => designsOf() === 'basic';
 const guestLimit = () => appState.ACCESS?.limit || FREE_LIMIT;
 // A step that added guests and ended above the free limit.
@@ -57,7 +62,13 @@ const PLAN_ORDER = { free: 0, standard: 1, pro: 2, business: 3 };
 const planNow = () => appState.ACCESS?.features?.plan || (isFree() ? 'free' : appState.ACCESS ? 'standard' : '');
 const lockSvg =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-function planCard(k, rec) {
+function planCard(k, rec, pack) {
+  if (k === 'pack') {
+    const name = t('pack_' + pack.id);
+    return `<div class="passcard${rec ? ' rec' : ''}" data-plan="pack" data-pack="${esc(pack.id)}"><div class="passhead"><span class="passname">${esc(t('plPack', { name }))}${rec ? ` <span class="chip small">${esc(t('plRec'))}</span>` : ''}</span><span class="passprice">${esc(t('plPrice', { p: PACK_PRICE }))}</span></div>
+      <p class="muted small">${esc(t('plOnce'))}</p>
+      <ul class="ticks2"><li>${esc(tn('plPack1', pack.designs.length, { list: pack.designs.map(d => t('cardDesign_' + d)).join(', ') }))}</li><li>${esc(t('plPack2'))}</li><li>${esc(t('plPack3'))}</li></ul></div>`;
+  }
   const perks = {
     standard: [1, 2, 3, 4],
     pro: [1, 2, 3, 4],
@@ -85,13 +96,18 @@ function planCard(k, rec) {
 function paywall(why) {
   const mail = (window.SUPRA_CONFIG || {}).supportEmail || '';
   const now = PLAN_ORDER[planNow()] ?? -1;
+  // X1a: 'pack:<id>' (a locked design from a pack): the pack, after Standard on a free wedding (packs need it), and Pro
+  const pack = why.startsWith('pack:') ? PACKS.find(x => x.id === why.slice(5)) || null : null;
+  if (pack) why = 'pack';
   // the photo wall's add-ons (PH4b): keeping the album longer, more room
   const cards =
     why === 'keep'
       ? ['extend']
       : why === 'room'
         ? ['more2', 'more4']
-        : ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
+        : why === 'pack'
+          ? [now < PLAN_ORDER.standard ? 'standard' : '', 'pack', now < PLAN_ORDER.pro ? 'pro' : ''].filter(Boolean)
+          : ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
   const rec = why === 'photos' ? 'photos' : cards[0];
   const title = {
     info: 'plTitleInfo',
@@ -102,7 +118,8 @@ function paywall(why) {
     designs: 'plTitleDesigns',
     photos: 'plTitlePhotos',
     keep: 'plTitleKeep',
-    room: 'plTitleRoom'
+    room: 'plTitleRoom',
+    pack: 'plTitlePack'
   }[why];
   const reason = {
     limit: 'plWhyLimit',
@@ -115,12 +132,14 @@ function paywall(why) {
     designs: 'plWhyDesigns',
     photos: 'plWhyPhotos',
     keep: 'plWhyKeep',
-    room: 'plWhyRoom'
+    room: 'plWhyRoom',
+    pack: now < PLAN_ORDER.standard ? 'plWhyPackFree' : 'plWhyPack'
   }[why];
-  modal(`<h2>${esc(t(title || 'plTitle', { max: guestLimit() }))}</h2>
-    ${reason ? `<p>${esc(t(reason, { max: guestLimit() }))}</p>` : ''}
-    <div class="plancards">${cards.map(k => planCard(k, cards.length > 1 && k === rec)).join('')}</div>
-    <p class="paysoon" role="note">${esc(t('plSoon'))}${mail ? ' ' + t('plWrite', { mail: `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Supra ' + rec + ' ' + (appState.ROW?.id || ''))}">${esc(mail)}</a>` }) : ''}</p>
+  const vars = { max: guestLimit(), name: pack ? t('pack_' + pack.id) : '' };
+  modal(`<h2>${esc(t(title || 'plTitle', vars))}</h2>
+    ${reason ? `<p>${esc(t(reason, vars))}</p>` : ''}
+    <div class="plancards">${cards.map(k => planCard(k, cards.length > 1 && k === rec, pack)).join('')}</div>
+    <p class="paysoon" role="note">${esc(t('plSoon'))}${mail ? ' ' + t('plWrite', { mail: `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Supra ' + rec + (rec === 'pack' ? ' ' + pack.id : '') + ' ' + (appState.ROW?.id || ''))}">${esc(mail)}</a>` }) : ''}</p>
     <div class="row"><a class="btn" href="/pricing" target="_blank" rel="noopener">${esc(t('plSeePricing'))}</a></div>`);
 }
 // A locked feature in the planner: what it does, the plan it needs and its price, never hidden (P2).

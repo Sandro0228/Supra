@@ -94,9 +94,10 @@ def five_invites():
     return [invite(id='i%d' % k, token='tok%d' % k, name=n, members=[]) for k, n in enumerate(names)] + \
            [invite(id='ix', token='tokOff', name='Turned off', members=[], revoked=True)]
 
-def printer(pw, base, invites):
+def printer(pw, base, invites, card=None, **ev):
     P = plan(); P['event'].update(time='18:00', venue='Restaurant Iveria, Tbilisi')
-    c, p = open_tab(pw, base, invites=invites, ev=event(data=P))
+    if card: P['event']['card'] = card
+    c, p = open_tab(pw, base, invites=invites, ev=event(data=P, **ev))
     for r, body in (('**/jspdf.umd.min.js', FAKE_PDF), ('**/qrcode.min.js', FAKE_QR)):
         c.ctx.route(r, lambda route, *_, b=body: route.fulfill(body=b, content_type='text/javascript'))
     p.evaluate(CAPTURE)
@@ -208,7 +209,7 @@ def five_designs_to_choose_from(pw, base):
     c, p = open_tab(pw, base)
     open_cards(p)
     assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].map(b => b.dataset.cardDesign)") == \
-        ['classic', 'flowers', 'garden', 'arch', 'simple']
+        ['classic', 'flowers', 'garden', 'arch', 'simple', 'vine', 'ornament', 'pomegranate']   # then the Kartuli pack (X1a)
     assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true', 'classic by default (as before)'
     imgs = "document.querySelectorAll('.cardprev > svg image').length"
     assert p.evaluate(imgs) == 0

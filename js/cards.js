@@ -6,6 +6,7 @@ import { fmtDate } from './guest.js';
 import { INV, invLink } from './invites.js';
 import { partsFor, shownParts } from './timetable.js';
 import { cardMark, designOk, paywall } from './access.js';
+import { PACK_PRICE, packArt, packDesigns, packOf, packOwned } from './packs.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -47,9 +48,11 @@ function cardOf(e) {
     font: FONTS.includes(c.font) ? c.font : 'serif',
     // P2b: a design the plan doesn't have (chosen before, or a plan refunded) prints as the classic one; the choice
     // itself stays in the plan and comes back with the plan
-    design: DESIGNS.includes(c.design) && designOk(c.design) ? c.design : 'classic'
+    design: allDesigns().includes(c.design) && designOk(c.design) ? c.design : 'classic'
   };
 }
+// the five designs, then each pack's (X1a)
+const allDesigns = () => DESIGNS.concat(packDesigns());
 // A suggested wording's lines, in the card's language (also the placeholders of the couple's own words).
 const suggested = (c, k, pos) => inLang(c.lang, `cardT${k}${pos}`);
 // "Nino & Giorgi": the couple's first names (bride first), else the event name split the same way, else as typed.
@@ -142,6 +145,8 @@ function cardArt(design, p) {
     s += arch(22, 1.2) + arch(30, 0.5);
     s += `<path d="M22,${CH - 20} H${CW - 22}" stroke="${GOLD}" stroke-width="1.2"/>`;
     s += diamond(22, 6) + rule(296, 60, 10) + diamond(296, 3.5);
+  } else if (packOf(design)) {
+    s += packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame });
   } else if (design === 'simple') {
     // one fine line and room to breathe
     s += frame(24, '#2A2326', 0.6) + `<circle cx="${mid}" cy="52" r="2.5" fill="${GOLD}"/>`;
@@ -217,6 +222,17 @@ function cardSVG(c, household, inv) {
 const firstInvite = () => (INV.list || []).find(i => !i.revoked && i.name) || null;
 const sampleHousehold = lang => firstInvite()?.name || inLang(lang, 'cardSample');
 
+/* X1a: under the designs, each pack the wedding doesn't have yet: what it is and its price */
+function packNote() {
+  const out = [...new Set(packDesigns().map(k => packOf(k)))].filter(pk => !packOwned(pk.id));
+  return out
+    .map(
+      pk =>
+        `<p class="small muted packnote">${esc(tn('cardPackNote', pk.designs.length, { pack: t('pack_' + pk.id), p: PACK_PRICE }))} <button type="button" class="linkbtn" data-getplan="pack:${esc(pk.id)}">${esc(t('cardPackSee'))}</button></p>`
+    )
+    .join('');
+}
+
 /* ---------- the panel (Invitations tab) ---------- */
 function cardPanel() {
   const e = appState.S.event,
@@ -234,15 +250,26 @@ function cardPanel() {
   h += `<figure class="cardprev"><svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(t('cardA11y') + ': ' + label)}" xmlns="http://www.w3.org/2000/svg">${cardSVG(c, hh, inv)}</svg></figure>`;
   h += `<div class="field"><span class="lbl">${t('cardDesign')}</span>${radios(
     t('cardDesign'),
-    DESIGNS.map(k => ({
-      attr: `data-card-design="${k}"`,
-      cls: 'chip carddesign' + (designOk(k) ? '' : ' locked'),
-      on: c.design === k,
-      // P2b: designs the plan doesn't have stay visible with a lock; choosing one opens the plans panel
-      label: designOk(k) ? '' : t('cardLocked', { name: t('cardDesign_' + k) }),
-      html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg>${designOk(k) ? '' : LOCK}<span>${esc(t('cardDesign_' + k))}</span>`
-    }))
-  )}${cardMark() ? `<p class="small muted">${t('cardMarkNote')} <button type="button" class="linkbtn" data-getplan="designs">${esc(t('lockSee', { plan: t('plStd') }))}</button></p>` : ''}</div>`;
+    allDesigns().map(k => {
+      const pk = packOf(k),
+        ok = designOk(k),
+        name = t('cardDesign_' + k),
+        pn = pk ? t('pack_' + pk.id) : '';
+      return {
+        attr: `data-card-design="${k}"`,
+        cls: 'chip carddesign' + (pk ? ' pack' : '') + (ok ? '' : ' locked'),
+        on: c.design === k,
+        // P2b: designs the plan doesn't have stay visible with a lock; choosing one opens the plans panel. X1a: a
+        // pack's designs say which pack they come from
+        label: ok
+          ? pk
+            ? t('cardInPack', { name, pack: pn })
+            : ''
+          : t(pk ? 'cardLockedPack' : 'cardLocked', { name, pack: pn }),
+        html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg>${ok ? '' : LOCK}<span>${esc(name)}</span>${pk ? `<span class="packtag">${esc(pn)}</span>` : ''}`
+      };
+    })
+  )}${packNote()}${cardMark() ? `<p class="small muted">${t('cardMarkNote')} <button type="button" class="linkbtn" data-getplan="designs">${esc(t('lockSee', { plan: t('plStd') }))}</button></p>` : ''}</div>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(
     t('cardLang'),
     [
@@ -480,7 +507,8 @@ function cardClick(b) {
     return true;
   }
   if (d.cardDesign) {
-    if (!designOk(d.cardDesign)) paywall('designs');
+    const pk = packOf(d.cardDesign);
+    if (!designOk(d.cardDesign)) paywall(pk ? 'pack:' + pk.id : 'designs');
     else setCard({ design: d.cardDesign });
     return true;
   }
