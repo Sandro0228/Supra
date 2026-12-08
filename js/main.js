@@ -23,6 +23,8 @@ import './listview.js';
 import './quicklist.js';
 import './groups.js';
 import './cards.js';
+import './packs.js';
+import './pagelook.js';
 import './timetable.js';
 import './families.js';
 import './familypage.js';

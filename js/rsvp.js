@@ -1,3 +1,4 @@
+import { lookHead } from './pagelook.js';
 import { $, MEAL_LBL, OPT, UL, appState, esc, setLang, t, tn, uid, setDocLang } from './core.js';
 import { toast } from './state.js';
 import { logSafe, portrait } from './panels.js';
@@ -461,7 +462,7 @@ function rsvpRender() {
           `<button type="button" role="radio" data-glang="${k}" aria-checked="${UL() === k}" tabindex="${UL() === k ? 0 : -1}" lang="${k}">${l}</button>`
       )
       .join('')}</div>
-    <header class="rhead">${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>
+    <header class="rhead">${lookHead(`${when ? `<p class="gdate">${esc(when)}</p>` : ''}<h1>${esc(ev.name || 'Supra')}</h1>`)}
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${whatNext()}
     ${photoSection('top')}

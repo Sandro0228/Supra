@@ -7,6 +7,7 @@ import { INV, invLink } from './invites.js';
 import { partsFor, shownParts } from './timetable.js';
 import { cardMark, designOk, paywall } from './access.js';
 import { PACK_PRICE, packArt, packDesigns, packEmbed, packOf, packOwned } from './packs.js';
+import { lookField, lookInput } from './pagelook.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -269,7 +270,7 @@ function cardPanel() {
         html: `<svg viewBox="0 0 ${CW} ${CH}" width="46" height="65" aria-hidden="true" focusable="false">${cardArt(k, P())}</svg>${ok ? '' : LOCK}<span>${esc(name)}</span>${pk ? `<span class="packtag">${esc(pn)}</span>` : ''}`
       };
     })
-  )}${packNote()}${cardMark() ? `<p class="small muted">${t('cardMarkNote')} <button type="button" class="linkbtn" data-getplan="designs">${esc(t('lockSee', { plan: t('plStd') }))}</button></p>` : ''}</div>`;
+  )}${packNote()}${lookField(c)}${cardMark() ? `<p class="small muted">${t('cardMarkNote')} <button type="button" class="linkbtn" data-getplan="designs">${esc(t('lockSee', { plan: t('plStd') }))}</button></p>` : ''}</div>`;
   h += `<div class="field"><span class="lbl" id="card-lang-l">${t('cardLang')}</span>${radios(
     t('cardLang'),
     [
@@ -523,6 +524,7 @@ function cardClick(b) {
 }
 /* The couple's own words: the preview follows each letter; the plan changes (one undo step) when the field is left. */
 function cardInput(e) {
+  if (lookInput(e)) return true;
   const el = e.target;
   if (el.id !== 'card-top' && el.id !== 'card-bottom') return false;
   const key = el.id === 'card-top' ? 'top' : 'bottom',
@@ -537,4 +539,4 @@ function cardInput(e) {
   if (svg) svg.innerHTML = cardSVG(c, sampleHousehold(c.lang), inv);
   return true;
 }
-export { cardClick, cardInput, cardOf, cardPanel, cardSVG, cardWords };
+export { cardArt, cardClick, cardInput, cardOf, cardPanel, cardSVG, cardWords };
