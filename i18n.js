@@ -190,6 +190,16 @@ window.SUPRA_I18N = {
     'nsFam_one': 'The families sent {count} new name. Look at it and add whoever belongs on the list.',
     'nsFam_other': 'The families sent {count} new names. Look at them and add whoever belongs on the list.',
     'nsFamBtn': 'Review the names',
+    'dAlbumA11y': 'Photo albums deleted soon',
+    'dAlbumDays_one':
+      '{name}: the album and its photos are deleted in {count} day ({date}). Download the photos or keep them 3 more months.',
+    'dAlbumDays_other':
+      '{name}: the album and its photos are deleted in {count} days ({date}). Download the photos or keep them 3 more months.',
+    'dAlbumTomorrow':
+      '{name}: the album and its photos are deleted tomorrow. Download the photos today or keep them 3 more months.',
+    'dAlbumToday':
+      '{name}: the album and its photos are deleted tonight. Today is the last day to download them or keep them 3 more months.',
+    'dAlbumOpen': 'Open the album',
     'dFamNew_one': '{count} new name from the families',
     'dFamNew_other': '{count} new names from the families',
     'nsSeat_one': "{count} guest doesn't have a seat yet.",
@@ -1893,6 +1903,16 @@ window.SUPRA_I18N = {
     'nsFam_one': 'ნათესავებმა {count} ახალი სახელი გამოგზავნეს. გადახედე და დაამატე, ვინც სიაში უნდა იყოს.',
     'nsFam_other': 'ნათესავებმა {count} ახალი სახელი გამოგზავნეს. გადახედე და დაამატე, ვინც სიაში უნდა იყოს.',
     'nsFamBtn': 'სახელების ნახვა',
+    'dAlbumA11y': 'მალე წასაშლელი ფოტოალბომები',
+    'dAlbumDays_one':
+      '{name}: ალბომი და მისი ფოტოები წაიშლება {count} დღეში ({date}). ჩამოტვირთე ფოტოები ან შეინახე კიდევ 3 თვით.',
+    'dAlbumDays_other':
+      '{name}: ალბომი და მისი ფოტოები წაიშლება {count} დღეში ({date}). ჩამოტვირთე ფოტოები ან შეინახე კიდევ 3 თვით.',
+    'dAlbumTomorrow':
+      '{name}: ალბომი და მისი ფოტოები ხვალ წაიშლება. ჩამოტვირთე ფოტოები დღესვე ან შეინახე კიდევ 3 თვით.',
+    'dAlbumToday':
+      '{name}: ალბომი და მისი ფოტოები ამაღამ წაიშლება. დღეს ბოლო დღეა, რომ ჩამოტვირთო ან კიდევ 3 თვით შეინახო.',
+    'dAlbumOpen': 'ალბომის გახსნა',
     'dFamNew_one': 'ნათესავებისგან {count} ახალი სახელი',
     'dFamNew_other': 'ნათესავებისგან {count} ახალი სახელი',
     'nsSeat_one': '{count} სტუმარს ჯერ ადგილი არ აქვს.',

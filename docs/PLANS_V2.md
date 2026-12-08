@@ -236,7 +236,8 @@ Plans first, because everything else depends on them.
     months" and "More room" through the plans panel.
   - **PH4c** (done) "The couple's album" on the invitation page and the find-my-seat page: pages of 60 thumbnails,
     one photo at a time, "Open full size" to save it.
-  - **PH4d** Your events: the warning 7 days and 1 day before the album is deleted (email waits for launch).
+  - **PH4d** (done) Your events: the warning from 7 days before the album is deleted, louder on the last two days
+    (email waits for launch).
 
 **Extras (X)**
 - **X1** design packs (split agreed 2026-12-08):

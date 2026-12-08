@@ -102,7 +102,10 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .start .signin{margin:0}
 .signedin .start{display:block}
 /* ---- signed in: your events ---- */
-.dash{display:flex;flex-direction:column;gap:28px}.yours{display:flex;flex-direction:column;gap:12px}
+.dash{display:flex;flex-direction:column;gap:28px}
+/* PH4d: the album is deleted soon */
+.alwarns{display:grid;gap:10px}.alwarn{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--gold,var(--line));border-radius:var(--r-panel);background:var(--panel)}
+.alwarn p{margin:0;flex:1 1 260px;font-size:15px}.alwarn .btn{min-height:44px;color:var(--ink);text-decoration:none}.alwarn.last{border-left-color:var(--danger)}.yours{display:flex;flex-direction:column;gap:12px}
 .dashhead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .dashhead h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0}
 .newp{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);display:grid;gap:16px}
