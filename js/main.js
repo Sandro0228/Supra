@@ -15,6 +15,8 @@ import './guest.js';
 import './rsvp.js';
 import './photos.js';
 import './album.js';
+import './albumsave.js';
+import './zip.js';
 import './invites.js';
 import './listview.js';
 import './quicklist.js';

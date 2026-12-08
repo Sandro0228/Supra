@@ -19,6 +19,8 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `guest.js` | Public "find my seat" page (`/e/<token>`), `route()` |
 | `rsvp.js` | Household RSVP page (`/r/<token>`) |
 | `album.js` | PH3a the Photos tab (`appState.panel === 'photos'`): the couple's album from `photos` (ready rows, 1000 at a time), thumbnails and the full photo through signed URLs (an hour), who sent it, the per-guest share (`S.event.photoPer`); without the photo wall `lockBox('photos')`; module state `AL`; PH3b hide and delete (one in the viewer or several chosen, `AL.pick`). |
+| `albumsave.js` | PH3c "Download the photos" in the Photos tab (`dlBox`, `dlClick`): the photos "Sent by" shows as ZIP files of up to 200, fetched through signed URLs four at a time with retries |
+| `zip.js` | A small ZIP writer (`makeZip`, `crc32`): stored files, UTF-8 names; no imports |
 | `photos.js` | PH2b/PH2c the photo wall on the invitation page and the find-my-seat page (`photoKey`, the phone's random key there): `photo_info` (`photosLoad`), the "Your photos" section (`photoSection('top' \| 'end')`), shrinking on the phone, the upload queue with retries (`photoPick`, `photoClick`); redraws only its own section |
 | `listview.js` | List view (C2): "Plan / List" switch (`appState.view`, remembered per device), the plan as tables of guests; rows reuse `clickSeat` / `selectItem` / the waiting list; C6 picking (`appState.pick`) and the bulk bar (`pickBar`, `bulk`) |
 | `quicklist.js` | G2 quick list typing: `parseQuickList()` reads `# group` headings (side from bride/groom words), couples with `&` and partners with `+ wife` / `+1` (one household, `hh`), and the live counts under the Add guests box; `cleanLine()` cleans text pasted from WhatsApp or Notes (G3b) |
