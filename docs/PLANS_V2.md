@@ -232,7 +232,7 @@ Plans first, because everything else depends on them.
   - **PH4a** (migration `026`, Edge Function `album-photos`): `data.event.albumShared`, `album_info(token)` for
     guest pages, `album_page` for the function only (newest first, no hidden photos, 3,000 pages an hour per
     wedding), kept until `photosUntil`.
-  - **PH4b** the Photos tab: the share switch, "Kept until … · n days left" (red in the last week), "Keep 3 more
+  - **PH4b** (done) the Photos tab: the share switch, "Kept until … · n days left" (red in the last week), "Keep 3 more
     months" and "More room" through the plans panel.
   - **PH4c** "The couple's album" on the invitation page and the find-my-seat page.
   - **PH4d** Your events: the warning 7 days and 1 day before the album is deleted (email waits for launch).

@@ -9,7 +9,11 @@ const FREE_LIMIT = 40;
 // Plans v2 (docs/PLANS_V2.md): paid once per wedding. Keep in step with dash.js, pricing.html and the SQL comments.
 const STANDARD_PRICE = 79,
   PRO_PRICE = 99,
-  PHOTOS_PRICE = 69;
+  PHOTOS_PRICE = 69,
+  // photo wall add-ons (PH4b): keep the album 3 more months, 2,000 or 4,000 more photos
+  EXTEND_PRICE = 19,
+  MORE2_PRICE = 29,
+  MORE4_PRICE = 49;
 const PASS_PRICE = STANDARD_PRICE; // 011's event pass is Standard
 
 // appState.ACCESS = {plan: 'free'|'pass'|'pro', limit, guests}. Unknown (older database, network) = no limit.
@@ -54,17 +58,40 @@ const planNow = () => appState.ACCESS?.features?.plan || (isFree() ? 'free' : ap
 const lockSvg =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function planCard(k, rec) {
-  const perks = { standard: [1, 2, 3, 4], pro: [1, 2, 3, 4], photos: [1, 2, 3] }[k];
-  const key = { standard: 'plStd', pro: 'plProN', photos: 'plPh' }[k];
-  const price = { standard: STANDARD_PRICE, pro: PRO_PRICE, photos: PHOTOS_PRICE }[k];
+  const perks = {
+    standard: [1, 2, 3, 4],
+    pro: [1, 2, 3, 4],
+    photos: [1, 2, 3],
+    extend: [1, 2],
+    more2: [1],
+    more4: [1]
+  }[k];
+  const key = { standard: 'plStd', pro: 'plProN', photos: 'plPh', extend: 'plExt', more2: 'plMore2', more4: 'plMore4' }[
+    k
+  ];
+  const price = {
+    standard: STANDARD_PRICE,
+    pro: PRO_PRICE,
+    photos: PHOTOS_PRICE,
+    extend: EXTEND_PRICE,
+    more2: MORE2_PRICE,
+    more4: MORE4_PRICE
+  }[k];
+  const sub = k === 'photos' ? 'plPhSub' : k === 'extend' || k.startsWith('more') ? 'plAddSub' : 'plOnce';
   return `<div class="passcard${rec ? ' rec' : ''}" data-plan="${k}"><div class="passhead"><span class="passname">${esc(t(key))}${rec ? ` <span class="chip small">${esc(t('plRec'))}</span>` : ''}</span><span class="passprice">${esc(t('plPrice', { p: price }))}</span></div>
-      <p class="muted small">${esc(t(k === 'photos' ? 'plPhSub' : 'plOnce'))}</p>
+      <p class="muted small">${esc(t(sub))}</p>
       <ul class="ticks2">${perks.map(i => `<li>${esc(t(key + i))}</li>`).join('')}</ul></div>`;
 }
 function paywall(why) {
   const mail = (window.SUPRA_CONFIG || {}).supportEmail || '';
   const now = PLAN_ORDER[planNow()] ?? -1;
-  const cards = ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
+  // the photo wall's add-ons (PH4b): keeping the album longer, more room
+  const cards =
+    why === 'keep'
+      ? ['extend']
+      : why === 'room'
+        ? ['more2', 'more4']
+        : ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
   const rec = why === 'photos' ? 'photos' : cards[0];
   const title = {
     info: 'plTitleInfo',
@@ -73,7 +100,9 @@ function paywall(why) {
     people: 'plTitlePeople',
     looks: 'plTitleLooks',
     designs: 'plTitleDesigns',
-    photos: 'plTitlePhotos'
+    photos: 'plTitlePhotos',
+    keep: 'plTitleKeep',
+    room: 'plTitleRoom'
   }[why];
   const reason = {
     limit: 'plWhyLimit',
@@ -84,11 +113,13 @@ function paywall(why) {
     people: 'plWhyPeople',
     looks: 'plWhyLooks',
     designs: 'plWhyDesigns',
-    photos: 'plWhyPhotos'
+    photos: 'plWhyPhotos',
+    keep: 'plWhyKeep',
+    room: 'plWhyRoom'
   }[why];
   modal(`<h2>${esc(t(title || 'plTitle', { max: guestLimit() }))}</h2>
     ${reason ? `<p>${esc(t(reason, { max: guestLimit() }))}</p>` : ''}
-    <div class="plancards">${cards.map(k => planCard(k, k === rec)).join('')}</div>
+    <div class="plancards">${cards.map(k => planCard(k, cards.length > 1 && k === rec)).join('')}</div>
     <p class="paysoon" role="note">${esc(t('plSoon'))}${mail ? ' ' + t('plWrite', { mail: `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Supra ' + rec + ' ' + (appState.ROW?.id || ''))}">${esc(mail)}</a>` }) : ''}</p>
     <div class="row"><a class="btn" href="/pricing" target="_blank" rel="noopener">${esc(t('plSeePricing'))}</a></div>`);
 }

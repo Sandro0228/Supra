@@ -97,6 +97,39 @@ async function albumUrls() {
 }
 const urlOf = n => AL.urls[n]?.url || '';
 
+// today in Tbilisi (UTC+4, no summer time), as the server counts the keeping date
+const tbToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+/* PH4b: how long the album is kept. From the wedding day on, the days left (red in the last week); "Keep 3 more
+   months" opens the plans panel. */
+function keepLine(f, d) {
+  const until = f.photosUntil;
+  if (!until) return '';
+  const today = tbToday(),
+    left = daysBetween(today, until),
+    started = d && today >= d,
+    date = fmtDate(until);
+  const text = !started
+    ? t('alUntil', { date })
+    : left <= 0
+      ? t('alLastDay', { date })
+      : tn('alDaysLeft', left, { date });
+  return `<p class="alkeep${started && left <= 7 ? ' soon' : ''}">${esc(text)} <button type="button" class="linkbtn" data-getplan="keep">${esc(t('alKeepMore', { p: 19 }))}</button></p>`;
+}
+// nearly full (90 %) or full: "More room" opens the plans panel
+function roomLine(f, n) {
+  if (!AL.list || !f.photoCap || n < f.photoCap * 0.9) return '';
+  return `<p class="alroom${n >= f.photoCap ? ' full' : ''}">${esc(t(n >= f.photoCap ? 'alFull' : 'alNearFull'))} <button type="button" class="linkbtn" data-getplan="room">${esc(t('alMoreRoom'))}</button></p>`;
+}
+/* PH4a/b: the couple share the album with guests (S.event.albumShared; off unless they turn it on). Guests never see
+   hidden photos or who sent them (migration 026). */
+function shareField(f) {
+  const on = appState.S.event.albumShared === true,
+    seen = (AL.list || []).filter(p => !p.hidden).length,
+    hint = f.photosUntil ? t('alShareHint', { date: fmtDate(f.photosUntil) }) : t('alShareHint0');
+  return `<div class="field alshare"><label class="check"><input type="checkbox" id="al-share"${on ? ' checked' : ''} aria-describedby="al-share-hint"> ${t('alShare')}</label>
+    <small id="al-share-hint" class="muted">${esc(hint)}${on && AL.list ? ' ' + esc(tn('alShareN', seen)) : ''}</small></div>`;
+}
 function albumStatus() {
   const f = appState.ACCESS?.features || {},
     d = appState.S.event.date,
@@ -104,7 +137,9 @@ function albumStatus() {
   return `<div class="alstat">
     <p>${d ? esc(t('alWhen', { date: fmtDate(d) })) : `${esc(t('alNoDate'))} <button type="button" class="linkbtn" data-panel="event">${t('invOpenEvent')}</button>`}</p>
     ${AL.list && f.photoCap ? `<p class="alcount">${esc(t('alCount', { count: n, cap: f.photoCap }))}</p>` : ''}
-    ${f.photosUntil ? `<p class="small muted">${esc(t('alUntil', { date: fmtDate(f.photosUntil) }))}</p>` : ''}
+    ${roomLine(f, n)}
+    ${keepLine(f, d)}
+    ${shareField(f)}
     <label class="field alper"><span>${t('alPer')}</span><input id="al-per" type="number" min="1" max="2000" step="1" inputmode="numeric" value="${esc(String(appState.S.event.photoPer || 200))}" aria-describedby="al-per-hint"><small id="al-per-hint" class="muted">${t('alPerHint')}</small></label>
   </div>`;
 }
@@ -332,6 +367,15 @@ function albumClick(b) {
 }
 function albumInput(e) {
   const el = e.target;
+  if (el.id === 'al-share') {
+    if (e.type !== 'change') return true;
+    const on = el.checked;
+    commit(() => {
+      if (on) appState.S.event.albumShared = true;
+      else delete appState.S.event.albumShared;
+    });
+    return true;
+  }
   if (el.id === 'al-who') {
     if (e.type !== 'change') return true;
     AL.who = el.value;
