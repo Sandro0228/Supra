@@ -202,7 +202,8 @@ def zipped(p, click, timeout=30000):
     data = open(d.value.path(), 'rb').read()
     z = zipfile.ZipFile(io.BytesIO(data))
     assert z.testzip() is None, 'every CRC checks out'
-    return d.value.suggested_filename, z
+    # WebKit under Playwright reports spaces in the suggested name as underscores
+    return d.value.suggested_filename.replace('_', ' '), z
 
 @test
 def the_album_downloads_as_a_zip_file(pw, base):
