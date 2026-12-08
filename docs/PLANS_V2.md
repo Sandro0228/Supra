@@ -249,7 +249,14 @@ Plans first, because everything else depends on them.
     wedding owns the pack or has Pro, never a lock for guests; the couple turn it on under the card designs).
   - **X1d** (done) the packs on the pricing page, each with pictures of its cards (`tools/pack_previews.py`); the
     terms already say it right (19 ₾ each, with Standard, all in Pro, add-ons belong to their wedding).
-- **X2** the animated invitation: prompts and layer list first (a doc), then the animation.
+- **X2** the animated invitation (Pro):
+  - **X2a** (done) the scene, its layers, the Gemini prompts and the timeline (`docs/ART.md` "The animated
+    invitation"), and `tools/intro_art.py`, which cuts the layers out and checks them.
+  - **X2b** the opening on the invitation page from the owner's layers (`art/intro/dawn/`): loaded first, skipped if
+    slow, clouds part, layers settle, names written in, Skip, once per guest, the still picture under reduce motion;
+    played in the organiser's preview.
+  - **X2c** the server says when (migration 028: Pro and not turned off by the couple), the couple's switch in the
+    Invitations tab (a lock with Pro's price below Pro), and "coming soon" off the pricing page.
 
 Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with
 manual grants.
