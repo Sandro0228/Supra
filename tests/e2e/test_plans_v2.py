@@ -114,7 +114,7 @@ def card_designer(pw, base, plan, **kw):
 @test
 def free_cards_are_classic_with_a_small_mark(pw, base):
     c, p = card_designer(pw, base, 'free')
-    assert p.locator('.carddesign.locked').count() == 4
+    assert p.locator('.carddesign:not(.pack).locked').count() == 4
     assert p.get_attribute('[data-card-design=garden]', 'aria-label') == 'Garden, with Standard'
     assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true'
     assert 'Made with Supra' in p.inner_html('.cardprev svg')
@@ -131,7 +131,7 @@ def free_cards_are_classic_with_a_small_mark(pw, base):
 @test
 def standard_cards_have_every_design_and_no_mark(pw, base):
     c, p = card_designer(pw, base, 'pass')
-    assert p.locator('.carddesign.locked').count() == 0 and p.locator('[data-getplan=designs]').count() == 0
+    assert p.locator('.carddesign:not(.pack).locked').count() == 0 and p.locator('[data-getplan=designs]').count() == 0
     assert 'Made with Supra' not in p.inner_html('.cardprev svg')
     p.click('[data-card-design=garden]')
     p.wait_for_function("document.querySelector('[data-card-design=garden]').getAttribute('aria-checked') == 'true'")
