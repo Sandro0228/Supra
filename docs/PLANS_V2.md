@@ -223,7 +223,8 @@ Plans first, because everything else depends on them.
 - **PH3** the album in the planner: browse, hide, delete, download all:
   - **PH3a** (done) the Photos tab: locked with its price, or the album through signed URLs, who sent what, one photo
     at a time, each guest's share.
-  - **PH3b** hide and delete (several at once), maybe the couple's own uploads.
+  - **PH3b** (done) hide from guests and delete for good, one in the viewer or several chosen in the grid. The
+    couple's own uploads are left for later.
   - **PH3c** download all as ZIP files (our own writer, about 200 photos a part).
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
 

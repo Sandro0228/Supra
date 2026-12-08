@@ -17,10 +17,10 @@ def seeded(rows):
     return ("var d=JSON.parse(localStorage.getItem('mockdb'));d.photos=%s;"
             "localStorage.setItem('mockdb',JSON.stringify(d));" % json.dumps(rows))
 
-def album(pw, base, rows=(), addons={'photos': True}, vp=(1440, 900), **kw):
+def album(pw, base, rows=(), addons={'photos': True}, vp=(1440, 900), cfg=None, **kw):
     e = ev(plan='pass', **kw)
     for x in e: x['addons'] = addons
-    c, p = editor(pw, base, e, extra=seeded(list(rows)), viewport=vp)
+    c, p = editor(pw, base, e, extra=seeded(list(rows)), viewport=vp, cfg=cfg)
     p.click('#tab-photos')
     return c, p
 
@@ -103,4 +103,90 @@ def photos_tab_on_a_phone_and_in_georgian(pw, base):
     p.wait_for_selector('#left .alcount')
     assert p.inner_text('#tab-photos') == 'ფოტოები' and p.inner_text('#left .alcount') == '3 / 2000 ფოტო'
     assert 'ადგილის საძებნი გვერდი' in p.inner_text('#al-who')
+    c.close()
+
+def rows(p):
+    return {x['id']: x for x in p.evaluate("JSON.parse(localStorage.getItem('mockdb')).photos")}
+
+@test
+def the_couple_hide_and_delete_photos_chosen_in_the_album(pw, base):
+    c, p = album(pw, base, photos(6))
+    p.wait_for_selector('#left .alth')
+    p.click('#left [data-al="pick"]')
+    assert p.evaluate("document.activeElement.dataset.al") == 'all'
+    assert p.get_attribute('#left .alth >> nth=0', 'aria-pressed') == 'false'
+    assert p.locator('#left [data-al="hide"]').is_disabled()
+    p.click('#left .alth >> nth=0'); p.click('#left .alth >> nth=1')
+    assert p.inner_text('#left .alchosen') == '2 photos chosen'
+    assert p.get_attribute('#left .alth >> nth=0', 'aria-pressed') == 'true'
+    # hide
+    p.click('#left [data-al="hide"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent === '2 photos hidden from guests'")
+    r = rows(p)
+    assert r['ph0005']['hidden'] and r['ph0004']['hidden'] and not r['ph0003']['hidden']
+    assert 'Hidden' in p.inner_text('#left .alth >> nth=0')
+    assert 'Hidden (2)' in p.inner_text('#al-who')
+    p.select_option('#al-who', 'hidden')
+    p.wait_for_function("document.querySelectorAll('#left .alth').length === 2")
+    # show again
+    p.click('#left [data-al="show"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent === '2 photos shown to guests again'")
+    assert not rows(p)['ph0005']['hidden']
+    assert p.input_value('#al-who') == '', 'no hidden photos left: everyone again'
+    # delete asks first, "Don't delete" keeps them
+    p.click('#left [data-al="del"]')
+    assert 'Delete 2 photos for good?' in p.inner_text('#left .alpick .confirm')
+    assert p.evaluate("document.activeElement.dataset.al") == 'del-no'
+    p.click('#left [data-al="del-no"]')
+    assert p.locator('#left .alpick .confirm').count() == 0 and p.evaluate("document.activeElement.dataset.al") == 'del'
+    p.click('#left [data-al="del"]'); p.click('#left [data-al="del-yes"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent === '2 photos deleted'")
+    assert p.locator('#left .alth').count() == 4 and p.inner_text('#left .alcount') == '4 of 2000 photos'
+    assert rows(p)['ph0005']['state'] == 'deleted' and rows(p)['ph0003']['state'] == 'ready'
+    assert [x for x in p.evaluate('window.__mockCalls') if x[0] == 'photos_remove'][0][1] == {'p_ids': ['ph0005', 'ph0004']}
+    # choose all shown, then done
+    p.click('#left [data-al="all"]')
+    assert p.inner_text('#left .alchosen') == '4 photos chosen'
+    p.click('#left [data-al="done"]')
+    assert p.locator('#left .alpick').count() == 0 and p.evaluate("document.activeElement.dataset.al") == 'pick'
+    p.click('#left .alth >> nth=0')
+    p.wait_for_selector('#left .albig')   # not choosing: a click opens the photo
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def one_photo_hidden_or_deleted_from_the_viewer(pw, base):
+    c, p = album(pw, base, photos(3))
+    p.wait_for_selector('#left .alth')
+    p.click('#left .alth >> nth=1')
+    p.click('#left [data-al="hide1"]')
+    p.wait_for_selector('#left [data-al="show1"]')
+    assert 'Hidden' in p.inner_text('#left .alwho') and rows(p)['ph0001']['hidden']
+    p.click('#left [data-al="del1"]')
+    assert 'Delete the photo for good?' in p.inner_text('#left .alview .confirm')
+    p.click('#left [data-al="del-yes"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent === '1 photo deleted'")
+    # on to the next photo
+    assert p.inner_text('#left .alnav .small') == '2 of 2'
+    assert rows(p)['ph0001']['state'] == 'deleted'
+    p.click('#left [data-al="del1"]'); p.click('#left [data-al="del-yes"]')
+    # the last one: back to the one before
+    p.wait_for_function("document.querySelector('#left .alnav .small')?.textContent === '1 of 1'")
+    assert rows(p)['ph0000']['state'] == 'deleted'
+    p.click('#left [data-al="del1"]'); p.click('#left [data-al="del-yes"]')
+    p.wait_for_selector('#left .alempty')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_failed_hide_or_delete_says_so_and_changes_nothing(pw, base):
+    c, p = album(pw, base, photos(2), cfg={'photoEditFail': True})
+    p.wait_for_selector('#left .alth')
+    p.click('#left .alth >> nth=0')
+    p.click('#left [data-al="hide1"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent.startsWith(\"That didn't work\")")
+    assert p.locator('#left [data-al="hide1"]').count() == 1 and not rows(p)['ph0001']['hidden']
+    p.click('#left [data-al="del1"]'); p.click('#left [data-al="del-yes"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent.startsWith(\"That didn't work\")")
+    assert rows(p)['ph0001']['state'] == 'ready' and p.locator('#left .albig').count() == 1
     c.close()

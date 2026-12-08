@@ -1,4 +1,4 @@
-import { appState, esc, t } from './core.js';
+import { appState, esc, t, tn } from './core.js';
 import { commit } from './state.js';
 import { dhead, focusKeyOf, logSafe, renderLeft } from './panels.js';
 import { feat, lockBox } from './access.js';
@@ -7,8 +7,24 @@ import { fmtWhen } from './rsvp.js';
 /* PH3a: the Photos tab, the couple's album (migration 023). See js/README.md. Rows come from `photos` (owner-only
    RLS, ready ones only); the files are private, so thumbnails and full photos are shown through signed URLs that last
    an hour (the storage policy lets the couple read their own photos' files). Without the photo wall the tab shows
-   what it does and its price (lockBox). AL is this module's state. */
-const AL = { list: null, busy: false, err: '', at: 0, who: '', shown: 60, view: null, urls: {}, asking: false };
+   what it does and its price (lockBox). AL is this module's state. PH3b: the couple hide photos from guests (`hidden`,
+   the only column they may change) or delete them (`photos_remove`; the purge removes the files), one at a time in the
+   viewer or several chosen in the grid (AL.pick). */
+const AL = {
+  list: null,
+  busy: false,
+  err: '',
+  at: 0,
+  who: '',
+  shown: 60,
+  view: null,
+  urls: {},
+  asking: false,
+  pick: null, // a Set of chosen ids while choosing
+  ask: '', // 'del' (the chosen photos) or 'one' (the one in the viewer): asking before deleting
+  doing: false,
+  note: ''
+};
 const PAGE = 60,
   ROWS = 1000, // PostgREST hands out at most 1000 rows at a time
   URL_LIFE = 3600;
@@ -51,7 +67,7 @@ function albumRender(focus) {
 // who sent it: each household or person, the find-my-seat page's phones together, the couple
 const whoKey = p => (p.kind === 'guest' ? 'page' : p.kind === 'couple' ? 'couple' : p.who_key);
 const whoName = p => (p.kind === 'guest' ? t('alFromPage') : p.kind === 'couple' ? t('alYours') : p.by_name || '');
-const shownList = () => (AL.list || []).filter(p => !AL.who || whoKey(p) === AL.who);
+const shownList = () => (AL.list || []).filter(p => !AL.who || (AL.who === 'hidden' ? p.hidden : whoKey(p) === AL.who));
 
 /* Signed URLs for what is on screen (thumbnails of the shown page, the photo being viewed), asked in one call. */
 async function albumUrls() {
@@ -103,6 +119,25 @@ function albumViewer(p) {
     <p class="alwho"><b>${esc(name)}</b><span class="muted">${esc(when)}</span>${p.hidden ? `<span class="altag">${t('alHidden')}</span>` : ''}</p>
     <div class="row alnav"><button type="button" class="btn sm" data-al="prev"${i <= 0 ? ' disabled' : ''}>${t('alPrev')}</button><span class="muted small">${esc(t('alNofM', { n: i + 1, m: L.length }))}</span><button type="button" class="btn sm" data-al="next"${i >= L.length - 1 ? ' disabled' : ''}>${t('alNext')}</button></div>
     ${urlOf(p.path) ? `<a class="linkbtn" href="${esc(urlOf(p.path))}" target="_blank" rel="noopener noreferrer">${t('alOpenFull')}</a>` : ''}
+    ${
+      AL.ask === 'one'
+        ? delAsk(1)
+        : `<div class="row alact"><button type="button" class="btn sm" data-al="${p.hidden ? 'show1' : 'hide1'}"${AL.doing ? ' disabled' : ''}>${t(p.hidden ? 'alShow' : 'alHide')}</button><button type="button" class="btn sm danger" data-al="del1"${AL.doing ? ' disabled' : ''}>${t('alDelete')}</button></div>`
+    }
+  </div>`;
+}
+function delAsk(n) {
+  return `<div class="confirm danger" role="alert"><span>${esc(tn('alDelQ', n))}</span><div class="row"><button type="button" class="btn sm danger" data-al="del-yes"${AL.doing ? ' disabled' : ''}>${t('alDelYes')}</button><button type="button" class="btn sm" data-al="del-no">${t('alKeep')}</button></div></div>`;
+}
+/* The bar over the grid while choosing: how many, choose all, hide, show, delete, done. */
+function pickBar() {
+  const n = AL.pick.size,
+    off = !n || AL.doing ? ' disabled' : '';
+  return `<div class="alpick" role="group" aria-label="${esc(t('alPickA11y'))}">
+    <p class="alchosen" aria-live="polite">${esc(tn('alChosen', n))}</p>
+    <div class="row"><button type="button" class="btn sm" data-al="${n ? 'none' : 'all'}">${t(n ? 'alPickNone' : 'alPickAll')}</button><button type="button" class="btn sm" data-al="hide"${off}>${t('alHide')}</button><button type="button" class="btn sm" data-al="show"${off}>${t('alShow')}</button><button type="button" class="btn sm danger" data-al="del"${off}>${t('alDelete')}</button><button type="button" class="btn sm" data-al="done">${t('alDone')}</button></div>
+    ${AL.ask === 'del' && n ? delAsk(n) : ''}
+    <p class="small muted">${t('alHiddenHint')}</p>
   </div>`;
 }
 function albumGrid() {
@@ -114,9 +149,10 @@ function albumGrid() {
     groups.get(k).n++;
   }
   const L = shownList(),
-    page = L.slice(0, AL.shown);
+    page = L.slice(0, AL.shown),
+    hid = all.filter(p => p.hidden).length;
   const pick =
-    groups.size > 1
+    groups.size > 1 || hid
       ? `<label class="field alwhof"><span>${t('alWho')}</span><select id="al-who"><option value="">${esc(t('alAll', { count: all.length }))}</option>${[
           ...groups
         ]
@@ -124,13 +160,16 @@ function albumGrid() {
           .map(
             ([k, g]) => `<option value="${esc(k)}"${AL.who === k ? ' selected' : ''}>${esc(g.name)} (${g.n})</option>`
           )
-          .join('')}</select></label>`
+          .join(
+            ''
+          )}${hid ? `<option value="hidden"${AL.who === 'hidden' ? ' selected' : ''}>${esc(t('alHiddenOnly', { count: hid }))}</option>` : ''}</select></label>`
       : '';
-  return `${pick}<ul class="algrid">${page
+  return `${pick}${AL.pick ? pickBar() : ''}<ul class="algrid${AL.pick ? ' picking' : ''}">${page
     .map(p => {
       const u = urlOf(p.thumb),
         a = t('alPhotoA11y', { name: whoName(p), when: fmtWhen(p.created_at) });
-      return `<li><button type="button" class="alth${p.hidden ? ' is-hidden' : ''}" data-alview="${esc(p.id)}" aria-label="${esc(a)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}</button></li>`;
+      const on = AL.pick && AL.pick.has(p.id);
+      return `<li><button type="button" class="alth${p.hidden ? ' is-hidden' : ''}${on ? ' is-picked' : ''}" data-alview="${esc(p.id)}" aria-label="${esc(p.hidden ? a + ', ' + t('alHidden') : a)}"${AL.pick ? ` aria-pressed="${on}"` : ''}>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}${p.hidden ? `<span class="altag">${t('alHidden')}</span>` : ''}</button></li>`;
     })
     .join(
       ''
@@ -145,11 +184,12 @@ function albumPanel() {
   const v = AL.view && AL.list && AL.list.find(p => p.id === AL.view);
   if (v) {
     setTimeout(albumUrls);
-    return h + albumViewer(v);
+    return h + `<p class="alnote" role="status">${esc(AL.note)}</p>` + albumViewer(v);
   }
   h += albumStatus();
   if (!AL.list) return h + (AL.err ? '' : `<p class="muted" role="status">${t('alLoading')}</p>`);
-  h += `<div class="row alrow"><button type="button" class="btn sm" data-al="reload"${AL.busy ? ' aria-busy="true" disabled' : ''}>${t('alRefresh')}</button></div>`;
+  h += `<div class="row alrow"><button type="button" class="btn sm" data-al="reload"${AL.busy ? ' aria-busy="true" disabled' : ''}>${t('alRefresh')}</button>${AL.list.length && !AL.pick ? `<button type="button" class="btn sm" data-al="pick">${t('alPick')}</button>` : ''}</div>`;
+  h += `<p class="alnote" role="status">${esc(AL.note)}</p>`;
   if (!AL.list.length) return h + `<p class="muted alempty">${t('alEmpty')}</p>`;
   setTimeout(albumUrls);
   return h + albumGrid();
@@ -158,17 +198,111 @@ function albumPanel() {
 function albumOpen() {
   if (feat('photos') && !AL.busy && !AL.err && (AL.list === null || Date.now() - AL.at > 30000)) setTimeout(albumLoad);
 }
+/* Hide or show photos: only `hidden` changes (023's policy). */
+async function setHidden(ids, hidden) {
+  AL.doing = true;
+  AL.note = '';
+  albumRender();
+  const { error } = await appState.SB.from('photos').update({ hidden }).eq('event_id', appState.ROW.id).in('id', ids);
+  AL.doing = false;
+  if (error) {
+    logSafe('photo hide', error);
+    AL.note = t('alSaveErr');
+  } else {
+    for (const p of AL.list) if (ids.includes(p.id)) p.hidden = hidden;
+    AL.note = tn(hidden ? 'alHid' : 'alShown', ids.length);
+    if (AL.who === 'hidden' && !AL.list.some(p => p.hidden)) AL.who = '';
+  }
+  albumRender();
+}
+/* Delete photos for good: rows are marked at once, the purge function removes the files (PH1b). */
+async function remove(ids) {
+  AL.doing = true;
+  AL.note = '';
+  albumRender();
+  const { error } = await appState.SB.rpc('photos_remove', { p_ids: ids });
+  AL.doing = false;
+  AL.ask = '';
+  if (error) {
+    logSafe('photos remove', error);
+    AL.note = t('alSaveErr');
+    albumRender();
+    return;
+  }
+  const gone = new Set(ids),
+    L = shownList();
+  let focus = '[data-al="pick"]';
+  if (AL.view && gone.has(AL.view)) {
+    // the viewer moves on to the next photo, or back to the album after the last one
+    const i = L.findIndex(p => p.id === AL.view),
+      next =
+        L.slice(i + 1).find(p => !gone.has(p.id)) ||
+        L.slice(0, i)
+          .reverse()
+          .find(p => !gone.has(p.id));
+    AL.view = next ? next.id : null;
+    focus = next ? '[data-al="back"]' : '[data-al="reload"]';
+  }
+  AL.list = AL.list.filter(p => !gone.has(p.id));
+  if (AL.pick) {
+    for (const id of ids) AL.pick.delete(id);
+    focus = '[data-al="done"]';
+  }
+  if (AL.who && !shownList().length) AL.who = '';
+  AL.note = tn('alDeleted', ids.length);
+  albumRender(focus);
+}
 function albumClick(b) {
+  if (b.dataset.alview && AL.pick) {
+    const id = b.dataset.alview;
+    if (AL.pick.has(id)) AL.pick.delete(id);
+    else AL.pick.add(id);
+    AL.ask = '';
+    albumRender(`[data-alview="${CSS.escape(id)}"]`);
+    return true;
+  }
   if (b.dataset.alview) {
     AL.view = b.dataset.alview;
+    AL.ask = '';
+    AL.note = '';
     albumRender('[data-al="back"]');
     return true;
   }
   const k = b.dataset.al;
   if (!k) return false;
+  const picked = () => (AL.list || []).filter(p => AL.pick && AL.pick.has(p.id)).map(p => p.id);
   if (k === 'reload') {
     AL.err = '';
     albumLoad();
+  } else if (k === 'pick') {
+    AL.pick = new Set();
+    AL.note = '';
+    albumRender('[data-al="all"]');
+  } else if (k === 'done') {
+    AL.pick = null;
+    AL.ask = '';
+    albumRender('[data-al="pick"]');
+  } else if (k === 'all') {
+    for (const p of shownList().slice(0, AL.shown)) AL.pick.add(p.id);
+    albumRender('[data-al="none"]');
+  } else if (k === 'none') {
+    AL.pick.clear();
+    AL.ask = '';
+    albumRender('[data-al="all"]');
+  } else if (k === 'hide' || k === 'show') {
+    if (picked().length) setHidden(picked(), k === 'hide');
+  } else if (k === 'hide1' || k === 'show1') {
+    if (AL.view) setHidden([AL.view], k === 'hide1');
+  } else if (k === 'del' || k === 'del1') {
+    AL.ask = k === 'del' ? 'del' : 'one';
+    albumRender('[data-al="del-no"]');
+  } else if (k === 'del-no') {
+    const was = AL.ask;
+    AL.ask = '';
+    albumRender(was === 'one' ? '[data-al="del1"]' : '[data-al="del"]');
+  } else if (k === 'del-yes') {
+    const ids = AL.ask === 'one' ? [AL.view] : picked();
+    if (ids.length && ids[0]) remove(ids);
   } else if (k === 'more') {
     AL.shown += PAGE;
     const L = shownList();
@@ -176,6 +310,7 @@ function albumClick(b) {
   } else if (k === 'back') {
     const id = AL.view;
     AL.view = null;
+    AL.ask = '';
     // the photo just viewed stays on screen
     const i = shownList().findIndex(p => p.id === id);
     if (i >= AL.shown) AL.shown = Math.ceil((i + 1) / PAGE) * PAGE;
@@ -185,6 +320,8 @@ function albumClick(b) {
       i = L.findIndex(p => p.id === AL.view),
       j = i + (k === 'next' ? 1 : -1);
     if (L[j]) AL.view = L[j].id;
+    AL.ask = '';
+    AL.note = '';
     albumRender(`[data-al="${k}"]:not([disabled])`);
     if (!document.activeElement?.dataset?.al) document.querySelector('.alnav .btn:not([disabled])')?.focus();
   }
@@ -196,6 +333,7 @@ function albumInput(e) {
     if (e.type !== 'change') return true;
     AL.who = el.value;
     AL.shown = PAGE;
+    AL.ask = '';
     albumRender('#al-who');
     return true;
   }
