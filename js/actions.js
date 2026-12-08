@@ -70,6 +70,7 @@ import {
 import { GERR, guestClick, setGuestErr } from './guest.js';
 import { rsvpClick, rsvpInput } from './rsvp.js';
 import { photoPick } from './photos.js';
+import { albumClick, albumInput } from './album.js';
 import { invClick, invDropGuests, invInput, invSettingChange } from './invites.js';
 import { paywall } from './access.js';
 import { addRestorePoint, loadVersions, restoreVersion, saveVersionNow } from './history.js';
@@ -1089,6 +1090,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.getplan) return paywall(d.getplan); // a lock (P2)
   if (invClick(b)) return;
+  if (albumClick(b)) return;
   if (ttClick(b)) return;
   if (famClick(b)) return;
   if (d.act) return act(d.act);
@@ -1345,6 +1347,7 @@ document.addEventListener('input', e => {
   }
   if (famInput(e)) return;
   if (invInput(e)) return;
+  if (albumInput(e)) return;
   const id = e.target.id;
   if (id === 'bulk') return renderQuickCounts();
   if (id === 'find') {
@@ -1384,7 +1387,7 @@ document.addEventListener('change', e => {
     return;
   }
   const id = e.target.id;
-  if (invInput(e) || invSettingChange(e)) return;
+  if (invInput(e) || invSettingChange(e) || albumInput(e)) return;
   // C6: picking guests in the list view, and the pick bar's menus
   const pd = e.target.dataset || {};
   if (pd.pick || pd.pickt) {
