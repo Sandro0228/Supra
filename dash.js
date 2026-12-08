@@ -18,10 +18,10 @@
     if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]);
     return s;
   };
-  const tn = (k, n) => {
+  const tn = (k, n, v) => {
     const f = new Intl.PluralRules(lang).select(n),
       D = L[lang] || L.en;
-    return t(D[k + '_' + f] !== undefined ? k + '_' + f : k, { count: n });
+    return t(D[k + '_' + f] !== undefined ? k + '_' + f : k, { ...v, count: n });
   };
   const next = (() => {
     const n = new URLSearchParams(location.search).get('next');
@@ -79,6 +79,7 @@
     events: null,
     trash: [],
     plans: null, // the owner's entitlements (migration 011); null = unknown
+    album: {}, // PH4d: event id → the album still has photos (only weddings whose album is deleted within a week)
     invites: [], // invitation replies per event (migration 008): id, event_id, name, members, state, revoked
     replies: [], // the latest guest answers across all events (invite_log)
     fam: {}, // G6e: names from family links waiting for the couple, per event (migration 017)
@@ -432,7 +433,7 @@
             : '';
     const hero = evs && evs.length && !D.loadErr ? homeHero(nextEvent(evs)) : '',
       H = hero ? 'h2' : 'h1';
-    $('#main').innerHTML = `<div class="dash">${hero}${hero ? activity() : ''}
+    $('#main').innerHTML = `<div class="dash">${D.loadErr ? '' : albumWarn()}${hero}${hero ? activity() : ''}
   <div class="dashhead"><${H} id="yourh">${esc(t('dYour'))}</${H}>${first || D.newOpen ? '' : `<button type="button" class="btn${hero ? '' : ' primary'}" data-newopen>${PLUS}${esc(t('dNew'))}</button>`}</div>
   ${first || D.newOpen ? newPanel(first) : ''}
   <section aria-labelledby="yourh" class="yours">${list}</section>${D.trash.length ? trashSection() : ''}</div>`;
@@ -618,6 +619,46 @@
       photos
     );
   }
+  /* PH4d: the album is deleted after its keeping date (018's photosUntil: 30 days after the wedding, 90 more for each
+     "keep 3 more months"; Tbilisi date). From 7 days before, Your events warns at the top, louder on the last two
+     days, while the album still has photos (D.album, loaded only for weddings in that window). Email waits for launch. */
+  const ALBUM_WARN = 7;
+  const tbToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+  const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  function albumUntil(e) {
+    if (!D.plans || !e.event_date) return null;
+    const mine = D.plans.filter(x => x.event_id === e.id && onNow(x));
+    if (!mine.some(x => x.kind === 'photos')) return null;
+    const d = new Date(String(e.event_date).slice(0, 10) + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 30 + 90 * mine.filter(x => x.kind === 'photos_extend').length);
+    return d.toISOString().slice(0, 10);
+  }
+  // days the album has left (0 = its last day), or null outside the warning window
+  function albumLeft(e) {
+    const u = albumUntil(e),
+      n = u ? dayDiff(tbToday(), u) : null;
+    return n !== null && n >= 0 && n <= ALBUM_WARN ? n : null;
+  }
+  async function albumLoad(evs, g) {
+    const due = evs.filter(e => albumLeft(e) !== null && !(e.id in D.album));
+    if (!due.length) return;
+    const got = await Promise.all(
+      due.map(e => SB.from('photos').select('id').eq('event_id', e.id).eq('state', 'ready').limit(1))
+    );
+    if (g !== loadGen) return;
+    due.forEach((e, i) => (D.album[e.id] = !got[i].error && !!(got[i].data || []).length));
+    render();
+  }
+  function albumWarn() {
+    const L = (D.events || []).filter(e => D.album[e.id] && albumLeft(e) !== null);
+    if (!L.length) return '';
+    return `<section class="alwarns" aria-label="${esc(t('dAlbumA11y'))}">${L.map(e => {
+      const n = albumLeft(e),
+        v = { name: e.name || '—', count: n, date: fmtDate(albumUntil(e)) },
+        msg = n === 0 ? t('dAlbumToday', v) : n === 1 ? t('dAlbumTomorrow', v) : tn('dAlbumDays', n, v);
+      return `<div class="alwarn${n <= 1 ? ' last' : ''}" role="status"><p>${esc(msg)}</p><a class="btn sm" href="/edit/${esc(e.id)}?panel=photos">${esc(t('dAlbumOpen'))}</a></div>`;
+    }).join('')}</section>`;
+  }
   const pubOf = e => (e.share_status || (e.guest_page ? 'published' : 'draft')) === 'published';
   // "Edited today / yesterday / 3 days ago", then the date after a month. Nothing for an unreadable time.
   function editedText(ts) {
@@ -751,6 +792,7 @@
       if (!D.trash.length) D.trashOpen = false;
     }
     render();
+    albumLoad(D.events, g);
   }
   /* A4 sample wedding: a ready plan to explore (32 guests, five tables, a few still unseated, meals, one seating rule),
      created as an ordinary event in the account and marked with event.sample. Under the free limit on purpose. The
