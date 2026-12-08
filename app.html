@@ -278,7 +278,7 @@ textarea{resize:vertical}
 .chip.carddesign[aria-checked=true] svg{box-shadow:0 0 0 2px var(--accent)}
 /* P2b: a design the plan doesn't have: shown, faded, with a lock */
 .chip.carddesign{position:relative}.chip.carddesign.locked svg:not(.lockic){opacity:.45}
-.chip.carddesign .packtag{font-size:11px;line-height:1.1;color:var(--muted)}.packnote{margin:8px 0 0}
+.chip.carddesign .packtag{font-size:11px;line-height:1.1;color:var(--muted)}.chip.carddesign[aria-checked=true] .packtag{color:inherit;opacity:.8}.packnote{margin:8px 0 0}
 .chip.carddesign .lockic{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:var(--panel);border-radius:999px;padding:3px;width:20px;height:20px;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .chip.cardtext{border-radius:var(--r-control);text-align:left;white-space:normal;padding:8px 12px;min-height:44px;width:100%}
 .chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}

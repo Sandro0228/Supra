@@ -209,7 +209,7 @@ def five_designs_to_choose_from(pw, base):
     c, p = open_tab(pw, base)
     open_cards(p)
     assert p.evaluate("[...document.querySelectorAll('[data-card-design]')].map(b => b.dataset.cardDesign)") == \
-        ['classic', 'flowers', 'garden', 'arch', 'simple', 'vine', 'ornament', 'pomegranate']   # then the Kartuli pack (X1a)
+        ['classic', 'flowers', 'garden', 'arch', 'simple', 'vine', 'ornament', 'pomegranate', 'vineyard', 'rtveli', 'balcony']   # then the packs (X1)
     assert p.get_attribute('[data-card-design=classic]', 'aria-checked') == 'true', 'classic by default (as before)'
     imgs = "document.querySelectorAll('.cardprev > svg image').length"
     assert p.evaluate(imgs) == 0

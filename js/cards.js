@@ -6,7 +6,7 @@ import { fmtDate } from './guest.js';
 import { INV, invLink } from './invites.js';
 import { partsFor, shownParts } from './timetable.js';
 import { cardMark, designOk, paywall } from './access.js';
-import { PACK_PRICE, packArt, packDesigns, packOf, packOwned } from './packs.js';
+import { PACK_PRICE, packArt, packDesigns, packEmbed, packOf, packOwned } from './packs.js';
 /* F2a invitation cards: the couple choose the words of an A6 card (105 × 148 mm) in the Invitations tab and see a
    live preview. The choice lives in the plan (S.event.card: {lang, text}), so it saves and undoes like the rest.
    The card is drawn as SVG at 4 units per millimetre; printing one card per household with its own RSVP QR code
@@ -120,7 +120,7 @@ function pic(k, x, y, w, rot = 0) {
 }
 /* F2d: the card's picture for each design, behind the same words. Every design keeps the middle (the words, from
    y 74 to 560) clear. Gold, the event's colours and the planner's drawings; no text. */
-function cardArt(design, p) {
+function cardArt(design, p, embed) {
   const mid = CW / 2,
     diamond = (y, r = 5, fill = GOLD) =>
       `<path d="M${mid},${y - r} L${mid + r},${y} L${mid},${y + r} L${mid - r},${y} Z" fill="${fill}"/>`,
@@ -146,7 +146,7 @@ function cardArt(design, p) {
     s += `<path d="M22,${CH - 20} H${CW - 22}" stroke="${GOLD}" stroke-width="1.2"/>`;
     s += diamond(22, 6) + rule(296, 60, 10) + diamond(296, 3.5);
   } else if (packOf(design)) {
-    s += packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame });
+    s += packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame }, embed);
   } else if (design === 'simple') {
     // one fine line and room to breathe
     s += frame(24, '#2A2326', 0.6) + `<circle cx="${mid}" cy="52" r="2.5" fill="${GOLD}"/>`;
@@ -163,10 +163,10 @@ function cardArt(design, p) {
    draws both as SVG; printing draws the picture once and the text on a canvas with the page's own fonts (an SVG
    turned into a picture can't use web fonts). Design "classic": a double gold hairline frame, the couple's names in
    the event's accent colour. Units: 420 × 592, 4 per millimetre. */
-function cardLayout(c, household, inv) {
+function cardLayout(c, household, inv, embed) {
   const p = P(),
     w = cardWords(c, household, inv),
-    art = cardArt(c.design, p);
+    art = cardArt(c.design, p, embed);
   const texts = [],
     add = (y, s, size, font, more) =>
       s && texts.push(Object.assign({ y, s, size, font, fill: p.ink, alpha: 1, weight: 400 }, more)),
@@ -392,11 +392,13 @@ async function printCards(kind) {
     await loadScript(QRLIB);
     if (kind !== 'png') await loadScript(PDFLIB);
     // a4: four cards on an A4 sheet at 300 dpi (2480 × 3508); a6 and png: one card at 1260 × 1776 (about 300 dpi)
+    // X1b: a picture design goes into the printed card as data
+    await packEmbed(c.design);
     const S = kind === 'a4' ? 2480 / 2 / CW : 3,
       art = await loadImg(
         'data:image/svg+xml;charset=utf-8,' +
           encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW * S}" height="${CH * S}">${cardLayout(c, '').art}</svg>`
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${CH}" width="${CW * S}" height="${CH * S}">${cardLayout(c, '', null, true).art}</svg>`
           )
       );
     if (document.fonts?.load)
