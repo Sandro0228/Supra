@@ -18,6 +18,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `conflict.js` | Two tabs or devices: the version check behind `savePlan`, the "which version to keep" question, loading a newer plan when the tab comes back |
 | `guest.js` | Public "find my seat" page (`/e/<token>`), `route()` |
 | `rsvp.js` | Household RSVP page (`/r/<token>`) |
+| `photos.js` | PH2b/PH2c the photo wall on the invitation page and the find-my-seat page (`photoKey`, the phone's random key there): `photo_info` (`photosLoad`), the "Your photos" section (`photoSection('top' \| 'end')`), shrinking on the phone, the upload queue with retries (`photoPick`, `photoClick`); redraws only its own section |
 | `listview.js` | List view (C2): "Plan / List" switch (`appState.view`, remembered per device), the plan as tables of guests; rows reuse `clickSeat` / `selectItem` / the waiting list; C6 picking (`appState.pick`) and the bulk bar (`pickBar`, `bulk`) |
 | `quicklist.js` | G2 quick list typing: `parseQuickList()` reads `# group` headings (side from bride/groom words), couples with `&` and partners with `+ wife` / `+1` (one household, `hh`), and the live counts under the Add guests box; `cleanLine()` cleans text pasted from WhatsApp or Notes (G3b) |
 | `groups.js` | G4 groups suggested from shared surnames after a paste or an import (`suggestGroups`, `offerGroups`, `groupHintBox`, `makeGroups`); the box then offers "Seat by groups" |

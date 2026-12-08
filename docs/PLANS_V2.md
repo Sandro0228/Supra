@@ -215,6 +215,11 @@ Plans first, because everything else depends on them.
   Decided 2026-12-07: Supabase Storage (not R2); thumbnails are made on the phone (Supabase's resizing is Pro-only and
   charged per image); building and testing work on the free plan (1 GB).
 - **PH2** the camera button and uploads on the guest pages (shrinking on the phone, retries on bad signal).
+  - **PH2a** (done, migration 025): `photo_info` tells a guest page whether and when to show the camera, and the
+    mock does the photo wall and uploads.
+  - **PH2b** (done) the camera on the invitation page (household and person links): shrinking on the phone, sending
+    one at a time with retries, "Your photos" with remove, a note before the day; the privacy page.
+  - **PH2c** (done) the camera on the public guest page, under the seat search (a random key kept on the phone).
 - **PH3** the album in the planner: browse, hide, delete, download all.
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
 

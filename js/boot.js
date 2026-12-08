@@ -18,8 +18,9 @@ import { autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
-import { route } from './guest.js';
-import { rsvpDraftFrom } from './rsvp.js';
+import { guestPhotos, route } from './guest.js';
+import { rsvpDraftFrom, rsvpRender } from './rsvp.js';
+import { photoKey, photosLoad } from './photos.js';
 import { invRefresh } from './invites.js';
 import { famLoad } from './families.js';
 import { showConflict } from './conflict.js';
@@ -230,6 +231,8 @@ async function boot() {
     };
     route();
     window.__supraState = () => ({ R: appState.R, RD: appState.RD });
+    // PH2b: the photo wall, if the couple have it (never holds up the page)
+    photosLoad(appState.RTOK, null, rsvpRender);
     return;
   }
   // The planner and the guest page draw everything; start loading now, alongside the data.
@@ -326,6 +329,11 @@ async function boot() {
   if (appState.MODE === 'edit' && !appState.readOnly && ['event', 'guests', 'invites', 'share'].includes(startPanel))
     appState.panel = startPanel;
   route();
+  // PH2c: the photo wall on the public guest page, sent under this phone's key (never in the organiser's preview)
+  if (appState.MODE === 'guest' && !appState.PREVIEW) {
+    const key = photoKey();
+    if (key) photosLoad(appState.SLUG, key, guestPhotos);
+  }
   // B3d: on a phone, a plan whose seats would be too small to tap opens as the list (unless a view was chosen by hand
   // on this device; the switch made here isn't saved as a choice)
   if (appState.MODE === 'edit' && appState.view === 'plan' && isPhone() && !hasStoredView()) {
