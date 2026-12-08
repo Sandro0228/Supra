@@ -18,7 +18,9 @@ W, H = 1240, 1748  # A6 at 300 dpi
 # wide; above and below, only the middle (the household's name, the QR code and "scan the code") is used. Corners and
 # the edge strips are free for the drawing. As fractions of the card: (left, top, right, bottom).
 CLEAR = [(30 / 420, 100 / 592, 390 / 420, 440 / 592), (110 / 420, 60 / 592, 310 / 420, 565 / 592)]
-LIMIT = 0.01  # at most 1 % of the clear part may differ from the paper
+# The clear part is the worst case (the longest names reach its sides), so leaves and grapes touching its edges are
+# fine: up to NOTE nothing is said, up to LIMIT a note asks to look at the preview, above LIMIT the picture fails.
+NOTE, LIMIT = 0.01, 0.04
 
 
 def crop_a6(im):
@@ -71,8 +73,10 @@ def one(pack, src):
         d.rectangle(b, outline=(220, 0, 0), width=4)
     check.save(os.path.join(os.path.dirname(src), design + '-check.png'))
     ok = share <= LIMIT
+    say = ('' if share <= NOTE else '  (touches the edges of the words area: fine, look at the card preview)' if ok
+           else '  <- too much: the words would sit on the drawing')
     print('  %s: %s, %d KB; words area %.1f %% drawn%s' % (design, os.path.relpath(dst, ROOT), os.path.getsize(dst) // 1024,
-                                                        share * 100, '' if ok else '  <- too much: the words would sit on the drawing'))
+                                                        share * 100, say))
     return ok
 
 

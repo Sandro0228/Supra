@@ -82,8 +82,9 @@ the corners and the outer edge only."
 1. Save each chosen picture as `new-art/packs/saperavi/<design>.png` (for example `vineyard.png`; `new-art/` is not
    committed).
 2. Run `python3 tools/pack_art.py saperavi`. It crops each picture to the card's shape, makes it 1240 × 1748 px
-   (300 dpi, WebP, typically a few hundred KB) in `art/packs/saperavi/<design>.webp`, and checks that the words' area is plain
-   (at most 1 % drawn). It writes `new-art/packs/saperavi/<design>-check.png` with that area outlined in red; open it
+   (300 dpi, WebP, typically a few hundred KB) in `art/packs/saperavi/<design>.webp`, and checks that the words' area is plain.
+   That area is the worst case (the longest names reach its sides), so up to 4 % drawn passes: leaves touching its
+   edges are fine (between 1 and 4 % it says so, and the card preview is the final check); above 4 % it fails. It writes `new-art/packs/saperavi/<design>-check.png` with that area outlined in red; open it
    if a picture fails.
 3. Tell Claude the pictures are ready: the next PR adds the pack to `PACKS` in `js/packs.js` (picture-based designs,
    loaded only in the card designer and when printing), its names in en and ka, and tests.
