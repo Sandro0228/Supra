@@ -243,7 +243,8 @@ Plans first, because everything else depends on them.
 - **X1** design packs (split agreed 2026-12-08):
   - **X1a** (done) the pack list (`js/packs.js`), locks and the plans panel's pack card, the first pack "Kartuli"
     (vine, ornament, pomegranate) drawn in code; packs need Standard (a free wedding is shown Standard first).
-  - **X1b** prompts for real artwork (a doc), then pack 2 from the owner's art.
+  - **X1b** (done) prompts for real artwork (`docs/ART.md`, `tools/pack_art.py`), then pack 2 "Saperavi"
+    (vineyard, rtveli, old Tbilisi) from the owner's Gemini pictures.
   - **X1c** matching looks for the invitation and guest pages (migration 027; shown only when the wedding owns the
     pack or has Pro, never a lock for guests).
   - **X1d** the packs on the pricing page, the terms checked.

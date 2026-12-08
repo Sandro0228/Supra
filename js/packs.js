@@ -5,7 +5,11 @@ import { appState } from './core.js';
    Names are i18n keys pack_<id>; each design's name is cardDesign_<design>. Keep the ids in step with the grants
    (supra_grant(event, 'design_pack', …, '<id>')) and the pricing page. */
 const PACK_PRICE = 19;
-const PACKS = [{ id: 'kartuli', designs: ['vine', 'ornament', 'pomegranate'] }];
+// art: the designs are pictures of the whole card (art/packs/<id>/<design>.webp, X1b, docs/ART.md), else drawn in code
+const PACKS = [
+  { id: 'kartuli', designs: ['vine', 'ornament', 'pomegranate'] },
+  { id: 'saperavi', designs: ['vineyard', 'rtveli', 'balcony'], art: true }
+];
 const packOf = design => PACKS.find(p => p.designs.includes(design)) || null;
 function packOwned(id) {
   const f = appState.ACCESS?.features;
@@ -13,6 +17,28 @@ function packOwned(id) {
   return f.packs === 'all' || (Array.isArray(f.packs) && f.packs.includes(id));
 }
 const packDesigns = () => PACKS.flatMap(p => p.designs);
+
+/* Picture designs (X1b): on screen the card shows the file itself (the browser caches it, and a page holds only its
+   short address); a printed card is drawn from an SVG turned into a picture, which can't fetch files, so printing
+   embeds the picture as a data URL first (packEmbed). Pictures are fetched only in the card designer and printing. */
+const artUrl = design => {
+  const pk = packOf(design);
+  return pk && pk.art ? `/art/packs/${pk.id}/${design}.webp` : null;
+};
+const EMBED = {};
+async function packEmbed(design) {
+  const u = artUrl(design);
+  if (!u || EMBED[design]) return;
+  const r = await fetch(u);
+  if (!r.ok) throw new Error('pack picture ' + r.status);
+  const b = await r.blob();
+  EMBED[design] = await new Promise((ok, no) => {
+    const f = new FileReader();
+    f.onload = () => ok(f.result);
+    f.onerror = () => no(f.error);
+    f.readAsDataURL(b);
+  });
+}
 
 /* X1a the "Kartuli" pack, drawn in code like F2d: the vine (ვაზი) climbing both edges with grapes,
    the ornament (a borjgali rosette and bands of Georgian lozenges) and pomegranates (ბროწეული) at the corners. They
@@ -71,8 +97,13 @@ function pomegranate(x, y, r, flip = 1) {
   );
 }
 /* The picture of a pack's design (cards.js cardArt passes the card's size and its own helpers). */
-function packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame }) {
+function packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame }, embed) {
   let s = '';
+  const u = artUrl(design);
+  if (u) {
+    const src = embed ? EMBED[design] : u;
+    return src ? `<image href="${src}" x="0" y="0" width="${CW}" height="${CH}" preserveAspectRatio="none"/>` : '';
+  }
   if (design === 'vine') {
     // a stem winding up each edge, leaves turning out, grapes at the top corners and between the words
     const side = (x0, dir) => {
@@ -106,4 +137,4 @@ function packArt(design, { CW, CH, GOLD, mid, diamond, rule, frame }) {
   return s;
 }
 
-export { PACKS, PACK_PRICE, packArt, packDesigns, packOf, packOwned };
+export { PACKS, PACK_PRICE, packArt, packDesigns, packEmbed, packOf, packOwned };

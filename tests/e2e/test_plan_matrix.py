@@ -36,7 +36,7 @@ def check(pw, base, plan, photos):
     assert p.locator('.invstats').count() == int(not free), plan
     p.click('[data-card=open]'); p.wait_for_selector('.cardprev svg')
     assert p.locator('.carddesign:not(.pack).locked').count() == (4 if free else 0), plan
-    assert p.locator('.carddesign.pack.locked').count() == (0 if plan in ('pro', 'business') else 3), plan   # X1a
+    assert p.locator('.carddesign.pack.locked').count() == (0 if plan in ('pro', 'business') else 6), plan   # X1: two packs
     assert ('Made with Supra' in p.inner_html('.cardprev svg')) == free, plan
     p.click('#tab-guests'); p.wait_for_selector('#find')
     if not p.evaluate("document.querySelector('%s').open" % SEC): p.click(SEC + ' summary')
