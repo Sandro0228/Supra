@@ -4,6 +4,7 @@ import { dhead, focusKeyOf, logSafe, renderLeft } from './panels.js';
 import { feat, lockBox } from './access.js';
 import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
+import { dlBox, dlClick } from './albumsave.js';
 /* PH3a: the Photos tab, the couple's album (migration 023). See js/README.md. Rows come from `photos` (owner-only
    RLS, ready ones only); the files are private, so thumbnails and full photos are shown through signed URLs that last
    an hour (the storage policy lets the couple read their own photos' files). Without the photo wall the tab shows
@@ -190,6 +191,7 @@ function albumPanel() {
   if (!AL.list) return h + (AL.err ? '' : `<p class="muted" role="status">${t('alLoading')}</p>`);
   h += `<div class="row alrow"><button type="button" class="btn sm" data-al="reload"${AL.busy ? ' aria-busy="true" disabled' : ''}>${t('alRefresh')}</button>${AL.list.length && !AL.pick ? `<button type="button" class="btn sm" data-al="pick">${t('alPick')}</button>` : ''}</div>`;
   h += `<p class="alnote" role="status">${esc(AL.note)}</p>`;
+  if (!AL.pick) h += dlBox();
   if (!AL.list.length) return h + `<p class="muted alempty">${t('alEmpty')}</p>`;
   setTimeout(albumUrls);
   return h + albumGrid();
@@ -253,6 +255,7 @@ async function remove(ids) {
   albumRender(focus);
 }
 function albumClick(b) {
+  if (dlClick(b)) return true;
   if (b.dataset.alview && AL.pick) {
     const id = b.dataset.alview;
     if (AL.pick.has(id)) AL.pick.delete(id);
@@ -354,4 +357,6 @@ function albumInput(e) {
   return false;
 }
 
-export { albumClick, albumInput, albumOpen, albumPanel };
+const albumFilter = () => AL.who;
+
+export { albumClick, albumFilter, albumInput, albumOpen, albumPanel, albumRender, shownList, whoName };

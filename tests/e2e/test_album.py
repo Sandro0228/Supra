@@ -194,3 +194,70 @@ def a_failed_hide_or_delete_says_so_and_changes_nothing(pw, base):
     p.wait_for_function("document.querySelector('#left .alnote')?.textContent.startsWith(\"That didn't work\")")
     assert rows(p)['ph0001']['state'] == 'ready' and p.locator('#left .albig').count() == 1
     c.close()
+
+def zipped(p, click, timeout=30000):
+    import zipfile, io
+    with p.expect_download(timeout=timeout) as d:
+        p.click(click)
+    data = open(d.value.path(), 'rb').read()
+    z = zipfile.ZipFile(io.BytesIO(data))
+    assert z.testzip() is None, 'every CRC checks out'
+    return d.value.suggested_filename, z
+
+@test
+def the_album_downloads_as_a_zip_file(pw, base):
+    c, p = album(pw, base, photos(5))
+    p.wait_for_selector('#left .aldl')
+    assert p.inner_text('#left .aldl h3') == 'Download the photos'
+    name, z = zipped(p, '#left [data-dl="1"]')
+    assert name == 'Nino & Giorgi photos.zip', name
+    names = z.namelist()
+    assert names == ['2027-06-12 12-00-04 ლაშა ბერიძე.jpg', '2027-06-12 12-00-03 Beridze family.jpg',
+                     '2027-06-12 12-00-02 Find-my-seat page.jpg', '2027-06-12 12-00-01 ლაშა ბერიძე.jpg',
+                     '2027-06-12 12-00-00 Beridze family.jpg'], names
+    info = z.getinfo(names[0])
+    assert info.date_time == (2027, 6, 12, 12, 0, 4) and info.compress_type == 0 and info.flag_bits & 0x800
+    assert z.read(names[4]).startswith(b'<svg') and b'p0000.jpg' in z.read(names[4])
+    p.wait_for_function("document.querySelector('#left .aldl [role=status]')?.textContent.startsWith('Saved 5 photos')")
+    assert 'Nino & Giorgi photos.zip' in p.inner_text('#left .aldl')
+    assert p.evaluate("document.activeElement.dataset.dl") == '1'
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def a_big_album_downloads_in_parts_and_follows_sent_by(pw, base):
+    c, p = album(pw, base, photos(450))
+    p.wait_for_selector('#left .aldlparts')
+    assert p.locator('#left .aldlparts button').all_inner_texts() == [
+        'Part 1: photos 1–200', 'Part 2: photos 201–400', 'Part 3: photos 401–450']
+    name, z = zipped(p, '#left [data-dl="3"]')
+    assert name == 'Nino & Giorgi photos, part 3 of 3.zip' and len(z.namelist()) == 50, (name, len(z.namelist()))
+    assert z.namelist()[0] == '2027-06-12 12-00-49 ლაშა ბერიძე.jpg', z.namelist()[0]
+    p.wait_for_selector('#left [data-dl="3"]:has-text("(saved)")')
+    signs = [x for x in p.evaluate('window.__mockCalls') if x[0] == 'createSignedUrls' and x[3] == 600]
+    assert signs and all(x[2] <= 100 for x in signs), signs
+    # only what "Sent by" shows
+    p.select_option('#al-who', 'page')
+    p.wait_for_selector('#left [data-dl="1"]')
+    assert p.inner_text('#left [data-dl="1"]') == 'Download 150 photos'
+    assert 'Only the photos chosen under "Sent by"' in p.inner_text('#left .aldl')
+    name, z = zipped(p, '#left [data-dl="1"]')
+    assert len(z.namelist()) == 150 and all(n.endswith('Find-my-seat page.jpg') for n in z.namelist())
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def photos_that_cant_be_fetched_are_counted_and_the_rest_saved(pw, base):
+    c, p = album(pw, base, photos(4), cfg={'signMissing': ['ev1/p0002.jpg']})
+    p.wait_for_selector('#left [data-dl="1"]')
+    name, z = zipped(p, '#left [data-dl="1"]')
+    assert len(z.namelist()) == 3
+    p.wait_for_function("document.querySelector('#left .aldl .gerr')?.textContent.includes(\"1 photo couldn't be fetched\")")
+    c.close()
+    c, p = album(pw, base, photos(2), cfg={'signFail': True})
+    p.wait_for_selector('#left [data-dl="1"]')
+    p.click('#left [data-dl="1"]')
+    assert p.locator('#left #al-dl-bar').count() == 1
+    p.wait_for_selector('#left .aldl .gerr', timeout=15000)
+    assert "couldn't be fetched" in p.inner_text('#left .aldl .gerr')
+    c.close()

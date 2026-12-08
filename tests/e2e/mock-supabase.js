@@ -1023,7 +1023,8 @@
           return {
             data: names.map(name => {
               const p = (d.photos || []).find(x => (x.path === name || x.thumb === name) && x.state !== 'deleted');
-              if (!p) return { path: name, signedUrl: null, error: 'Object not found' };
+              if (!p || (cfg().signMissing || []).includes(name))
+                return { path: name, signedUrl: null, error: 'Object not found' };
               const pic =
                 'data:image/svg+xml,' +
                 encodeURIComponent(

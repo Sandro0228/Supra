@@ -225,7 +225,7 @@ Plans first, because everything else depends on them.
     at a time, each guest's share.
   - **PH3b** (done) hide from guests and delete for good, one in the viewer or several chosen in the grid. The
     couple's own uploads are left for later.
-  - **PH3c** download all as ZIP files (our own writer, about 200 photos a part).
+  - **PH3c** (done) download as ZIP files (our own writer, 200 photos a part, following "Sent by").
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
 
 **Extras (X)**
