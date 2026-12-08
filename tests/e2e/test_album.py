@@ -17,6 +17,10 @@ def seeded(rows):
     return ("var d=JSON.parse(localStorage.getItem('mockdb'));d.photos=%s;"
             "localStorage.setItem('mockdb',JSON.stringify(d));" % json.dumps(rows))
 
+def options(p):
+    # every option's text (inner_text of a <select> is only the chosen option in Firefox)
+    return p.evaluate("[...document.querySelectorAll('#al-who option')].map(o => o.textContent).join('\\n')")
+
 def album(pw, base, rows=(), addons={'photos': True}, vp=(1440, 900), **kw):
     e = ev(plan='pass', **kw)
     for x in e: x['addons'] = addons
@@ -53,8 +57,8 @@ def the_album_shows_every_photo_newest_first_through_signed_urls(pw, base):
     # who sent it
     p.select_option('#al-who', 'page')
     p.wait_for_function("document.querySelectorAll('#left .alth').length === 23")
-    assert 'Find-my-seat page (23)' in p.inner_text('#al-who')
-    assert 'ლაშა ბერიძე (23)' in p.inner_text('#al-who') and 'Beridze family (24)' in p.inner_text('#al-who')
+    assert 'Find-my-seat page (23)' in options(p)
+    assert 'ლაშა ბერიძე (23)' in options(p) and 'Beridze family (24)' in options(p)
     # one photo, full size, and back
     p.click('#left .alth >> nth=1')
     p.wait_for_selector('#left .albig img')
@@ -102,5 +106,5 @@ def photos_tab_on_a_phone_and_in_georgian(pw, base):
     p.click('#lang [data-lang="ka"]')
     p.wait_for_selector('#left .alcount')
     assert p.inner_text('#tab-photos') == 'ფოტოები' and p.inner_text('#left .alcount') == '3 / 2000 ფოტო'
-    assert 'ადგილის საძებნი გვერდი' in p.inner_text('#al-who')
+    assert 'ადგილის საძებნი გვერდი' in options(p)
     c.close()
