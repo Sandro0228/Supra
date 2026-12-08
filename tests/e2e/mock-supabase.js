@@ -182,6 +182,7 @@
       if (op === 'update') {
         if (table === 'invites' && cfg().invFail) return { data: null, error: { message: 'network' } };
         if (table === 'family_names' && cfg().famFail) return { data: null, error: { message: 'network' } };
+        if (table === 'photos' && cfg().photoEditFail) return { data: null, error: { message: 'network' } };
         let out = null;
         const p = JSON.parse(JSON.stringify(payload));
         [
@@ -202,7 +203,10 @@
               r.version++;
             // mirrors migration 022: the owner only marks a guest's colours as applied
             if (table === 'guest_looks') r.applied_at = p.applied_at;
-            else Object.assign(r, p, { updated_at: new Date().toISOString() });
+            // mirrors migration 023: the couple only hide or show a photo
+            else if (table === 'photos') {
+              if ('hidden' in p) r.hidden = !!p.hidden;
+            } else Object.assign(r, p, { updated_at: new Date().toISOString() });
             if (table === 'invites') invDerive(r);
             // mirrors migration 017: the owner changes only the status, and the server notes when
             if (table === 'family_names') r.decided_at = new Date().toISOString();
@@ -1083,6 +1087,21 @@
           if (fn === 'rsvp_get' || fn === 'rsvp_answer') return rsvpRpc(fn, args);
           if (['photo_info', 'photo_begin', 'photo_done', 'photo_mine', 'photo_delete'].includes(fn))
             return photoRpc(fn, args);
+          // migration 023: the couple delete photos (marked at once; the purge removes the files)
+          if (fn === 'photos_remove') {
+            window.__mockCalls.push([fn, args]);
+            if (cfg().photoEditFail) return { data: null, error: { message: 'network' } };
+            const d = db(),
+              mine = new Set((d.events || []).map(e => e.id));
+            let n = 0;
+            for (const x of d.photos || [])
+              if (args.p_ids.includes(x.id) && mine.has(x.event_id) && x.state !== 'deleted') {
+                Object.assign(x, { state: 'deleted', deleted_at: new Date().toISOString() });
+                n++;
+              }
+            put(d);
+            return { data: n, error: null };
+          }
           if (fn === 'person_link') return personLink(args);
           if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person

@@ -384,6 +384,12 @@ body.dragging .selbar{display:none}
 .alwho{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .altag{font-size:12px;border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px}
 .alnav{justify-content:space-between;align-items:center}
+.alth{position:relative}.alth .altag{position:absolute;left:4px;bottom:4px;background:var(--panel);color:var(--ink);font-size:11px}
+.picking .alth[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-3px}
+.picking .alth[aria-pressed="true"]::after{content:"✓";position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--panel);font-size:13px;line-height:22px;text-align:center}
+.alpick{position:sticky;top:0;z-index:2;background:var(--panel);display:grid;gap:6px;padding:8px 0;margin:0 0 8px;border-bottom:1px solid var(--line)}
+.alpick p{margin:0}.alchosen{font-weight:600}.alpick .row{flex-wrap:wrap;gap:6px}
+.alact{flex-wrap:wrap;gap:6px}.alnote{margin:0 0 6px;min-height:0}.alnote:empty{display:none}
 .lockbox{border:1px dashed var(--line);border-radius:var(--r-panel);padding:12px 14px;display:grid;gap:6px;margin:10px 0}
 .lockbox p{margin:0}
 .lockhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
