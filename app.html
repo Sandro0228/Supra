@@ -438,6 +438,9 @@ table.cat{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;
 .glang button{min-height:36px;min-width:44px}
 .gdate{color:var(--accent);letter-spacing:.02em;font-size:14px}
 .gwrap h1{font-family:var(--display);font-weight:400;font-size:clamp(32px,8vw,48px);margin:0;line-height:1.1;text-wrap:balance}
+/* X1c: the card's top (a pack design) behind the date and the names; paper colours in both themes */
+.plook{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;aspect-ratio:420/190;padding:8% 16% 5%;border-radius:var(--r-panel);background:linear-gradient(to bottom,transparent 72%,#FFFDF9) ,var(--look) top center/100% auto no-repeat,#FFFDF9;color:#2A2326;box-shadow:0 0 0 1px var(--line)}
+.plook .gdate{color:#7B1F3E}.plook h1{color:#2A2326}
 .gwrap h2{font-family:var(--display);font-weight:400;font-size:20px;margin:6px 0 0;color:var(--muted)}
 .ginput{font-size:20px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);width:100%}
 .ginput:focus{border-color:var(--accent)}

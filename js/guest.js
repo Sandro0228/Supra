@@ -1,3 +1,4 @@
+import { lookHead } from './pagelook.js';
 import { $, appState, esc, guessKind, loadImages, randLook, seatMode, setLang, t, UL, setDocLang } from './core.js';
 import { T, tName } from './state.js';
 import { dims, turnView, withView } from './layout.js';
@@ -89,7 +90,7 @@ function guestRender() {
           `<button type="button" role="radio" data-glang="${k}" aria-checked="${UL() === k}" tabindex="${UL() === k ? 0 : -1}" lang="${k}">${l}</button>`
       )
       .join('')}</div>
-    ${date ? `<p class="gdate"><time datetime="${esc(appState.S.event.date)}">${esc(date)}</time></p>` : ''}<h1>${esc(appState.S.event.name || 'Supra')}</h1>
+    ${lookHead(`${date ? `<p class="gdate"><time datetime="${esc(appState.S.event.date)}">${esc(date)}</time></p>` : ''}<h1>${esc(appState.S.event.name || 'Supra')}</h1>`)}
     <form id="gform" class="gform" role="search" autocomplete="off" novalidate>
       <h2 id="gtitle">${t('fgTitle')}</h2>
       ${appState.GL.pin ? `<label class="gfield"><span>${t('fgPin')}</span><input id="gpin" class="ginput" type="text" inputmode="text" autocomplete="one-time-code" maxlength="12" value="${esc(GPIN)}" aria-describedby="gpinhint"><small id="gpinhint">${t('fgPinNeed')}</small></label>` : ''}

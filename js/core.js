@@ -150,6 +150,7 @@ const appState = {
   MODE: 'edit',
   PREVIEW: null,
   PREVIEW_ID: null,
+  PLOOK: null, // X1c: the pack design the guests' page wears (page_look, migration 027), or null
   R: null,
   RD: null,
   ROW: null,

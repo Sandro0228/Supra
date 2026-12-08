@@ -1,3 +1,4 @@
+import { planLook } from './pagelook.js';
 import {
   $,
   appState,
@@ -152,6 +153,12 @@ async function boot() {
       r => (r.error ? null : r.data),
       () => null
     );
+  // X1c: the card's design on the guest's page (migration 027); unknown (older database, network) = none
+  const lookOf = tok =>
+    appState.SB.rpc('page_look', { p_token: tok }).then(
+      r => (r.error ? null : r.data),
+      () => null
+    );
   // G6c: the family page (/f/<token>): only this link's names, no drawings
   const fm = path.match(/^\/f\/([\w-]+)/);
   if (fm) {
@@ -196,7 +203,8 @@ async function boot() {
     appState.MODE = 'rsvp';
     appState.RTOK = rm[1];
     appState.readOnly = true;
-    const mark = markOf(appState.RTOK);
+    const mark = markOf(appState.RTOK),
+      look = lookOf(appState.RTOK);
     let r;
     try {
       const { data, error } = await appState.SB.rpc('rsvp_get', { p_token: appState.RTOK });
@@ -213,6 +221,7 @@ async function boot() {
     }
     appState.R = r;
     appState.MARK = await mark;
+    appState.PLOOK = await look;
     appState.RD = rsvpDraftFrom(appState.R.invite.answer);
     // only this household's drawings
     await loadImages(r.invite.members.flatMap(m => lookImages(portraitLook(m))));
@@ -243,13 +252,15 @@ async function boot() {
   if (slug) {
     appState.MODE = 'guest';
     appState.SLUG = slug;
-    const mark = markOf(slug);
+    const mark = markOf(slug),
+      look = lookOf(slug);
     const { data, error } = await appState.SB.rpc('public_plan', { p_slug: slug });
     if (error || !data || !data.event) {
       fatal(t('fgUnavailable'));
       return;
     }
     appState.MARK = await mark;
+    appState.PLOOK = await look;
     appState.S = fromPublic(data);
     appState.readOnly = true;
   } else {
@@ -311,6 +322,9 @@ async function boot() {
         fatal(t('pvErr'));
         return;
       }
+      // X1c: the look from the plan, as page_look would answer once published
+      await loadAccess();
+      appState.PLOOK = planLook(appState.S.event);
       appState.PREVIEW = shareInfo().status;
       appState.PREVIEW_ID = appState.ROW.id;
       appState.SLUG = appState.ROW.slug;

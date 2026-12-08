@@ -245,8 +245,8 @@ Plans first, because everything else depends on them.
     (vine, ornament, pomegranate) drawn in code; packs need Standard (a free wedding is shown Standard first).
   - **X1b** (done) prompts for real artwork (`docs/ART.md`, `tools/pack_art.py`), then pack 2 "Saperavi"
     (vineyard, rtveli, old Tbilisi) from the owner's Gemini pictures.
-  - **X1c** matching looks for the invitation and guest pages (migration 027; shown only when the wedding owns the
-    pack or has Pro, never a lock for guests).
+  - **X1c** (done) matching looks for the invitation and guest pages (migration 027, `page_look`; shown only when the
+    wedding owns the pack or has Pro, never a lock for guests; the couple turn it on under the card designs).
   - **X1d** the packs on the pricing page, the terms checked.
 - **X2** the animated invitation: prompts and layer list first (a doc), then the animation.
 

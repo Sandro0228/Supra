@@ -1006,6 +1006,20 @@
       .sort((a, b) =>
         a.created_at !== b.created_at ? (a.created_at < b.created_at ? 1 : -1) : a.id < b.id ? 1 : a.id > b.id ? -1 : 0
       );
+  // migration 027 (X1c): the card's design on the guests' pages, when the wedding owns its pack
+  const PACK_OF = { vine: 'kartuli', ornament: 'kartuli', pomegranate: 'kartuli' };
+  ['vineyard', 'rtveli', 'balcony'].forEach(k => (PACK_OF[k] = 'saperavi'));
+  function pageLook(args) {
+    window.__mockCalls.push(['page_look', args]);
+    if (cfg().lookFail) return { data: null, error: { message: 'network' } };
+    const w = photoWho(args.p_token, ALBUM_VIEW),
+      e = w && w.ev.data?.event,
+      design = e?.card?.design,
+      pack = PACK_OF[design];
+    if (!w || e.pageLook !== true || !pack) return { data: null, error: null };
+    const packs = featuresOf(w.ev).packs;
+    return { data: packs === 'all' || (packs || []).includes(pack) ? design : null, error: null };
+  }
   function albumInfo(args) {
     window.__mockCalls.push(['album_info', args]);
     const w = photoWho(args.p_token, ALBUM_VIEW);
@@ -1169,6 +1183,7 @@
             return { data: n, error: null };
           }
           if (fn === 'album_info') return albumInfo(args);
+          if (fn === 'page_look') return pageLook(args);
           if (fn === 'person_link') return personLink(args);
           if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person
