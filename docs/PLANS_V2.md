@@ -226,7 +226,16 @@ Plans first, because everything else depends on them.
   - **PH3b** (done) hide from guests and delete for good, one in the viewer or several chosen in the grid. The
     couple's own uploads are left for later.
   - **PH3c** (done) download as ZIP files (our own writer, 200 photos a part, following "Sent by").
-- **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
+- **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months". Decided 2026-12-08:
+  guests see no names (only the couple know who sent what), save photos one at a time (no download all), and
+  sharing is off until the couple turn it on. Guests have no login, so an Edge Function signs their URLs.
+  - **PH4a** (migration `026`, Edge Function `album-photos`): `data.event.albumShared`, `album_info(token)` for
+    guest pages, `album_page` for the function only (newest first, no hidden photos, 3,000 pages an hour per
+    wedding), kept until `photosUntil`.
+  - **PH4b** the Photos tab: the share switch, "Kept until … · n days left" (red in the last week), "Keep 3 more
+    months" and "More room" through the plans panel.
+  - **PH4c** "The couple's album" on the invitation page and the find-my-seat page.
+  - **PH4d** Your events: the warning 7 days and 1 day before the album is deleted (email waits for launch).
 
 **Extras (X)**
 - **X1** design packs: the shop list, locks, the first pack.

@@ -980,6 +980,69 @@
     }
     return { data: null, error: { message: 'unknown rpc' } };
   }
+  // a signed URL in the mock: the uploaded file, or a drawing that names the file
+  function signedFor(name, files) {
+    if (files && files[name]) return URL.createObjectURL(files[name]);
+    return (
+      'data:image/svg+xml,' +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#b9a38a"/><text x="10" y="150" font-size="14">${name.replace(/[<&]/g, '')}</text></svg>`
+      )
+    );
+  }
+  // migration 026 (PH4a): the couple's shared album for guests (album_info) and the Edge Function album-photos
+  // (functions.invoke). mockcfg.albumNet: the function call fails.
+  const ALBUM_VIEW = 'mock-album-viewer-key'; // the find-my-seat page needs no device key to look
+  function albumOpen(ev) {
+    const f = featuresOf(ev),
+      d = ev.event_date || ev.data?.event?.date;
+    if (!f.photos || ev.data?.event?.albumShared !== true || !d) return null;
+    const today = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+    return today > f.photosUntil ? null : f.photosUntil;
+  }
+  const albumSeen = ev =>
+    (db().photos || [])
+      .filter(p => p.event_id === ev.id && p.state === 'ready' && !p.hidden)
+      .sort((a, b) =>
+        a.created_at !== b.created_at ? (a.created_at < b.created_at ? 1 : -1) : a.id < b.id ? 1 : a.id > b.id ? -1 : 0
+      );
+  function albumInfo(args) {
+    window.__mockCalls.push(['album_info', args]);
+    const w = photoWho(args.p_token, ALBUM_VIEW);
+    if (!w) return { data: { status: 'unavailable' }, error: null };
+    const until = albumOpen(w.ev);
+    if (!until) return { data: { status: 'none' }, error: null };
+    return { data: { status: 'ok', count: albumSeen(w.ev).length, until }, error: null };
+  }
+  function albumFn(body) {
+    window.__mockCalls.push(['album-photos', body]);
+    const ok = x => ({ data: x, error: null });
+    if (cfg().albumNet) return { data: null, error: { message: 'Failed to send a request to the Edge Function' } };
+    const tk = body && body.token,
+      b = body && body.before;
+    if (typeof tk !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(tk))
+      return { data: null, error: { message: 'Edge Function returned a non-2xx status code' } };
+    const w = photoWho(tk, ALBUM_VIEW);
+    if (!w) return ok({ status: 'unavailable' });
+    if (!albumOpen(w.ev)) return ok({ status: 'none' });
+    const L = albumSeen(w.ev).filter(p => !b || p.created_at < b.at || (p.created_at === b.at && p.id < b.id)),
+      page = L.slice(0, 60),
+      files = window.__mockFiles || {};
+    if (!page.length) return ok({ status: 'ok', photos: [], more: false });
+    const last = page[page.length - 1],
+      more = L.length > 60;
+    return ok({
+      status: 'ok',
+      photos: page.map(p => ({
+        id: p.id,
+        at: p.created_at,
+        thumb: signedFor(p.thumb, files),
+        url: signedFor(p.path, files)
+      })),
+      next: more ? { at: last.created_at, id: last.id } : null,
+      more
+    });
+  }
   // Supabase Storage: uploads only into a slot photo_begin made in the last two hours (023's policy), never twice
   const storage = {
     from(bucket) {
@@ -1025,12 +1088,7 @@
               const p = (d.photos || []).find(x => (x.path === name || x.thumb === name) && x.state !== 'deleted');
               if (!p || (cfg().signMissing || []).includes(name))
                 return { path: name, signedUrl: null, error: 'Object not found' };
-              const pic =
-                'data:image/svg+xml,' +
-                encodeURIComponent(
-                  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#b9a38a"/><text x="10" y="150" font-size="14">${name.replace(/[<&]/g, '')}</text></svg>`
-                );
-              return { path: name, signedUrl: files[name] ? URL.createObjectURL(files[name]) : pic, error: null };
+              return { path: name, signedUrl: signedFor(name, files), error: null };
             }),
             error: null
           };
@@ -1082,6 +1140,13 @@
       return {
         from: q,
         storage,
+        functions: {
+          async invoke(name, opts) {
+            await sleep(cfg().rpcDelay || 0);
+            if (name === 'album-photos') return albumFn(opts && opts.body);
+            return { data: null, error: { message: 'Function not found' } };
+          }
+        },
         async rpc(fn, args) {
           await sleep(cfg().rpcDelay || 0);
           const evs = db().events;
@@ -1103,6 +1168,7 @@
             put(d);
             return { data: n, error: null };
           }
+          if (fn === 'album_info') return albumInfo(args);
           if (fn === 'person_link') return personLink(args);
           if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person
