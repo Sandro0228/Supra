@@ -262,3 +262,76 @@ def photos_that_cant_be_fetched_are_counted_and_the_rest_saved(pw, base):
     p.wait_for_selector('#left .aldl .gerr', timeout=15000)
     assert "couldn't be fetched" in p.inner_text('#left .aldl .gerr')
     c.close()
+
+def album_at(pw, base, at, rows=(), addons={'photos': True}, vp=(1440, 900)):
+    e = ev(plan='pass')
+    for x in e: x['addons'] = addons
+    c = Ctx(pw, base, events=e, extra=seeded(list(rows)), viewport=vp)
+    c.page.clock.install(time=at)
+    p = c.goto('/edit/ev1', wait='#plan .tbody')
+    p.click('#tab-photos')
+    p.wait_for_selector('#left .alstat')
+    return c, p
+
+@test
+def the_couple_share_the_album_with_guests(pw, base):
+    c, p = album(pw, base, photos(5) + [dict(photos(1, 5)[0], hidden=True)])
+    p.wait_for_selector('#left .alth')
+    assert not p.is_checked('#al-share'), 'off until the couple turn it on'
+    hint = p.inner_text('#al-share-hint')
+    assert "photos you haven't hidden, without who sent them, until 12 July 2027" in hint and 'can see' in hint
+    p.check('#al-share')
+    p.wait_for_function("window.__supraState().event.albumShared === true")
+    p.wait_for_function("document.querySelector('#al-share-hint').textContent.includes('Guests can see 5 photos now.')")
+    assert p.is_checked('#al-share') and p.evaluate("document.activeElement.id") == 'al-share'
+    p.uncheck('#al-share')
+    p.wait_for_function("!('albumShared' in window.__supraState().event)")
+    assert 'Guests can see' not in p.inner_text('#al-share-hint')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def the_keeping_date_counts_down_from_the_wedding_day(pw, base):
+    c, p = album_at(pw, base, '2027-06-01T08:00:00Z')
+    assert p.inner_text('#left .alkeep').startswith('Kept until 12 July 2027, then deleted for good.')
+    c.close()
+    c, p = album_at(pw, base, '2027-06-20T08:00:00Z')
+    assert p.inner_text('#left .alkeep').startswith('Kept until 12 July 2027 · 22 days left')
+    assert 'soon' not in p.get_attribute('#left .alkeep', 'class')
+    c.close()
+    c, p = album_at(pw, base, '2027-07-08T08:00:00Z')
+    assert p.inner_text('#left .alkeep').startswith('Kept until 12 July 2027 · 4 days left')
+    assert 'soon' in p.get_attribute('#left .alkeep', 'class'), 'red in the last week'
+    # keep it 3 more months: the plans panel with the add-on
+    p.click('#left [data-getplan="keep"]')
+    p.wait_for_selector('.plancards')
+    assert p.locator('.plancards .passcard').count() == 1
+    assert 'Keep the album 3 more months' in p.inner_text('.plancards') and '19 ₾' in p.inner_text('.plancards')
+    assert 'Keep the album longer' in p.inner_text('#modal, .modal, [role=dialog]')
+    c.close()
+    c, p = album_at(pw, base, '2027-07-12T08:00:00Z')
+    assert p.inner_text('#left .alkeep').startswith('Kept until 12 July 2027: today is the last day.')
+    c.close()
+    c, p = album_at(pw, base, '2027-07-08T08:00:00Z', addons={'photos': True, 'photosExtend': 1})
+    assert p.inner_text('#left .alkeep').startswith('Kept until 10 October 2027 · 94 days left')
+    c.close()
+
+@test
+def a_nearly_full_album_offers_more_room(pw, base):
+    c, p = album(pw, base, photos(9), addons={'photos': True, 'photosMore': -1990})
+    p.wait_for_selector('#left .alroom')
+    assert p.inner_text('#left .alroom').startswith('The album is nearly full.')
+    assert 'full' not in p.get_attribute('#left .alroom', 'class').split()
+    p.click('#left [data-getplan="room"]')
+    p.wait_for_selector('.plancards')
+    assert p.locator('.plancards .passcard').all_inner_texts()[0].startswith('2,000 more photos')
+    assert '29 ₾' in p.inner_text('.plancards') and '49 ₾' in p.inner_text('.plancards')
+    c.close()
+    c, p = album(pw, base, photos(10), addons={'photos': True, 'photosMore': -1990})
+    p.wait_for_selector('#left .alroom.full')
+    assert "The album is full: guests can't send more photos." in p.inner_text('#left .alroom')
+    c.close()
+    c, p = album(pw, base, photos(5))
+    p.wait_for_selector('#left .alth')
+    assert p.locator('#left .alroom').count() == 0
+    c.close()
