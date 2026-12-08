@@ -247,7 +247,8 @@ Plans first, because everything else depends on them.
     (vineyard, rtveli, old Tbilisi) from the owner's Gemini pictures.
   - **X1c** (done) matching looks for the invitation and guest pages (migration 027, `page_look`; shown only when the
     wedding owns the pack or has Pro, never a lock for guests; the couple turn it on under the card designs).
-  - **X1d** the packs on the pricing page, the terms checked.
+  - **X1d** (done) the packs on the pricing page, each with pictures of its cards (`tools/pack_previews.py`); the
+    terms already say it right (19 ₾ each, with Standard, all in Pro, add-ons belong to their wedding).
 - **X2** the animated invitation: prompts and layer list first (a doc), then the animation.
 
 Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with

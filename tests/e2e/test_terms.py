@@ -8,7 +8,8 @@ def terms_page_in_both_languages(pw, base):
     assert p.title() == 'Terms · Supra' and p.inner_text('#h') == 'Terms of use'
     txt = p.inner_text('main')
     for s in ('one wedding per account', '40 guests', '79 ₾', '99 ₾', 'no subscription', '14 days', 'law of Georgia',
-              'Nothing is deleted', 'Add-ons', '69 ₾', 'Photos from guests', '30 days after the wedding'):
+              'Nothing is deleted', 'Add-ons', '69 ₾', 'Photos from guests', '30 days after the wedding',
+              'Design packs (19 ₾ each)', 'Pro includes them all'):
         assert s in txt, s
     assert 'a month' not in txt and 'event pass' not in txt.lower(), 'Plans v2: no monthly plan, no event pass'
     assert p.inner_text('#op') == '' and p.is_hidden('#ask'), 'no operator or email configured in tests'

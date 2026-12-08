@@ -88,6 +88,8 @@ the corners and the outer edge only."
    if a picture fails.
 3. Tell Claude the pictures are ready: the next PR adds the pack to `PACKS` in `js/packs.js` (picture-based designs,
    loaded only in the card designer and when printing), its names in en and ka, and tests.
+4. Run `python3 tools/pack_previews.py` for the pricing page's small pictures of every pack's cards
+   (`art/packs/preview/<design>-{en,ka}.webp`), and add the pack to that page's design packs section.
 
 A6 at 300 dpi is 1240 × 1748 px. A 2K picture (about 1365 × 2048 at 2:3) is enough; a 1K one (about 832 × 1248) prints
 softly, so the tool warns when a cropped picture is under 1,100 px across.

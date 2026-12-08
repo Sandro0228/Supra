@@ -118,13 +118,36 @@ def pricing_page_in_both_languages(pw, base):
     assert '79 ₾' in txt and '99 ₾' in txt and 'One wedding, up to 40 guests' in txt and 'a month' not in txt
     assert p.locator('.plan').count() == 3 and p.inner_text('.plan.best h2') == 'Standard'
     # Plans v2: the photo wall is its own add-on, for any plan
-    ph = p.inner_text('.addon')
+    ph = p.inner_text('.addon:not(.packs)')
     assert 'Photo wall' in ph and '69 ₾' in ph and 'Coming soon' in ph and '29 ₾' in ph and '49 ₾' in ph and '19 ₾' in ph
     assert p.locator('.faq details').count() == 6
     p.click('[data-lang=ka]')
-    assert 'ერთი ქორწილი, 40 სტუმრამდე' in p.inner_text('.plans') and 'ფოტოკედელი' in p.inner_text('.addon')
+    assert 'ერთი ქორწილი, 40 სტუმრამდე' in p.inner_text('.plans') and 'ფოტოკედელი' in p.inner_text('.addon:not(.packs)')
     assert p.evaluate('document.documentElement.lang') == 'ka'
     assert p.evaluate("document.activeElement.dataset.lang") == 'ka'
     p.click('#theme'); assert p.evaluate("document.documentElement.dataset.theme") in ('dark', 'light')
+    assert not c.errors, c.errors
+    c.close()
+
+@test
+def pricing_page_shows_each_design_pack_with_its_cards(pw, base):
+    c = Ctx(pw, base, session=False); p = c.goto('/pricing', '.packs')
+    pk = p.inner_text('.packs')
+    for s in ('Design packs', '19 ₾', 'a pack, for one wedding', 'Standard', 'Pro includes every pack', 'Kartuli', 'Saperavi',
+              'Vine', 'Ornament', 'Pomegranate', 'Vineyard', 'Rtveli', 'Old Tbilisi', 'find-my-seat page'):
+        assert s in pk, s
+    # each pack's id and designs are the planner's (js/packs.js), with a picture made by tools/pack_previews.py
+    packs = p.evaluate("import('/js/packs.js').then(m => m.PACKS.map(k => [k.id, k.designs]))")
+    shown = p.evaluate("[...document.querySelectorAll('.pk')].map(x => [x.querySelector('h3').dataset.t.slice(5), [...x.querySelectorAll('img')].map(i => i.dataset.pk)])")
+    assert shown == packs, shown
+    imgs = p.locator('.pkcards img')
+    for i in range(imgs.count()):
+        imgs.nth(i).scroll_into_view_if_needed()
+    p.wait_for_function("[...document.querySelectorAll('.pkcards img')].every(i => i.complete && i.naturalWidth > 0)")
+    assert p.get_attribute('.pkcards img >> nth=0', 'src') == '/art/packs/preview/vine-en.webp'
+    p.click('[data-lang=ka]')
+    assert 'დიზაინის პაკეტები' in p.inner_text('.packs') and 'ძველი თბილისი' in p.inner_text('.packs')
+    assert p.get_attribute('.pkcards img >> nth=0', 'src') == '/art/packs/preview/vine-ka.webp'
+    p.wait_for_function("[...document.querySelectorAll('.pkcards img')].every(i => i.complete && i.naturalWidth > 0)")
     assert not c.errors, c.errors
     c.close()
