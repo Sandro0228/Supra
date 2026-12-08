@@ -7,6 +7,7 @@ import { renderAll } from './actions.js';
 import { famPageRender } from './familypage.js';
 import { rsvpRender } from './rsvp.js';
 import { photoClick, photoSection } from './photos.js';
+import { guestAlbumClick, guestAlbumSection } from './guestalbum.js';
 /* The public "find my seat" page (/e/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- guest "find my seat" view ----------------
    The public page never receives the guest list. It gets a sanitized layout (public_plan) and asks the server
@@ -99,6 +100,7 @@ function guestRender() {
     </form>
     <div id="gres" class="gres" aria-live="polite"></div><div id="gmap" class="gmap" tabindex="-1"></div>
     <div id="gphotos">${guestPhotoHtml()}</div>
+    <div id="galbum">${guestAlbumHtml()}</div>
     ${appState.MODE === 'edit' ? `<button type="button" class="linkbtn" data-gback>${t('fgBack')}</button>` : ''}
     ${poweredBy()}</div>`;
   guestShow();
@@ -106,6 +108,12 @@ function guestRender() {
 /* PH2c: the photo wall under the seat search, in its own slot so it never redraws the search form */
 const guestPhotoHtml = () =>
   appState.MODE === 'guest' && !appState.PREVIEW ? photoSection('top') || photoSection('end') : '';
+// PH4c: the couple's shared album, in its own slot too
+const guestAlbumHtml = () => (appState.MODE === 'guest' && !appState.PREVIEW ? guestAlbumSection() : '');
+function guestAlbum() {
+  const el = $('#galbum');
+  if (el) el.innerHTML = guestAlbumHtml();
+}
 function guestPhotos() {
   const el = $('#gphotos');
   if (el) el.innerHTML = guestPhotoHtml();
@@ -314,7 +322,7 @@ async function guestSearch() {
 function guestClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
-  if (photoClick(b)) return;
+  if (photoClick(b) || guestAlbumClick(b)) return;
   if (b.dataset.ghit !== undefined) {
     GS.chosen = +b.dataset.ghit;
     guestShow();
@@ -402,4 +410,4 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 
-export { GERR, fmtDate, gDate, guestClick, guestPhotos, poweredBy, route, setGuestErr };
+export { GERR, fmtDate, gDate, guestAlbum, guestClick, guestPhotos, poweredBy, route, setGuestErr };

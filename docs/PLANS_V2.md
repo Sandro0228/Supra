@@ -234,7 +234,8 @@ Plans first, because everything else depends on them.
     wedding), kept until `photosUntil`.
   - **PH4b** (done) the Photos tab: the share switch, "Kept until … · n days left" (red in the last week), "Keep 3 more
     months" and "More room" through the plans panel.
-  - **PH4c** "The couple's album" on the invitation page and the find-my-seat page.
+  - **PH4c** (done) "The couple's album" on the invitation page and the find-my-seat page: pages of 60 thumbnails,
+    one photo at a time, "Open full size" to save it.
   - **PH4d** Your events: the warning 7 days and 1 day before the album is deleted (email waits for launch).
 
 **Extras (X)**

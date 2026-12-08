@@ -14,6 +14,7 @@ import './import.js';
 import './guest.js';
 import './rsvp.js';
 import './photos.js';
+import './guestalbum.js';
 import './album.js';
 import './albumsave.js';
 import './zip.js';

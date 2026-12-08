@@ -5,6 +5,7 @@ import { fname, offerFile } from './files.js';
 import { fmtDate, poweredBy } from './guest.js';
 import { fatal } from './boot.js';
 import { photoClick, photoSection } from './photos.js';
+import { guestAlbumClick, guestAlbumSection } from './guestalbum.js';
 /* The household RSVP page (/r/<token>). Part of the planner (app.html); see js/README.md. */
 /* ---------------- RSVP: /r/<token> ----------------
    One household's invitation. The server sends only this household (rsvp_get) and checks every answer and the
@@ -464,6 +465,7 @@ function rsvpRender() {
       ${!parts.length && (ev.venue || ev.mapUrl) ? `<p class="rvenue">${esc(ev.venue || '')}${ev.mapUrl ? `${ev.venue ? ' ' : ''}<a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener noreferrer">${t('rsvpMap')}</a>` : ''}</p>` : ''}</header>
     ${whatNext()}
     ${photoSection('top')}
+    ${guestAlbumSection()}
     ${Array.isArray(appState.R.seats) && appState.R.seats.length ? rsvpSeats(appState.R.seats) : ''}
     ${replyFirst ? reply : ''}
     ${parts.length ? rsvpParts(parts) : ''}
@@ -639,7 +641,7 @@ function rsvpClick(e) {
     $(`[data-glang="${b.dataset.glang}"]`)?.focus();
     return;
   }
-  if (photoClick(b)) return;
+  if (photoClick(b) || guestAlbumClick(b)) return;
   if (b.dataset.xadd !== undefined) {
     appState.RD.extras.push({ name: '', meal: '' });
     rsvpRender();

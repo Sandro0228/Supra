@@ -18,9 +18,10 @@ import { autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
-import { guestPhotos, route } from './guest.js';
+import { guestAlbum, guestPhotos, route } from './guest.js';
 import { rsvpDraftFrom, rsvpRender } from './rsvp.js';
 import { photoKey, photosLoad } from './photos.js';
+import { guestAlbumLoad } from './guestalbum.js';
 import { invRefresh } from './invites.js';
 import { famLoad } from './families.js';
 import { showConflict } from './conflict.js';
@@ -233,6 +234,8 @@ async function boot() {
     window.__supraState = () => ({ R: appState.R, RD: appState.RD });
     // PH2b: the photo wall, if the couple have it (never holds up the page)
     photosLoad(appState.RTOK, null, rsvpRender);
+    // PH4c: the couple's album, if they share it
+    guestAlbumLoad(appState.RTOK, rsvpRender);
     return;
   }
   // The planner and the guest page draw everything; start loading now, alongside the data.
@@ -337,6 +340,7 @@ async function boot() {
   if (appState.MODE === 'guest' && !appState.PREVIEW) {
     const key = photoKey();
     if (key) photosLoad(appState.SLUG, key, guestPhotos);
+    guestAlbumLoad(appState.SLUG, guestAlbum);
   }
   // B3d: on a phone, a plan whose seats would be too small to tap opens as the list (unless a view was chosen by hand
   // on this device; the switch made here isn't saved as a choice)
