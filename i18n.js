@@ -563,7 +563,13 @@ window.SUPRA_I18N = {
     'ppPh3': 'You see every photo and download them all',
     'ppPh4': 'Kept for 30 days after the wedding; we remind you before they are deleted',
     'ppPhMore': 'More room: 2,000 more photos for 29 ₾, or 4,000 more for 49 ₾. Keep the album 3 more months for 19 ₾.',
-    'ppPacks': 'Design packs, new frames and looks for the cards, are 19 ₾ each with Standard. Pro includes them all.',
+    'ppPk': 'Design packs',
+    'ppPkPrice': '19 ₾',
+    'ppPkPer': 'a pack, for one wedding',
+    'ppPkSub':
+      'Three more invitation card designs in each pack, for a wedding with Standard. Pro includes every pack, new ones too.',
+    'ppPkMore':
+      'The pack’s design can also sit at the top of the invitation page and the find-my-seat page, behind your names.',
     'ppQ5': 'Is it a subscription?',
     'ppA5': 'No. You pay once for one wedding, and the plan stays with that wedding. Nothing renews.',
     'ppQ6': 'Are you a banquet hall or a wedding planner?',
@@ -2283,8 +2289,13 @@ window.SUPRA_I18N = {
     'ppPh3': 'ხედავ ყველა ფოტოს და ყველას ერთად ჩამოტვირთავ',
     'ppPh4': 'ინახება ქორწილიდან 30 დღე; წაშლამდე შეგახსენებთ',
     'ppPhMore': 'მეტი ადგილი: კიდევ 2000 ფოტო 29 ₾-ად, ან კიდევ 4000 49 ₾-ად. ალბომის კიდევ 3 თვით შენახვა 19 ₾ ღირს.',
-    'ppPacks':
-      'დიზაინის პაკეტები, ბარათების ახალი ჩარჩოები და იერი, Standard-თან ერთად თითო 19 ₾ ღირს. Pro ყველას მოიცავს.',
+    'ppPk': 'დიზაინის პაკეტები',
+    'ppPkPrice': '19 ₾',
+    'ppPkPer': 'თითო პაკეტი, ერთი ქორწილისთვის',
+    'ppPkSub':
+      'თითო პაკეტში მოსაწვევი ბარათის სამი ახალი დიზაინია, Standard გეგმის ქორწილისთვის. Pro-ში ყველა პაკეტი შედის, ახლებიც.',
+    'ppPkMore':
+      'პაკეტის დიზაინი მოსაწვევის გვერდისა და გვერდის „იპოვე შენი ადგილი“ თავშიც შეიძლება გამოჩნდეს, სახელების უკან.',
     'ppQ5': 'ეს გამოწერაა?',
     'ppA5': 'არა. ერთ ქორწილზე ერთხელ იხდი და გეგმა ამ ქორწილს რჩება. არაფერი განახლდება.',
     'ppQ6': 'საბანკეტო დარბაზი ან ქორწილის ორგანიზატორი ხარ?',

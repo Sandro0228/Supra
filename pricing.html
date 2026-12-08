@@ -56,7 +56,12 @@ details p{margin:8px 0 0;color:var(--muted)}
 .addon{background:var(--panel);border:1px dashed color-mix(in srgb,var(--gold) 60%,var(--line));border-radius:var(--r-panel);padding:24px;display:grid;gap:12px;max-width:760px}
 .addonhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.addon h2{font-size:24px}
 .soon{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 10px;color:var(--muted)}
-.packs{max-width:760px}
+/* design packs (X1d): each pack's cards, pictures made by tools/pack_previews.py */
+.pklist{display:grid;gap:18px}
+.pk h3{font-size:18px;margin:0 0 8px}
+.pkcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,120px));gap:14px}
+.pkcards li{display:grid;gap:6px;justify-items:center;font-size:13px;color:var(--muted);text-align:center}
+.pkcards img{width:100%;height:auto;aspect-ratio:420/592;border-radius:4px;box-shadow:0 0 0 1px var(--line),0 4px 12px rgba(36,23,31,.08);background:#FFFDF9}
 footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:13px}
 footer a{color:inherit}
 </style>
@@ -78,7 +83,10 @@ footer a{color:inherit}
       <div class="price"><b data-t="ppPhPrice"></b><span data-t="ppPhPer"></span></div><p class="sub" data-t="ppPhSub"></p>
       <ul class="ticks"><li data-t="ppPh1"></li><li data-t="ppPh2"></li><li data-t="ppPh3"></li><li data-t="ppPh4"></li></ul>
       <p class="sub" data-t="ppPhMore"></p></section>
-    <p class="sub packs" data-t="ppPacks"></p>
+    <section class="addon packs" aria-labelledby="p-pk"><div class="addonhead"><h2 id="p-pk" data-t="ppPk"></h2></div>
+      <div class="price"><b data-t="ppPkPrice"></b><span data-t="ppPkPer"></span></div><p class="sub" data-t="ppPkSub"></p>
+      <div class="pklist"><div class="pk"><h3 data-t="pack_kartuli"></h3><ul class="pkcards"><li><img data-pk="vine" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_vine"></span></li><li><img data-pk="ornament" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_ornament"></span></li><li><img data-pk="pomegranate" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_pomegranate"></span></li></ul></div><div class="pk"><h3 data-t="pack_saperavi"></h3><ul class="pkcards"><li><img data-pk="vineyard" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_vineyard"></span></li><li><img data-pk="rtveli" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_rtveli"></span></li><li><img data-pk="balcony" alt="" width="120" height="169" loading="lazy" decoding="async"><span data-t="cardDesign_balcony"></span></li></ul></div></div>
+      <p class="sub" data-t="ppPkMore"></p></section>
     <div class="cta"><a class="btn primary" href="/" data-t="ppStart"></a></div>
     <section class="faq" aria-labelledby="faqh"><h2 id="faqh" data-t="ppFaqH"></h2>
       <details><summary data-t="ppQ1"></summary><p data-t="ppA1"></p></details>
@@ -108,6 +116,7 @@ footer a{color:inherit}
     document.title = t('ppTitle');
     document.querySelector('meta[name=description]').content = t('ppMeta');
     document.querySelectorAll('[data-t]').forEach(el => (el.textContent = t(el.dataset.t)));
+    document.querySelectorAll('[data-pk]').forEach(el => (el.src = `/art/packs/preview/${el.dataset.pk}-${lang}.webp`));
     $('#home').setAttribute('aria-label', t('ppBack'));
     const mail = (window.SUPRA_CONFIG || {}).supportEmail;
     $('#mail').innerHTML = '';
