@@ -220,7 +220,11 @@ Plans first, because everything else depends on them.
   - **PH2b** (done) the camera on the invitation page (household and person links): shrinking on the phone, sending
     one at a time with retries, "Your photos" with remove, a note before the day; the privacy page.
   - **PH2c** (done) the camera on the public guest page, under the seat search (a random key kept on the phone).
-- **PH3** the album in the planner: browse, hide, delete, download all.
+- **PH3** the album in the planner: browse, hide, delete, download all:
+  - **PH3a** (done) the Photos tab: locked with its price, or the album through signed URLs, who sent what, one photo
+    at a time, each guest's share.
+  - **PH3b** hide and delete (several at once), maybe the couple's own uploads.
+  - **PH3c** download all as ZIP files (our own writer, about 200 photos a part).
 - **PH4** sharing the album with guests, the warnings before deletion, "keep 3 more months".
 
 **Extras (X)**

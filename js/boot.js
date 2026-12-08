@@ -326,7 +326,11 @@ async function boot() {
   // /edit/<id>?panel=guests opens the planner on that panel (used by the next-step buttons on "Your events")
   if (appState.MODE === 'edit') appState.view = storedView();
   const startPanel = qs.get('panel');
-  if (appState.MODE === 'edit' && !appState.readOnly && ['event', 'guests', 'invites', 'share'].includes(startPanel))
+  if (
+    appState.MODE === 'edit' &&
+    !appState.readOnly &&
+    ['event', 'guests', 'invites', 'share', 'photos'].includes(startPanel)
+  )
     appState.panel = startPanel;
   route();
   // PH2c: the photo wall on the public guest page, sent under this phone's key (never in the organiser's preview)

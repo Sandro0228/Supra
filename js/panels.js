@@ -49,6 +49,7 @@ import { historyBody } from './history.js';
 import { groupHintBox } from './groups.js';
 import { timetableField } from './timetable.js';
 import { famSection } from './families.js';
+import { albumOpen, albumPanel } from './album.js';
 /* Top bar, side panels (Event, Guests, Share), guest-link settings and the inspector. Part of the planner (app.html); see js/README.md. */
 /* ---------------- top bar ---------------- */
 /* ---------------- top bar ---------------- */
@@ -73,7 +74,9 @@ const ICON = {
   arrange:
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="4" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/></svg>',
   share:
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  photos:
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>'
 };
 function curTheme() {
   return (
@@ -108,13 +111,14 @@ function renderTop() {
       ['event', 'event'],
       ['guests', 'tabGuests'],
       ['invites', 'tabInvites'],
-      ['share', 'tabShare']
+      ['share', 'tabShare'],
+      ['photos', 'tabPhotos']
     ];
   $('#nav').setAttribute('aria-label', t('panels'));
   $('#nav').innerHTML = tabs
     .map(
       ([k, l], i) =>
-        `<button type="button" role="tab" id="tab-${k}" data-panel="${k}" aria-selected="${cur === k}" aria-controls="left" tabindex="${(cur ? cur === k : i === 0) ? 0 : -1}">${ICON[k]}<span>${esc(t(l))}</span></button>`
+        `<button type="button" role="tab" id="tab-${k}" data-panel="${k}" aria-selected="${cur === k}" aria-controls="left" tabindex="${(cur ? cur === k : i === 0) ? 0 : -1}"${k === 'photos' ? ` aria-label="${esc(t(l))}" title="${esc(t(l))}"` : ''}>${ICON[k]}<span>${esc(t(l))}</span></button>`
     )
     .join('');
   $('#lang').setAttribute('aria-label', t('language'));
@@ -354,6 +358,9 @@ function renderLeft() {
       ${appState.confirmK === 'autoseat' ? `<div class="confirm"><span>${t('autoSeatQ')}</span><div class="row"><button type="button" class="btn sm primary" data-act="autoseat-yes">${t('autoSeatYes')}</button><button type="button" class="btn sm" data-act="cancel">${t('keep')}</button></div></div>` : ''}
       ${appState.confirmK === 'reset' ? `<div class="confirm danger"><span>${t('startOverQ')}</span><div class="row"><button type="button" class="btn sm danger" data-act="reset-yes">${t('startOverYes')}</button><button type="button" class="btn sm" data-act="cancel">${t('keep')}</button></div></div>` : ''}`
     )}`;
+  } else if (appState.panel === 'photos') {
+    h = albumPanel();
+    albumOpen();
   } else if (appState.panel === 'invites') {
     h = invPanel();
     if (!INV.busy && !INV.err && (INV.list === null || Date.now() - INV_AT > 30000)) setTimeout(invRefresh);
@@ -1021,7 +1028,11 @@ function renderDrawer() {
   $('#left').hidden = !!appState.sel.kind || !appState.panel;
   $('#right').hidden = !appState.sel.kind;
   const L = $('#left');
-  if (appState.panel && !appState.sel.kind && ['event', 'guests', 'invites', 'share'].includes(appState.panel)) {
+  if (
+    appState.panel &&
+    !appState.sel.kind &&
+    ['event', 'guests', 'invites', 'share', 'photos'].includes(appState.panel)
+  ) {
     L.setAttribute('role', 'tabpanel');
     L.setAttribute('aria-labelledby', 'tab-' + appState.panel);
   } else {

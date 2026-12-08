@@ -34,7 +34,8 @@
       filters = [],
       cols = '*',
       single = false,
-      maybe = false;
+      maybe = false,
+      span = null;
     const api = {
       select(c) {
         cols = c || '*';
@@ -66,6 +67,10 @@
         return api;
       },
       limit() {
+        return api;
+      },
+      range(a, b) {
+        span = [a, b];
         return api;
       },
       single() {
@@ -245,6 +250,7 @@
         });
       }
       if (single || maybe) return { data: out[0] || null, error: null };
+      if (span) out = out.slice(span[0], span[1] + 1);
       return { data: out, error: null };
     }
     return api;
@@ -1002,6 +1008,27 @@
           (window.__mockFiles = window.__mockFiles || {})[name] = file;
           put(d);
           return { data: { path: name, fullPath: bucket + '/' + name }, error: null };
+        },
+        // 023's read policy: the couple's own photos (not deleted). A file uploaded in this page comes back as
+        // itself; seeded photos get a small picture naming the file. mockcfg.signFail: the call fails.
+        async createSignedUrls(names, expires) {
+          window.__mockCalls.push(['createSignedUrls', bucket, names.length, expires]);
+          if (cfg().signFail) return { data: null, error: { message: 'Failed to fetch' } };
+          const d = db(),
+            files = window.__mockFiles || {};
+          return {
+            data: names.map(name => {
+              const p = (d.photos || []).find(x => (x.path === name || x.thumb === name) && x.state !== 'deleted');
+              if (!p) return { path: name, signedUrl: null, error: 'Object not found' };
+              const pic =
+                'data:image/svg+xml,' +
+                encodeURIComponent(
+                  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#b9a38a"/><text x="10" y="150" font-size="14">${name.replace(/[<&]/g, '')}</text></svg>`
+                );
+              return { path: name, signedUrl: files[name] ? URL.createObjectURL(files[name]) : pic, error: null };
+            }),
+            error: null
+          };
         }
       };
     }

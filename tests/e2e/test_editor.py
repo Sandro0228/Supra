@@ -15,11 +15,12 @@ def active(p):
 def panels_are_tabs_with_arrow_keys(pw, base):
     c, p = editor(pw, base)
     assert p.get_attribute('#nav', 'role') == 'tablist'
-    assert p.locator('#nav [role=tab]').count() == 4
+    assert p.locator('#nav [role=tab]').count() == 5
     p.focus('#tab-event'); p.keyboard.press('ArrowRight'); assert active(p) == 'tab-guests'
-    p.keyboard.press('End'); assert active(p) == 'tab-share'
+    p.keyboard.press('End'); assert active(p) == 'tab-photos'
     p.keyboard.press('ArrowRight'); assert active(p) == 'tab-event'
-    p.keyboard.press('Home'); p.keyboard.press('ArrowLeft'); assert active(p) == 'tab-share'
+    p.keyboard.press('Home'); p.keyboard.press('ArrowLeft'); assert active(p) == 'tab-photos'
+    p.keyboard.press('ArrowLeft'); assert active(p) == 'tab-share'
     p.keyboard.press('Enter'); p.wait_for_selector('#left[role=tabpanel]')
     assert p.get_attribute('#tab-share', 'aria-selected') == 'true'
     assert p.get_attribute('#left', 'aria-labelledby') == 'tab-share'
