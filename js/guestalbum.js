@@ -117,15 +117,26 @@ function gaPaint(focus) {
 }
 
 function guestAlbumClick(b) {
+  // the signed URLs have run out: start again from the newest photos
+  const stale = Date.now() - GA.at > URL_LIFE;
   if (b.dataset.gaview) {
-    GA.view = b.dataset.gaview;
+    const id = b.dataset.gaview;
+    if (stale) {
+      // fresh links first; a photo no longer on the first page leaves the album as it is
+      gaPage(true).then(() => {
+        if (GA.list.some(p => p.id === id)) {
+          GA.view = id;
+          gaPaint('[data-ga="back"]');
+        } else gaPaint('#ralbum-h');
+      });
+      return true;
+    }
+    GA.view = id;
     gaPaint('[data-ga="back"]');
     return true;
   }
   const k = b.dataset.ga;
   if (!k) return false;
-  // the signed URLs have run out: start again from the newest photos
-  const stale = Date.now() - GA.at > URL_LIFE;
   if (k === 'back') {
     const id = GA.view;
     GA.view = null;
@@ -134,6 +145,16 @@ function guestAlbumClick(b) {
   } else if (k === 'more' || k === 'retry') {
     if (stale || !GA.list.length) gaPage(true);
     else gaPage(false);
+  } else if ((k === 'prev' || k === 'next') && stale) {
+    // fresh links, then the same step from the same photo (back to the album if it is no longer on the first page)
+    const id = GA.view;
+    gaPage(true).then(() => {
+      const i = GA.list.findIndex(p => p.id === id),
+        p = i < 0 ? null : GA.list[i + (k === 'next' ? 1 : -1)] || GA.list[i];
+      GA.view = p ? p.id : null;
+      gaPaint(p ? `[data-ga="${k}"]:not([disabled])` : '#ralbum-h');
+      if (p && !document.activeElement?.dataset?.ga) $('#ralbum .ganav .btn:not([disabled])')?.focus();
+    });
   } else if (k === 'prev' || k === 'next') {
     const i = gaIdx(),
       j = i + (k === 'next' ? 1 : -1);

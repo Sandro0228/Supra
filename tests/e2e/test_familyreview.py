@@ -121,3 +121,17 @@ def the_review_in_georgian_on_a_phone(pw, base):
     small = p.evaluate("[...document.querySelectorAll('.famreview button, .famnames label')].filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent)")
     assert not small, small
     c.close()
+
+@test
+def declining_hundreds_of_names_goes_in_batches(pw, base):
+    # Q1: every id goes into the address; the server refuses more than about 100 (the mock answers 414)
+    many = [nm('n%d' % i, 'Zurab %d' % i, link='fl1' if i % 2 else 'fl2') for i in range(1, 260)]
+    c, p = planner(pw, base, names=many)
+    on = p.evaluate("[...document.querySelectorAll('[data-famck]')].filter(x => x.checked).map(x => x.dataset.famck)")
+    assert len(on) > 100, len(on)
+    p.click('[data-fam=decline]'); p.click('[data-fam=decline-yes]')
+    p.wait_for_function("n => [...document.querySelectorAll('.toast')].some(t => t.textContent === n + ' names not added')", arg=len(on))
+    st = statuses(p)
+    assert all(st[i] == 'declined' for i in on)
+    assert not c.errors, c.errors
+    c.close()
