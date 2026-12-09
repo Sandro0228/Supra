@@ -11,6 +11,8 @@ const browser = Object.fromEntries(
     'localStorage',
     'console',
     'crypto',
+    'atob',
+    'btoa',
     'fetch',
     'setTimeout',
     'clearTimeout',
@@ -67,7 +69,7 @@ const rules = {
 };
 export default [
   {
-    files: ['js/*.js'],
+    files: ['js/*.js', 'supabase/functions/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...browser, ...libs } },
     rules
   },
