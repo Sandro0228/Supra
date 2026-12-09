@@ -11,7 +11,7 @@ agreed order from here: make it solid, test it (the owner, then friends), then l
 
 ### Next, in small steps (one PR each)
 - **Q1 bug hunt before testing with friends** (as after C6): a review of the guest-facing paths (invitation page, person links, photos, album, the opening) and of the plan and lock checks (planner, server, mock), each finding fixed with a test; the suite in Firefox and a phone walk-through in Georgian.
-- **Q2 a test guide for the owner**: a checklist to try every plan on a separate test Supabase project (never the live one): a wedding on each plan granted in the SQL editor, the guest links on a phone, photos on a pretend wedding day. Reused for friends.
+- **Q2** ✅ (2026-12-09) **a test guide for the owner** (`docs/TESTING.md`, `tools/test_project.py`): a checklist to try every plan on a separate test Supabase project (never the live one): a wedding on each plan granted in the SQL editor, the guest links on a phone, photos on a pretend wedding day. Reused for friends.
 - **E1 bank checkout**: the flow can be designed now (order, the bank's page, a callback that calls `supra_grant`); building it needs the merchant account below.
 
 ### Waiting on the owner
