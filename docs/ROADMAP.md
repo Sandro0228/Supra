@@ -12,7 +12,7 @@ agreed order from here: make it solid, test it (the owner, then friends), then l
 ### Next, in small steps (one PR each)
 - **Q1 bug hunt before testing with friends** (as after C6): a review of the guest-facing paths (invitation page, person links, photos, album, the opening) and of the plan and lock checks (planner, server, mock), each finding fixed with a test; the suite in Firefox and a phone walk-through in Georgian.
 - **Q2 a test guide for the owner**: a checklist to try every plan on a separate test Supabase project (never the live one): a wedding on each plan granted in the SQL editor, the guest links on a phone, photos on a pretend wedding day. Reused for friends.
-- **E1 bank checkout**: the flow can be designed now (order, the bank's page, a callback that calls `supra_grant`); building it needs the merchant account below.
+- **E1 bank checkout**: designed (2026-12-09, `docs/PAYMENTS.md`: Bank of Georgia or TBC behind one adapter; `payment_orders` and server-side prices in migration 030; Edge Functions `checkout` and `bank-callback` that always ask the bank before granting; Pay buttons in the plans panel). Next E1a–E1c can be built before the merchant account; switching on waits for it and the owner's choices in its section 8.
 
 ### Waiting on the owner
 - `supportEmail` in `config.js` (how to buy a plan until online payment exists), and `operator` (who runs Supra and from where, for the privacy page and the terms).

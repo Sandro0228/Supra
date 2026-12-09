@@ -259,7 +259,7 @@ Plans first, because everything else depends on them.
     not turned off by the couple); the couple's switch in the Invitations tab, a lock with Pro's price below Pro;
     "coming soon" off the pricing page.
 
-Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with
+Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1, designed in `docs/PAYMENTS.md`); everything above works with
 manual grants.
 
 ## 7. Decided (owner, 2026-12-07)
