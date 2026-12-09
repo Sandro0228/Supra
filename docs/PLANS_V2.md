@@ -255,7 +255,7 @@ Plans first, because everything else depends on them.
   - **X2b** (done) the opening (`js/intro.js`) from the owner's layers (`art/intro/dawn/`): loaded first, left out
     if slow, clouds part, layers settle, names written in, Skip, the still picture under reduce motion; the couple
     play it from the Invitations tab on Pro.
-  - **X2c** guests' invitation pages play it once per guest and device; the server says when (migration 028: Pro and
+  - **X2c** (done) guests' invitation pages play it once per guest and device; the server says when (migration 028: Pro and
     not turned off by the couple); the couple's switch in the Invitations tab, a lock with Pro's price below Pro;
     "coming soon" off the pricing page.
 

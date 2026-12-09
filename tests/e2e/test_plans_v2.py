@@ -66,10 +66,10 @@ def locks_show_replies_and_family_links_with_their_price(pw, base):
     assert 'Replies come with Standard' in p.inner_text('#mtitle')
     assert not c.errors, c.errors
     c.close()
-    # Standard: no locks; its panel offers only Pro and the photo wall
+    # Standard: no locks but Pro's animated invitation (X2c); its panel offers only Pro and the photo wall
     c, p = editor(pw, base, ev(plan='pass'))
     p.click('#tab-invites'); p.wait_for_selector('.invstats')
-    assert p.locator('.lockbox').count() == 0
+    assert p.eval_on_selector_all('.lockbox', 'els => els.map(e => e.dataset.lock)') == ['intro']
     p.evaluate("import('/js/access.js').then(m => m.paywall('photos'))"); p.wait_for_selector('#modalroot .passcard')
     cards = p.eval_on_selector_all('#modalroot .passcard', 'els => els.map(e => e.dataset.plan)')
     assert cards == ['pro', 'photos'], cards

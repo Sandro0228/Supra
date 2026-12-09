@@ -51,22 +51,54 @@ function preload(scene, small, wait) {
 }
 
 let PLAYING = null;
+// X2c: once per guest and phone; the browser keeps which invitation links have played it (never the server)
+const seenKey = tok => 'supra.intro.' + tok;
+function introSeen(tok) {
+  try {
+    return !!localStorage.getItem(seenKey(tok));
+  } catch {
+    return false;
+  }
+}
+function introDone(tok) {
+  try {
+    localStorage.setItem(seenKey(tok), '1');
+  } catch {
+    /* private mode: it may play again */
+  }
+}
 /* Plays the opening over the page. names: "Nino & Giorgi"; date: as shown; lang: the words' language. Resolves when
-   it is over (played, skipped or left out): 'played' | 'skipped' | 'missing'. wait: how long the pictures may take. */
-async function playIntro({ names, date = '', lang = 'en', scene = 'dawn', wait = WAIT } = {}) {
+   it is over (played, skipped or left out): 'played' | 'skipped' | 'missing'. wait: how long the pictures may take.
+   cover: on a guest's page, the sky's colour covers the page at once while the pictures load (so the invitation
+   doesn't show and then vanish behind the opening); left out, it fades away. */
+async function playIntro({ names, date = '', lang = 'en', scene = 'dawn', wait = WAIT, cover = false } = {}) {
   if (PLAYING || !SCENES[scene]) return 'missing';
-  const small = smallFiles();
-  if (!(await preload(scene, small, wait))) return 'missing';
   const S = SCENES[scene],
-    still = reduced(),
-    back = document.activeElement;
-  const el = document.createElement('div');
+    el = document.createElement('div');
   el.id = 'intro';
+  el.className = 'intro';
+  el.style.setProperty('--introsky', S.sky);
+  PLAYING = el;
+  if (cover) {
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+  }
+  const small = smallFiles();
+  if (!(await preload(scene, small, wait))) {
+    PLAYING = null;
+    const gone = () => el.remove();
+    if (el.isConnected && !reduced())
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).finished.then(gone, gone);
+    else gone();
+    return 'missing';
+  }
+  el.removeAttribute('aria-hidden');
+  const still = reduced(),
+    back = document.activeElement;
   el.className = 'intro' + (still ? ' still' : '');
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', t('introA11y', { names }));
-  el.style.setProperty('--introsky', S.sky);
   const img = k => `<img class="il" data-l="${k}" src="${src(scene, k, small)}" alt="" draggable="false">`;
   el.innerHTML = `<img class="iback" src="${src(scene, 'sky', true)}" alt=""><div class="istage">${S.layers.map(l => img(l[0])).join('')}${still ? '' : CLOUDS.map(img).join('')}</div>
     <div class="iwords" lang="${esc(lang)}"><p class="inames">${esc(names)}</p>${date ? `<p class="idate">${esc(date)}</p>` : ''}</div>
@@ -75,7 +107,7 @@ async function playIntro({ names, date = '', lang = 'en', scene = 'dawn', wait =
         ? `<div class="igo"><button type="button" class="btn primary" data-intro="go">${t('introOpen')}</button></div>`
         : `<button type="button" class="iskip" data-intro="skip">${t('introSkip')}</button>`
     }`;
-  document.body.appendChild(el);
+  if (!el.isConnected) document.body.appendChild(el);
   const anims = [];
   const run = (node, frames, at, ms, easing = 'cubic-bezier(.2,.7,.2,1)') => {
     const a = node.animate(frames, { delay: at, duration: ms, easing, fill: 'both' });
@@ -84,7 +116,6 @@ async function playIntro({ names, date = '', lang = 'en', scene = 'dawn', wait =
   };
   let finish;
   const done = new Promise(ok => (finish = ok));
-  PLAYING = el;
   let how = 'played';
   const end = (fast, why) => {
     if (el.dataset.ending) return;
@@ -178,4 +209,4 @@ async function playIntro({ names, date = '', lang = 'en', scene = 'dawn', wait =
   return done;
 }
 
-export { SCENES, playIntro };
+export { SCENES, introDone, introSeen, playIntro };

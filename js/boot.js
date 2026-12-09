@@ -19,7 +19,8 @@ import { autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
-import { guestAlbum, guestPhotos, route } from './guest.js';
+import { fmtDate, guestAlbum, guestPhotos, route } from './guest.js';
+import { introDone, introSeen, playIntro } from './intro.js';
 import { rsvpDraftFrom, rsvpRender } from './rsvp.js';
 import { photoKey, photosLoad } from './photos.js';
 import { guestAlbumLoad } from './guestalbum.js';
@@ -159,6 +160,12 @@ async function boot() {
       r => (r.error ? null : r.data),
       () => null
     );
+  // X2c: the animated invitation on an invitation link (migration 028, Pro); unknown (older database, network) = none
+  const introOf = tok =>
+    appState.SB.rpc('page_intro', { p_token: tok }).then(
+      r => (r.error ? null : r.data),
+      () => null
+    );
   // G6c: the family page (/f/<token>): only this link's names, no drawings
   const fm = path.match(/^\/f\/([\w-]+)/);
   if (fm) {
@@ -204,7 +211,8 @@ async function boot() {
     appState.RTOK = rm[1];
     appState.readOnly = true;
     const mark = markOf(appState.RTOK),
-      look = lookOf(appState.RTOK);
+      look = lookOf(appState.RTOK),
+      intro = introOf(appState.RTOK);
     let r;
     try {
       const { data, error } = await appState.SB.rpc('rsvp_get', { p_token: appState.RTOK });
@@ -239,8 +247,22 @@ async function boot() {
       rules: [],
       venue: []
     };
+    const scene = await intro;
     route();
     window.__supraState = () => ({ R: appState.R, RD: appState.RD });
+    // X2c: the opening plays over the page once per guest and phone (the page is drawn underneath, under a cover)
+    if (scene && !introSeen(appState.RTOK)) {
+      const tok = appState.RTOK;
+      playIntro({
+        names: r.event.name || '',
+        date: r.event.date ? fmtDate(r.event.date) : '',
+        lang: UL(),
+        scene,
+        cover: true
+      }).then(how => {
+        if (how !== 'missing') introDone(tok);
+      });
+    }
     // PH2b: the photo wall, if the couple have it (never holds up the page)
     photosLoad(appState.RTOK, null, rsvpRender);
     // PH4c: the couple's album, if they share it

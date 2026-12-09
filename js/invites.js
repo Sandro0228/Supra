@@ -473,10 +473,13 @@ function invPanel() {
       ${n ? '' : `<p class="small muted">${guestsOnly().length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
   }
   h += `<div class="row"><button type="button" class="btn" data-card="open">${t('cardOpen')}</button></div>`;
-  // X2b the animated invitation (Pro): the couple can play it here; guests' pages follow in X2c
-  if (feat('animated'))
-    h += `<div class="field introfield"><span class="lbl">${t('introH')}</span><p class="small muted">${t('introHint')}</p>
-    <div class="row"><button type="button" class="btn" data-inv="intro-play">${t('introPlay')}</button></div></div>`;
+  // X2 the animated invitation (Pro): guests see it once on each phone when they open their invitation (migration
+  // 028); the couple can turn it off and play it here. Below Pro it is shown with its plan and price
+  h += feat('animated')
+    ? `<div class="field introfield"><label class="check"><input type="checkbox" id="rs-intro"${e.introOff ? '' : ' checked'} aria-describedby="rs-intro-hint"> ${t('introOn')}</label>
+    <p class="small muted" id="rs-intro-hint">${t('introHint')}</p>
+    <div class="row"><button type="button" class="btn sm" data-inv="intro-play">${t('introPlay')}</button></div></div>`
+    : lockBox('intro', 'pro');
   // GP1: each invitation page shows where its guests sit, once the couple say so (migration 020); on every plan
   h += `<div class="field"><label class="check"><input type="checkbox" id="rs-seats"${e.seatsReady ? ' checked' : ''}> ${t('invSeatsReady')}</label>
     <p class="small muted">${t('invSeatsHint')}</p></div>`;
@@ -890,6 +893,13 @@ function invSettingChange(e) {
     commit(() => {
       if (el.checked) appState.S.event.seatsReady = true;
       else delete appState.S.event.seatsReady;
+    });
+    return true;
+  }
+  if (id === 'rs-intro') {
+    commit(() => {
+      if (el.checked) delete appState.S.event.introOff;
+      else appState.S.event.introOff = true;
     });
     return true;
   }
