@@ -335,3 +335,20 @@ def a_nearly_full_album_offers_more_room(pw, base):
     p.wait_for_selector('#left .alth')
     assert p.locator('#left .alroom').count() == 0
     c.close()
+
+@test
+def hiding_hundreds_of_photos_at_once_goes_in_batches(pw, base):
+    # Q1: every chosen id goes into the address; the server refuses more than about 100 (the mock answers 414)
+    c, p = album(pw, base, photos(250))
+    p.wait_for_selector('#left .alth')
+    for _ in range(4):
+        p.click('#left [data-al="more"]')
+    p.wait_for_function("document.querySelectorAll('#left .alth').length === 250")
+    p.click('#left [data-al="pick"]'); p.click('#left [data-al="all"]')
+    assert p.inner_text('#left .alchosen') == '250 photos chosen'
+    p.click('#left [data-al="hide"]')
+    p.wait_for_function("document.querySelector('#left .alnote')?.textContent === '250 photos hidden from guests'")
+    assert all(x['hidden'] for x in rows(p).values())
+    assert not c.errors, c.errors
+    c.close()
+

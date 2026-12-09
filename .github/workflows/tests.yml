@@ -67,6 +67,19 @@ jobs:
         env:
           PGPASSWORD: test
         run: sh tests/sql/run.sh -h 127.0.0.1 -p 5432 -U postgres
+      - name: The test project's single paste (docs/TESTING.md)
+        env:
+          PGPASSWORD: test
+        run: |
+          python3 tools/test_project.py sql
+          P="psql -h 127.0.0.1 -p 5432 -U postgres -v ON_ERROR_STOP=1 -q"
+          $P -c 'create database paste' postgres
+          $P -f tests/sql/00_supabase_stub.sql paste
+          # all of it at once, as the SQL editor runs it
+          $P -1 -f build/test-project.sql paste
+          # a second paste (a project that has Supra already, like the live one) stops at once
+          if $P -1 -f build/test-project.sql paste 2> paste.err; then echo 'the second paste ran' >&2; exit 1; fi
+          grep -q "already has Supra's tables" paste.err
 
   format:
     name: Prettier
