@@ -1320,6 +1320,16 @@
                 guest_page: false
               });
             else {
+              // migration 029: a free wedding comes back only while no other free one (not a sample) is in use
+              const sample = o => !!o.data?.event?.sample;
+              if (
+                planOf(ev) === 'free' &&
+                !sample(ev) &&
+                d.events.some(
+                  o => o !== ev && o.owner === ev.owner && !o.deleted_at && !sample(o) && planOf(o) === 'free'
+                )
+              )
+                return { data: null, error: { message: 'free event used', code: 'P0001' } };
               if (ev.share_status === 'draft' && ev.trash_share_status === 'published')
                 Object.assign(ev, { share_status: 'published', guest_page: true });
               Object.assign(ev, { deleted_at: null, trash_share_status: null });

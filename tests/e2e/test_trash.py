@@ -88,3 +88,21 @@ def trash_in_georgian(pw, base):
     p.click('[data-more=ev1]'); p.click('[data-del=ev1]'); p.click('[data-delyes=ev1]'); p.wait_for_selector('[data-trashtog]')
     assert 'ნაგავი' in p.inner_text('[data-trashtog]')
     c.close()
+
+@test
+def a_second_free_wedding_cant_come_back_from_the_trash(pw, base):
+    # Q1 (migration 029): trashing the free wedding, starting another and restoring the first gave two free weddings
+    def e(i, name, plan, gone):
+        return dict(id=i, owner='u1', name=name, slug='s' + i, guest_page=False, data=dict(PLAN, event=dict(PLAN['event'], name=name)),
+                    public_data={}, lookup_mode='prefix', lookup_pin_hash=None, show_tablemates=False, updated_at='seed',
+                    share_status='draft', show_layout=True, plan=plan,
+                    deleted_at='2026-12-08T10:00:00Z' if gone else None)
+    c = Ctx(pw, base, events=[e('ev1', 'First wedding', 'free', True), e('ev2', 'Second wedding', 'free', False)])
+    p = c.goto('/', '.ev')
+    p.click('[data-trashtog]'); p.click('[data-restore=ev1]')
+    p.wait_for_selector('.toast:has-text("can’t come back yet")')
+    assert '“First wedding” can’t come back yet' in p.inner_text('.toast') and '“Second wedding”' in p.inner_text('.toast')
+    assert db(p)['events'][0]['deleted_at'], 'it stays in the trash'
+    assert not p.is_disabled('[data-restore=ev1]'), 'it can be tried again after getting Standard'
+    assert not c.errors, c.errors
+    c.close()
