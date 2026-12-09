@@ -76,7 +76,7 @@ footer a{color:inherit}
         <ul class="ticks"><li data-t="ppFree1"></li><li data-t="ppFree2"></li><li data-t="ppFree3"></li><li data-t="ppFree4"></li><li data-t="ppFree5"></li></ul></article>
       <article class="plan best" aria-labelledby="p-std"><span class="badge" data-t="ppBest"></span><h2 id="p-std" data-t="ppStd"></h2><div class="price"><b data-t="ppStdPrice"></b><span data-t="ppStdPer"></span></div><p class="sub" data-t="ppStdSub"></p>
         <ul class="ticks"><li data-t="ppStd1"></li><li data-t="ppStd2"></li><li data-t="ppStd3"></li><li data-t="ppStd4"></li><li data-t="ppStd5"></li></ul></article>
-      <article class="plan" aria-labelledby="p-pro"><h2 id="p-pro" data-t="ppPro"></h2><div class="price"><b data-t="ppProPrice"></b><span data-t="ppProPer"></span></div><p class="sub" data-t="ppProSub"></p>
+      <article class="plan" aria-labelledby="p-pro"><h2 id="p-pro" data-t="ppPro"></h2><div class="price"><b data-t="ppProPrice"></b><span data-t="ppProPer"></span></div><p class="sub" data-t="ppProSub"></p><p class="sub" data-t="ppProUp"></p>
         <ul class="ticks"><li data-t="ppPro1"></li><li data-t="ppPro2"></li><li data-t="ppPro3"></li><li data-t="ppPro4"></li></ul></article>
     </section>
     <section class="addon" aria-labelledby="p-ph"><div class="addonhead"><h2 id="p-ph" data-t="ppPh"></h2><span class="soon" data-t="ppSoon"></span></div>
@@ -115,12 +115,15 @@ footer a{color:inherit}
     document.documentElement.lang = lang;
     document.title = t('ppTitle');
     document.querySelector('meta[name=description]').content = t('ppMeta');
-    document.querySelectorAll('[data-t]').forEach(el => (el.textContent = t(el.dataset.t)));
+    // E1d: with online payment on, paying is in the planner and the photo wall is no longer "coming soon"
+    const pay = !!(window.SUPRA_CONFIG || {}).payments;
+    document.querySelectorAll('[data-t]').forEach(el => (el.textContent = t(pay && L.en[el.dataset.t + 'On'] ? el.dataset.t + 'On' : el.dataset.t)));
+    document.querySelectorAll('.soon').forEach(el => (el.hidden = pay));
     document.querySelectorAll('[data-pk]').forEach(el => (el.src = `/art/packs/preview/${el.dataset.pk}-${lang}.webp`));
     $('#home').setAttribute('aria-label', t('ppBack'));
     const mail = (window.SUPRA_CONFIG || {}).supportEmail;
     $('#mail').innerHTML = '';
-    if (mail) { const a = document.createElement('a'); a.href = 'mailto:' + mail; a.textContent = mail; $('#mail').append(' ', a); }
+    if (mail && !pay) { const a = document.createElement('a'); a.href = 'mailto:' + mail; a.textContent = mail; $('#mail').append(' ', a); }
     const dark = theme() === 'dark', th = $('#theme');
     th.innerHTML = dark ? SUN : MOON;
     th.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));

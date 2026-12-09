@@ -98,7 +98,9 @@ footer a{color:inherit}
     document.documentElement.lang = lang;
     document.title = t('trmTitle');
     document.querySelector('meta[name=description]').content = t('trmMeta');
-    document.querySelectorAll('[data-t]').forEach(el => (el.textContent = t(el.dataset.t)));
+    // E1d: with online payment on, the paying text says how it works now (keys ending in On)
+    const pay = !!(window.SUPRA_CONFIG || {}).payments;
+    document.querySelectorAll('[data-t]').forEach(el => (el.textContent = t(pay && L.en[el.dataset.t + 'On'] ? el.dataset.t + 'On' : el.dataset.t)));
     $('#home').setAttribute('aria-label', t('ppBack'));
     // who runs Supra, from config.js; until it is set the sentence ends without a name
     const op = (window.SUPRA_CONFIG || {}).operator;
