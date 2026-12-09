@@ -65,18 +65,22 @@ payment_orders
 
 - **RLS:** the owner reads their own orders; nobody inserts or updates through the API. Only the Edge Functions
   (service role) write them, through the functions below.
-- **`supra_price(kind, qty, item)`**: the one place prices live on the server (79, 99, 69, 29/49, 19, 19). It must
+- **`supra_price(event, kind, qty, item)`**: the one place prices live on the server (79, 99, 69, 29/49, 19, 19).
+  Pro on a wedding that already has Standard costs the difference, **20 ₾** (owner, 2026-12-09); it is granted as
+  `pro_event` with that amount, so the wedding's plan is simply Pro. It must
   stay in step with `js/access.js`, `js/packs.js`, `dash.js` and `pricing.html` (a SQL test lists them, a browser test
   compares).
 - **`supra_order_new(owner, event, kind, qty, item, bank)`** (service role): checks that the event is the owner's and
-  not in the trash; that the purchase makes sense (no Standard on a Standard or Pro wedding; no pack the wedding has
+  not in the trash; that the purchase makes sense (no Standard on a Standard or Pro wedding, Pro on Standard at the
+  difference; no pack the wedding has
   already; the photo wall's extras only with the photo wall; the photo wall only with a date); computes the amount;
   inserts the order.
 - **`supra_order_paid(order, bank_order, amount, currency)`** (service role): checks that the amount and currency
   match the order, then calls `supra_grant(event, kind, 'bank', '<bank>:<bank_order>', amount, qty, item)`. The
   payment reference is unique, so a message that arrives twice grants once. Marks the order paid.
 - **`supra_order_failed(order, status)`**, and later **`supra_order_refunded(order)`**, which sets the entitlement's
-  status to `refunded` (011 already has it): features stop, nothing is deleted (`PLANS_V2.md` section 2).
+  status to `refunded` (011 already has it): features stop, nothing is deleted (`PLANS_V2.md` section 2). Refunding
+  an upgraded wedding refunds both payments (Standard and the 20 ₾), so it never keeps Pro for 20 ₾.
 
 ### Edge Function `checkout` (signed-in couples only)
 
@@ -165,7 +169,7 @@ pages don't show one, so it may stay a dashboard step there.
    the browser with a stand-in bank (signature good and bad, paid, failed, lost callback, retries).
 3. **E1c** the planner: Pay buttons in the plans panel, coming back with `?pay=`, `config.js` `payments`, the mock's
    bank page; tests for paid, failed, slow, and with payments off.
-4. **E1d** the Account page's payments, the data download, pricing, terms and privacy text.
+4. **E1d** the Account page's payments, the data download, pricing ("Already on Standard? Pro is 20 ₾ more"), terms and privacy text.
 5. **E1e** (if needed) the TBC adapter.
 6. Then a real payment of 1 ₾ in the bank's test environment, then one real Standard on a test wedding, refunded.
 
@@ -177,8 +181,8 @@ E1a–E1c can be built and tested before the merchant account exists. Switching 
   (e-commerce) account, and ask for test credentials. Ask for Apple Pay and Google Pay too.
 - **Give the credentials to the functions** as secrets (`supabase secrets set …`). They never go into the code,
   chat or `config.js`. For TBC: register the callback address in the merchant dashboard.
-- **Upgrades:** a couple on Standard who want Pro: pay the difference (20 ₾, suggested) or the full 99 ₾? Same for
-  packs bought before Pro.
+- **Upgrades** (decided 2026-12-09): a wedding on Standard moves to Pro for **the 20 ₾ difference**. Still open:
+  whether design packs bought before Pro count towards it (suggested: no, they are small and stay owned).
 - **Receipts and accounting:** ask an accountant whether card payments online need anything beyond the bank's
   receipt (an invoice with Supra's details, VAT once turnover passes the threshold). `operator` in `config.js` is
   needed before taking money.
