@@ -5,7 +5,8 @@ import { renderPlan } from './actions.js';
 import { fmtDate } from './guest.js';
 import { fmtWhen } from './rsvp.js';
 import { feat, lockBox, needsPass, paywall } from './access.js';
-import { cardClick, cardInput, cardPanel } from './cards.js';
+import { cardClick, cardInput, cardOf, cardPanel, cardWords } from './cards.js';
+import { playIntro } from './intro.js';
 import { coupleDecidesFor, formParts, partCounts, partsTable } from './timetable.js';
 /* Invitations tab (RSVP M3): households, contacts, sending links, answers, recent changes and RSVP settings.
    Invitations live in their own table (public.invites, migration 008), not in the plan, so they are saved
@@ -472,6 +473,10 @@ function invPanel() {
       ${n ? '' : `<p class="small muted">${guestsOnly().length ? t('invAllCovered') : t('invNoGuestsYet')}</p>`}`;
   }
   h += `<div class="row"><button type="button" class="btn" data-card="open">${t('cardOpen')}</button></div>`;
+  // X2b the animated invitation (Pro): the couple can play it here; guests' pages follow in X2c
+  if (feat('animated'))
+    h += `<div class="field introfield"><span class="lbl">${t('introH')}</span><p class="small muted">${t('introHint')}</p>
+    <div class="row"><button type="button" class="btn" data-inv="intro-play">${t('introPlay')}</button></div></div>`;
   // GP1: each invitation page shows where its guests sit, once the couple say so (migration 020); on every plan
   h += `<div class="field"><label class="check"><input type="checkbox" id="rs-seats"${e.seatsReady ? ' checked' : ''}> ${t('invSeatsReady')}</label>
     <p class="small muted">${t('invSeatsHint')}</p></div>`;
@@ -799,6 +804,14 @@ function invClick(b) {
   const card = cardClick(b);
   if (card) {
     if (card === 'refocus') invRender(appState.cardOpen ? '[data-card="back"]' : '[data-card="open"]');
+    return true;
+  }
+  if (d.inv === 'intro-play') {
+    const c = cardOf(appState.S.event),
+      w = cardWords(c, '', null);
+    playIntro({ names: w.couple, date: w.date, lang: c.lang, wait: 15000 }).then(r => {
+      if (r === 'missing') toast(t('introMissing'));
+    });
     return true;
   }
   if (d.inv === 'move-declined') {

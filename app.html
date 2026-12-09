@@ -441,6 +441,21 @@ table.cat{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;
 /* X1c: the card's top (a pack design) behind the date and the names; paper colours in both themes */
 .plook{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;aspect-ratio:420/190;padding:8% 16% 5%;border-radius:var(--r-panel);background:linear-gradient(to bottom,transparent 72%,#FFFDF9) ,var(--look) top center/100% auto no-repeat,#FFFDF9;color:#2A2326;box-shadow:0 0 0 1px var(--line)}
 .plook .gdate{color:#7B1F3E}.plook h1{color:#2A2326}
+/* X2 the animated invitation (js/intro.js): the scene is a 3:4 picture as tall as the screen; phones show its middle,
+   wide screens the whole picture with the sky's colour on both sides. Words keep to the screen, in the open sky. */
+.intro{position:fixed;inset:0;z-index:1000;background:var(--introsky);overflow:hidden;cursor:pointer;color-scheme:light}
+.intro.still{cursor:default}
+.iback{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(28px);pointer-events:none}
+.istage{position:absolute;top:0;left:50%;height:100%;aspect-ratio:3/4;transform:translateX(-50%)}
+@media (min-aspect-ratio:3/4){.istage{-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)}}
+.il{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}
+.il[data-l=vines]{transform-origin:50% 0}.il[data-l=table]{transform-origin:50% 100%}
+.iwords{position:absolute;left:50%;top:24%;height:22%;width:min(57dvh,86vw);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;text-align:center;pointer-events:none}
+.inames{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(28px,min(7dvh,9.5vw),64px);line-height:1.12;color:#7B1F3E;text-wrap:balance;text-shadow:0 0 22px rgba(255,251,243,.95),0 0 6px rgba(255,251,243,.8)}
+.idate{margin:0;padding-top:.55em;border-top:1px solid #a57f2e;font-size:clamp(15px,2.3dvh,20px);letter-spacing:.03em;color:#2A2326;text-shadow:0 0 10px rgba(255,251,243,.95)}
+.iskip{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid rgba(42,35,38,.22);background:rgba(255,253,249,.78);color:#2A2326;font:inherit;font-size:15px;cursor:pointer}
+.iskip:focus-visible{outline:2px solid #7B1F3E;outline-offset:2px}
+.igo{position:absolute;left:0;right:0;top:50%;display:flex;justify-content:center}
 .gwrap h2{font-family:var(--display);font-weight:400;font-size:20px;margin:6px 0 0;color:var(--muted)}
 .ginput{font-size:20px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);width:100%}
 .ginput:focus{border-color:var(--accent)}
