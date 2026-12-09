@@ -30,11 +30,13 @@ import './timetable.js';
 import './families.js';
 import './familypage.js';
 import './minimap.js';
+import './pay.js';
 import { boot } from './boot.js';
 import { planSVG } from './draw.js';
 import { catererModal } from './files.js';
+import { PAYWAIT, payReturn } from './pay.js';
 
 // For the browser tests and for debugging in the console.
-window.__supra = { planSVG, catererModal };
+window.__supra = { planSVG, catererModal, PAYWAIT, payReturn };
 
 boot();

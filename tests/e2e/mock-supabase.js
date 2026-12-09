@@ -1160,6 +1160,69 @@
     put(d);
     return res({ status: 'ok', token: l.token });
   }
+  // E1b's Edge Function checkout (supabase/functions/_shared/pay.js) with 030's prices and checks. The bank is left
+  // out: the "bank's page" is the planner's own ?pay= address, and the order's fate is mockcfg.pay: 'paid' (default),
+  // 'failed', or a number of checks it stays 'created' first (mockcfg.payLate). mockcfg.payStart: a status to answer
+  // instead of starting (e.g. 'bank', 'off'); mockcfg.payNet: the call fails. db.payment_orders keeps the orders;
+  // paying grants by changing the event's plan or addons.
+  const PRICE = { standard: 79, pro_event: 99, photos: 69, photos_extend: 19, design_pack: 19 };
+  function checkoutFn(b) {
+    window.__mockCalls.push(['checkout', b]);
+    const res = x => ({ data: x, error: null });
+    const c = cfg();
+    if (c.payNet) return { data: null, error: { message: 'Failed to send a request to the Edge Function' } };
+    const d = db();
+    d.payment_orders = d.payment_orders || [];
+    if (b && b.check) {
+      const o = d.payment_orders.find(x => x.id === b.check);
+      if (!o) return res({ status: 'not_found' });
+      if (o.status === 'created') {
+        o.checks = (o.checks || 0) + 1;
+        if (o.checks > (c.payLate || 0)) {
+          if (c.pay === 'failed') o.status = 'failed';
+          else {
+            o.status = 'paid';
+            const ev = d.events.find(e => e.id === o.event_id);
+            const a = (ev.addons = ev.addons || {});
+            if (o.kind === 'standard') ev.plan = 'standard';
+            else if (o.kind === 'pro_event') ev.plan = 'pro';
+            else if (o.kind === 'photos') a.photos = true;
+            else if (o.kind === 'photos_more') a.photosMore = (a.photosMore || 0) + o.qty;
+            else if (o.kind === 'photos_extend') a.photosExtend = (a.photosExtend || 0) + 1;
+            else if (o.kind === 'design_pack') a.packs = (a.packs || []).concat(o.item);
+          }
+        }
+        put(d);
+      }
+      return res({ status: o.status });
+    }
+    if (c.payStart) return res({ status: c.payStart });
+    const ev = (d.events || []).find(e => e.id === (b && b.event));
+    if (!ev) return res({ status: 'not_found' });
+    const f = featuresOf(ev);
+    let amount = b.kind === 'photos_more' ? { 2000: 29, 4000: 49 }[b.qty] : PRICE[b.kind];
+    if (!amount) return res({ status: 'unknown' });
+    if (b.kind === 'standard' && f.plan !== 'free') return res({ status: 'already' });
+    if (b.kind === 'pro_event') {
+      if (f.plan === 'pro' || f.plan === 'business') return res({ status: 'already' });
+      if (f.plan === 'standard') amount = 20;
+    }
+    if (b.kind === 'photos' && f.photos) return res({ status: 'already' });
+    if (b.kind === 'design_pack' && f.plan === 'free') return res({ status: 'needs_standard' });
+    const o = {
+      id: crypto.randomUUID(),
+      event_id: ev.id,
+      kind: b.kind,
+      qty: b.qty || null,
+      item: b.item || null,
+      amount,
+      lang: b.lang,
+      status: 'created'
+    };
+    d.payment_orders.push(o);
+    put(d);
+    return res({ status: 'ok', order: o.id, redirect: '/edit/' + ev.id + '?pay=' + o.id });
+  }
   window.supabase = {
     createClient() {
       return {
@@ -1169,6 +1232,7 @@
           async invoke(name, opts) {
             await sleep(cfg().rpcDelay || 0);
             if (name === 'album-photos') return albumFn(opts && opts.body);
+            if (name === 'checkout') return checkoutFn(opts && opts.body);
             return { data: null, error: { message: 'Function not found' } };
           }
         },
