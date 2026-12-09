@@ -410,7 +410,7 @@ window.SUPRA_I18N = {
       "To stop people guessing names, we count searches per guest link per hour, without names or addresses, and keep a scrambled (hashed) form of the searcher's internet address for one day to limit how often they can search.",
     'prvPayH': 'Payments',
     'prvPay':
-      'When you buy a pass we keep the plan, amount, date and payment reference for accounting. Card details are handled by the bank and never reach Supra.',
+      "When you pay online, you type your card on the bank's own page: card details never reach Supra. For each payment we keep what it was for, the wedding, the amount, the date, the bank's order number and whether it was paid or refunded, for accounting. You see your payments on the Account page and in your data download.",
     'prvKeepH': 'How long we keep it',
     'prvKeep':
       'Your plans stay until you delete them. Deleted events stay in the trash for 30 days, then they are removed for good. Deleting your account removes it and all its events at once; payment records are kept for accounting, without your email or events.',
@@ -419,7 +419,7 @@ window.SUPRA_I18N = {
       "Supra keeps your sign-in session, language, light or dark theme, a few view settings, the unsaved draft of the plan you are editing and, if you send photos from the find-my-seat page, a random key for this phone, and which invitations have already shown their opening, in your browser's storage. There are no advertising or tracking cookies and no analytics.",
     'prvThirdH': 'Services we use',
     'prvThird':
-      'Supabase (sign-in, database and photo storage), Vercel (hosting the website), Google Fonts (typefaces), and jsDelivr and cdnjs (code for sign-in, PDFs, spreadsheets and QR codes). Your browser loads files from them, so they receive your internet address. Map links you add open in the map service you linked.',
+      'Supabase (sign-in, database and photo storage), Vercel (hosting the website), Google Fonts (typefaces), jsDelivr and cdnjs (code for sign-in, PDFs, spreadsheets and QR codes), and a Georgian bank when you pay online (it gets the amount and what it is for, never your guests). Your browser loads files from them, so they receive your internet address. Map links you add open in the map service you linked.',
     'prvYouH': 'Your choices',
     'prvYou':
       'On your Account page you can download all your data as one file, change your password, sign out everywhere and delete your account.',
@@ -434,7 +434,7 @@ window.SUPRA_I18N = {
     'trmH': 'Terms of use',
     'trmLead':
       'The rules for using Supra, in plain words. By making an account, or by using a link someone sent you from Supra, you agree to them.',
-    'trmUpdated': 'Last updated: 7 December 2026',
+    'trmUpdated': 'Last updated: 9 December 2026',
     'trmWhoH': 'Who we are',
     'trmWho': 'Supra is an online planner for wedding seating, guest lists and invitations.',
     'trmWhoOp': 'It is run by {op}.',
@@ -458,7 +458,9 @@ window.SUPRA_I18N = {
       'With the photo wall, guests send photos from their own invitation links on the wedding day, from 8 in the morning until 3 at night. You see every photo, can delete any of them, and decide whether guests see the album. Guests may send only photos they took or may share, and nothing illegal or hurtful. Photos are kept for 30 days after the wedding, or longer if you bought more time, and then deleted for good. We remind you before that, so download what you want to keep.',
     'trmPayH': 'Paying and refunds',
     'trmPay':
-      "Payments go through a Georgian bank; your card details never reach Supra. Until online payment is ready, you get a plan or an add-on by writing to us. If Supra isn't right for you, write to us within 14 days of paying and we'll refund you in full, as long as the wedding hasn't taken place yet. The photo wall is refunded in full until the first photo arrives.",
+      "Payments go through a Georgian bank; your card details never reach Supra. Until online payment is ready, you get a plan or an add-on by writing to us. A wedding with Standard moves to Pro for the difference in price. If Supra isn't right for you, write to us within 14 days of paying and we'll refund you in full, as long as the wedding hasn't taken place yet. The photo wall is refunded in full until the first photo arrives. Refunding Standard on a wedding that moved to Pro refunds both payments.",
+    'trmPayOn':
+      "Payments go through a Georgian bank: you pay in the planner, on the bank's own page, and your card details never reach Supra. A plan or an add-on starts as soon as the bank confirms the payment. A wedding with Standard moves to Pro for the difference in price. If Supra isn't right for you, write to us within 14 days of paying and we'll refund you in full, as long as the wedding hasn't taken place yet. The photo wall is refunded in full until the first photo arrives. Refunding Standard on a wedding that moved to Pro refunds both payments.",
     'trmEndH': 'When a plan ends',
     'trmEnd':
       'A plan or an add-on ends only if it is refunded. Nothing is deleted: the wedding can still be opened, edited, printed and downloaded, and what guests and relatives already sent stays. What needs the plan stops: guests can no longer reply, family links stop taking names, and above 40 guests, publishing the guest page and new invitations need a plan again.',
@@ -531,6 +533,8 @@ window.SUPRA_I18N = {
     'ppQ3': 'How do I pay?',
     'ppA3':
       'Online payment with Georgian bank cards is coming soon. Until then, write to us and we will add the plan to your wedding.',
+    'ppA3On':
+      "By card, Apple Pay or Google Pay, in the planner: choose a plan for your wedding and pay on the bank's own page. It turns on as soon as the bank confirms.",
     'ppQ4': 'What if I delete my event?',
     'ppA4': 'It stays in the trash for 30 days, so you can restore it with its plan.',
     'ppFree1': 'One wedding, up to 40 guests',
@@ -551,6 +555,7 @@ window.SUPRA_I18N = {
     'ppProPrice': '99 ₾',
     'ppProPer': 'once, per wedding',
     'ppProSub': 'For a wedding that should look its best',
+    'ppProUp': 'Already on Standard? Pro is 20 ₾ more.',
     'ppPro1': 'Everything in Standard',
     'ppPro2': 'Every design and frame, new ones too',
     'ppPro3': 'The animated invitation opening: clouds part and your names are written into the sky',
@@ -691,6 +696,22 @@ window.SUPRA_I18N = {
     'acPhotos': 'Photo wall, {n} photos',
     'acKeep': 'album kept {n} more months',
     'acPack': 'design pack “{name}”',
+    'acPays': 'Payments',
+    'acPayDate': 'Date',
+    'acPayEvent': 'Wedding',
+    'acPayWhat': 'For',
+    'acPayAmount': 'Amount',
+    'acPayStatus': 'Status',
+    'acPayPaid': 'Paid',
+    'acPayRefunded': 'Refunded',
+    'acPayGel': '{p} ₾',
+    'acPayUp': 'Pro (from Standard)',
+    'acPayPhotos': 'Photo wall',
+    'acPayMore': '{n} more photos',
+    'acPayKeep': 'Album kept 3 more months',
+    'acPayGone': 'A deleted wedding',
+    'acPayHint':
+      "Card details never reach Supra: we keep what you paid for, the amount, the date and the bank's order number. For a refund, write to us within 14 days of paying, before the wedding.",
     'dPlanPro': 'Pro',
     'cfTitle': 'This plan was changed somewhere else',
     'cfBody':
@@ -2149,7 +2170,7 @@ window.SUPRA_I18N = {
       'სახელების გამოცნობის თავიდან ასაცილებლად ვითვლით ძებნებს თითოეული ბმულისთვის საათში, სახელებისა და მისამართების გარეშე, და მძებნელის ინტერნეტ-მისამართის დაშიფრულ (ჰეშირებულ) ფორმას ერთი დღე ვინახავთ, რომ ძებნების სიხშირე შევზღუდოთ.',
     'prvPayH': 'გადახდები',
     'prvPay':
-      'პაკეტის შეძენისას ბუღალტერიისთვის ვინახავთ გეგმას, თანხას, თარიღს და გადახდის ნომერს. ბარათის მონაცემებს ბანკი ამუშავებს და ისინი Supra-მდე არ აღწევს.',
+      'ონლაინ გადახდისას ბარათის მონაცემებს ბანკის საკუთარ გვერდზე წერ: ისინი Supra-მდე არ აღწევს. თითოეულ გადახდაზე ბუღალტერიისთვის ვინახავთ, რისთვის იყო, რომელი ქორწილისთვის, თანხას, თარიღს, ბანკის შეკვეთის ნომერს და გადახდილია თუ დაბრუნებული. შენს გადახდებს ანგარიშის გვერდზე და მონაცემების ჩამოტვირთვაში ნახავ.',
     'prvKeepH': 'რამდენ ხანს ვინახავთ',
     'prvKeep':
       'შენი გეგმები რჩება, სანამ არ წაშლი. წაშლილი ღონისძიებები ნაგავში 30 დღე რჩება, შემდეგ კი სამუდამოდ იშლება. ანგარიშის წაშლისას იშლება თავად ანგარიში და მისი ყველა ღონისძიება ერთბაშად; გადახდების ჩანაწერები ბუღალტერიისთვის რჩება, შენი ელფოსტისა და ღონისძიებების გარეშე.',
@@ -2158,7 +2179,7 @@ window.SUPRA_I18N = {
       'Supra შენს ბრაუზერში ინახავს შესვლის სესიას, ენას, ღია ან მუქ თემას, ხედის რამდენიმე პარამეტრს, იმ გეგმის შეუნახავ ასლს, რომელსაც არედაქტირებ, და, თუ ადგილის საძებნი გვერდიდან ფოტოებს აგზავნი, ამ ტელეფონის შემთხვევით გასაღებს და იმას, რომელ მოსაწვევებს უკვე ეჩვენა გახსნის ანიმაცია. სარეკლამო ან თვალთვალის ქუქიები და ანალიტიკა არ გვაქვს.',
     'prvThirdH': 'სერვისები, რომლებსაც ვიყენებთ',
     'prvThird':
-      'Supabase (შესვლა, მონაცემთა ბაზა და ფოტოების საცავი), Vercel (ვებსაიტის ჰოსტინგი), Google Fonts (შრიფტები), jsDelivr და cdnjs (კოდი შესვლის, PDF-ების, ცხრილებისა და QR კოდებისთვის). შენი ბრაუზერი მათგან ფაილებს ტვირთავს, ამიტომ ისინი შენს ინტერნეტ-მისამართს იღებენ. შენ მიერ დამატებული რუკის ბმულები იმ სერვისში იხსნება, რომლის ბმულიც მიუთითე.',
+      'Supabase (შესვლა, მონაცემთა ბაზა და ფოტოების საცავი), Vercel (ვებსაიტის ჰოსტინგი), Google Fonts (შრიფტები), jsDelivr და cdnjs (კოდი შესვლის, PDF-ების, ცხრილებისა და QR კოდებისთვის) და ქართული ბანკი, როცა ონლაინ იხდი (იგებს თანხას და რისთვის იხდი, შენს სტუმრებს არასდროს). შენი ბრაუზერი მათგან ფაილებს ტვირთავს, ამიტომ ისინი შენს ინტერნეტ-მისამართს იღებენ. შენ მიერ დამატებული რუკის ბმულები იმ სერვისში იხსნება, რომლის ბმულიც მიუთითე.',
     'prvYouH': 'შენი არჩევანი',
     'prvYou':
       'ანგარიშის გვერდზე შეგიძლია ყველა მონაცემი ერთ ფაილად ჩამოტვირთო, პაროლი შეცვალო, ყველა მოწყობილობიდან გახვიდე და ანგარიში წაშალო.',
@@ -2173,7 +2194,7 @@ window.SUPRA_I18N = {
     'trmH': 'გამოყენების პირობები',
     'trmLead':
       'Supra-ს გამოყენების წესები, მარტივად. ანგარიშის შექმნით ან Supra-დან გამოგზავნილი ბმულით სარგებლობით ამ წესებს ეთანხმები.',
-    'trmUpdated': 'ბოლოს განახლდა: 7 დეკემბერი, 2026',
+    'trmUpdated': 'ბოლოს განახლდა: 9 დეკემბერი, 2026',
     'trmWhoH': 'ვინ ვართ',
     'trmWho': 'Supra ონლაინ დამგეგმავია ქორწილის დასხდომის, სტუმრების სიისა და მოსაწვევებისთვის.',
     'trmWhoOp': 'მას მართავს {op}.',
@@ -2197,7 +2218,9 @@ window.SUPRA_I18N = {
       'ფოტოკედლით სტუმრები ფოტოებს საკუთარი მოსაწვევის ბმულიდან აგზავნიან ქორწილის დღეს, დილის 8-დან ღამის 3-მდე. შენ ყველა ფოტოს ხედავ, ნებისმიერს წაშლი და წყვეტ, ნახავენ თუ არა ალბომს სტუმრები. სტუმრებს მხოლოდ ისეთი ფოტოების გაგზავნა შეუძლიათ, რომლებიც თავად გადაიღეს ან რომელთა გაზიარების უფლებაც აქვთ, და არაფერი უკანონო ან შეურაცხმყოფელი. ფოტოები ქორწილიდან 30 დღე ინახება, ან მეტხანს, თუ დამატებითი დრო იყიდე, შემდეგ კი სამუდამოდ იშლება. მანამდე შეგახსენებთ, ამიტომ ჩამოტვირთე, რისი შენახვაც გინდა.',
     'trmPayH': 'გადახდა და თანხის დაბრუნება',
     'trmPay':
-      'გადახდა ქართული ბანკის გავლით ხდება; შენი ბარათის მონაცემები Supra-მდე არ აღწევს. სანამ ონლაინ გადახდა მზად იქნება, გეგმის ან დამატების მისაღებად მოგვწერე. თუ Supra არ მოგერგო, გადახდიდან 14 დღეში მოგვწერე და თანხას სრულად დაგიბრუნებთ, თუ ქორწილი ჯერ არ ჩატარებულა. ფოტოკედლის თანხა სრულად ბრუნდება, სანამ პირველი ფოტო არ მოვა.',
+      'გადახდა ქართული ბანკის გავლით ხდება; შენი ბარათის მონაცემები Supra-მდე არ აღწევს. სანამ ონლაინ გადახდა მზად იქნება, გეგმის ან დამატების მისაღებად მოგვწერე. Standard ქორწილი Pro-ზე ფასთა სხვაობის გადახდით გადადის. თუ Supra არ მოგერგო, გადახდიდან 14 დღეში მოგვწერე და თანხას სრულად დაგიბრუნებთ, თუ ქორწილი ჯერ არ ჩატარებულა. ფოტოკედლის თანხა სრულად ბრუნდება, სანამ პირველი ფოტო არ მოვა. თუ Pro-ზე გადასულ ქორწილს Standard-ის თანხას დავუბრუნებთ, ორივე გადახდა ბრუნდება.',
+    'trmPayOn':
+      'გადახდა ქართული ბანკის გავლით ხდება: იხდი დამგეგმავში, ბანკის საკუთარ გვერდზე, და შენი ბარათის მონაცემები Supra-მდე არ აღწევს. გეგმა ან დამატება ირთვება, როგორც კი ბანკი გადახდას დაადასტურებს. Standard ქორწილი Pro-ზე ფასთა სხვაობის გადახდით გადადის. თუ Supra არ მოგერგო, გადახდიდან 14 დღეში მოგვწერე და თანხას სრულად დაგიბრუნებთ, თუ ქორწილი ჯერ არ ჩატარებულა. ფოტოკედლის თანხა სრულად ბრუნდება, სანამ პირველი ფოტო არ მოვა. თუ Pro-ზე გადასულ ქორწილს Standard-ის თანხას დავუბრუნებთ, ორივე გადახდა ბრუნდება.',
     'trmEndH': 'როცა გეგმა მთავრდება',
     'trmEnd':
       'გეგმა ან დამატება მხოლოდ თანხის დაბრუნებისას მთავრდება. არაფერი იშლება: ქორწილის გახსნა, რედაქტირება, დაბეჭდვა და ჩამოტვირთვა ისევ შეიძლება, და რაც სტუმრებმა და ნათესავებმა უკვე გამოგზავნეს, რჩება. ჩერდება ის, რასაც გეგმა სჭირდება: სტუმრები ვეღარ პასუხობენ, ნათესავების ბმულები სახელებს აღარ იღებს, ხოლო 40-ზე მეტ სტუმარზე სტუმრის გვერდის გამოქვეყნებასა და ახალ მოსაწვევებს ისევ გეგმა სჭირდება.',
@@ -2271,6 +2294,8 @@ window.SUPRA_I18N = {
     'ppQ3': 'როგორ გადავიხადო?',
     'ppA3':
       'ქართული საბანკო ბარათებით ონლაინ გადახდა მალე დაემატება. მანამდე მოგვწერე და გეგმას შენს ქორწილს დავამატებთ.',
+    'ppA3On':
+      'ბარათით, Apple Pay-ით ან Google Pay-ით, დამგეგმავში: აირჩიე გეგმა შენი ქორწილისთვის და გადაიხადე ბანკის საკუთარ გვერდზე. ბანკის დადასტურებისთანავე ჩაირთვება.',
     'ppQ4': 'რა მოხდება, თუ ღონისძიებას წავშლი?',
     'ppA4': 'ის 30 დღე ნაგავში რჩება, ასე რომ, შეგიძლია გეგმასთან ერთად აღადგინო.',
     'ppFree1': 'ერთი ქორწილი, 40 სტუმრამდე',
@@ -2291,6 +2316,7 @@ window.SUPRA_I18N = {
     'ppProPrice': '99 ₾',
     'ppProPer': 'ერთხელ, ერთ ქორწილზე',
     'ppProSub': 'ქორწილისთვის, რომელიც საუკეთესოდ უნდა გამოიყურებოდეს',
+    'ppProUp': 'უკვე გაქვს Standard? Pro 20 ₾-ით მეტი ღირს.',
     'ppPro1': 'ყველაფერი, რაც Standard-შია',
     'ppPro2': 'ყველა დიზაინი და ჩარჩო, ახლებიც',
     'ppPro3': 'მოსაწვევის ანიმაციური გახსნა: ღრუბლები იშლება და ცაზე წყვილის სახელები იწერება',
@@ -2429,6 +2455,22 @@ window.SUPRA_I18N = {
     'acPhotos': 'ფოტოკედელი, {n} ფოტო',
     'acKeep': 'ალბომი კიდევ {n} თვე ინახება',
     'acPack': 'დიზაინის პაკეტი „{name}“',
+    'acPays': 'გადახდები',
+    'acPayDate': 'თარიღი',
+    'acPayEvent': 'ქორწილი',
+    'acPayWhat': 'რისთვის',
+    'acPayAmount': 'თანხა',
+    'acPayStatus': 'სტატუსი',
+    'acPayPaid': 'გადახდილია',
+    'acPayRefunded': 'დაბრუნებულია',
+    'acPayGel': '{p} ₾',
+    'acPayUp': 'Pro (Standard-იდან)',
+    'acPayPhotos': 'ფოტოკედელი',
+    'acPayMore': 'კიდევ {n} ფოტო',
+    'acPayKeep': 'ალბომი კიდევ 3 თვე ინახება',
+    'acPayGone': 'წაშლილი ქორწილი',
+    'acPayHint':
+      'ბარათის მონაცემები Supra-მდე არ აღწევს: ვინახავთ, რისთვის გადაიხადე, თანხას, თარიღს და ბანკის შეკვეთის ნომერს. თანხის დასაბრუნებლად მოგვწერე გადახდიდან 14 დღეში, ქორწილამდე.',
     'dPlanPro': 'Pro',
     'cfTitle': 'ეს გეგმა სხვაგან შეიცვალა',
     'cfBody':
