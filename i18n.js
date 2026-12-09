@@ -131,6 +131,8 @@ window.SUPRA_I18N = {
     'dNameReq': 'Give your event a name first.',
     'dFreeUsed':
       'The free plan has one wedding, and yours is “{name}”. Get Standard for it to start another one, or move it to the trash.',
+    'dFreeRestore':
+      '“{name}” can’t come back yet: the free plan has one wedding, and yours is “{free}”. Get Standard for one of them, or move “{free}” to the trash.',
     'dF4': 'Place cards and caterer summary',
     'dF3': 'Find-my-seat page with QR code',
     'dF2': 'Drag-and-drop floor plan',
@@ -1868,6 +1870,8 @@ window.SUPRA_I18N = {
     'dNameReq': 'ჯერ ჩაწერე ღონისძიების დასახელება.',
     'dFreeUsed':
       'უფასო გეგმა ერთ ქორწილს მოიცავს და შენი ქორწილია „{name}“. ახლის დასაწყებად მისთვის Standard შეიძინე, ან ნაგავში გადაიტანე.',
+    'dFreeRestore':
+      '„{name}“ ჯერ ვერ დაბრუნდება: უფასო გეგმა ერთ ქორწილს მოიცავს და შენი ქორწილია „{free}“. ერთ-ერთისთვის Standard შეიძინე, ან „{free}“ ნაგავში გადაიტანე.',
     'dF4': 'სახელების ბარათები და ინფორმაცია კვების მომსახურებისთვის',
     'dF3': 'გვერდი „იპოვე შენი ადგილი“ QR კოდით',
     'dF2': 'დარბაზის გეგმის მოწყობა გადათრევით',

@@ -1384,7 +1384,11 @@
       const ev = D.trash.find(x => x.id === d.restore);
       const { error } = await SB.rpc('restore_event', { p_event: d.restore });
       if (error) {
-        toast(t('dErr'));
+        // 029: one free wedding per account, also out of the trash
+        const fe = /free event used/i.test(error.message || '')
+          ? (D.events || []).find(x => planOf(x) === 'free' && !isSample(x))
+          : null;
+        toast(fe ? t('dFreeRestore', { name: ev?.name || '—', free: fe.name || '—' }) : t('dErr'));
         b.disabled = false;
         return;
       }
