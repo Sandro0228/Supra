@@ -55,6 +55,18 @@ def wide_max(v, r):
     return win(p, 2 * r + 1, axis=0).max(axis=-1)
 
 
+def soft(v, r):
+    """A blur of about r pixels in floating point: three box blurs in a row (close to a Gaussian)."""
+    k = max(1, int(r * 0.9))
+    for _ in range(3):
+        for ax in (0, 1):
+            c = np.cumsum(np.pad(v, [(k + 1, k) if i == ax else (0, 0) for i in range(2)], mode='edge'), axis=ax)
+            hi = np.take(c, range(2 * k + 1, c.shape[ax]), axis=ax)
+            lo = np.take(c, range(0, c.shape[ax] - 2 * k - 1), axis=ax)
+            v = (hi - lo) / (2 * k + 1)
+    return v
+
+
 def cut(a, key):
     """A soft matte. The painting's own colour at each edge pixel comes from the solid painting just inside it (an
     average of the nearby solid pixels); the edge pixel's transparency is how far it lies from the background colour
@@ -65,18 +77,33 @@ def cut(a, key):
     # be a couple of dozen pixels wide, the pixels are still mixed with the background and nearer to it)
     dmax = wide_max(d, 20)
     core = Image.fromarray((((d > 110) & (d >= 0.93 * dmax)) * 255).astype(np.uint8), 'L').filter(ImageFilter.MinFilter(3))
-    # small holes in it (light specks, pale washes inside a leaf) belong to the painting too
-    core = core.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
     solid = np.asarray(core) > 127
-    # the solid colour spread a few pixels outwards: blur(colour * solid) / blur(solid)
-    m = solid.astype(np.float64)
-    wsum = np.asarray(Image.fromarray((m * 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(9))) / 255.0
-    near = np.zeros_like(a)
-    for c in range(3):
-        ch = Image.fromarray((a[..., c] * m).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(9))
-        near[..., c] = np.asarray(ch) / np.maximum(wsum, 1e-3)
+    # small holes in it (light specks, pale washes inside a leaf) belong to the painting too, but not a notch in a
+    # ragged edge or the rim around a pocket of background: nothing of the background's colour may be near
+    closed = np.asarray(Image.fromarray(solid.astype(np.uint8) * 255, 'L').filter(ImageFilter.MaxFilter(9))
+                        .filter(ImageFilter.MinFilter(9))) > 127
+    hole = closed & ~solid & (d > 110) & (-wide_max(-d, 8) > 40)
+    solid = solid | hole
+    # the solid colour spread outwards: blur(colour * solid) / blur(solid), first close by, and for the wide soft
+    # edges of watercolour clouds (a couple of dozen pixels) from further away
+    m = solid.astype(np.float32)
+
+    def spread(r):
+        blur = lambda v: soft(v, r)
+        w = blur(m)
+        return np.dstack([blur(a[..., c] * m) for c in range(3)]) / np.maximum(w, 1e-4)[..., None], w
+
+    near, wsum = spread(9)
+    far, wfar = spread(30)
+    use_far = (wsum < 0.02) & (wfar >= 0.002)
+    near[use_far] = far[use_far]
+    wsum = np.where(use_far, wfar + 0.02, wsum)
     fk = near - key
     alpha = np.clip(((a - key) * fk).sum(axis=2) / np.maximum((fk * fk).sum(axis=2), 1.0), 0, 1)
+    # a real blend lies on the line from the background's colour to the painting's; a pixel far off it (a light berry
+    # beside its dark outline, a pale part of a jug) is painting of another colour, so solid
+    off = np.linalg.norm(a - (key + alpha[..., None] * fk), axis=2)
+    solid = solid | ((off > 40) & (d > 110))
     lone = wsum < 0.02  # no solid painting nearby: by distance only
     alpha[lone] = np.clip((d[lone] - 70) / 80, 0, 1)
     alpha[d < 40] = 0
@@ -85,7 +112,14 @@ def cut(a, key):
     keep = solid | lone | (alpha > 0.97)
     own = np.where(keep[..., None], a, near)
     if key[1] > key[0]:  # green background: these layers have no green of their own (clouds, mountains)
-        own[..., 1] = np.minimum(own[..., 1], np.maximum(own[..., 0], own[..., 2]) + 12)
+        own[..., 1] = np.minimum(own[..., 1], (own[..., 0] + own[..., 2]) / 2 + 15)
+    else:  # magenta: take the pink out of the rims (dark purple grapes and red pomegranates aren't pink: red or
+        # blue stays near green there)
+        rim = -wide_max(-d, 8) <= 40
+        excess = np.minimum(own[..., 0], own[..., 2]) - own[..., 1] - 30
+        fix = rim & (excess > 0)
+        own[fix, 0] -= excess[fix]
+        own[fix, 2] -= excess[fix]
     return np.dstack([np.clip(own, 0, 255), alpha * 255]).astype(np.uint8)
 
 
@@ -132,7 +166,7 @@ def main():
         sizes = []
         for suf, size in (('', BIG), ('-sm', SMALL)):
             dst = os.path.join(out, name + suf + '.webp')
-            (layer if size == BIG else layer.resize(size, Image.LANCZOS)).save(dst, 'WEBP', quality=80, method=6)
+            (layer if size == BIG else layer.resize(size, Image.LANCZOS)).save(dst, 'WEBP', quality=70, alpha_quality=70, method=6)
             k = os.path.getsize(dst) // 1024
             kb[suf] += k
             sizes.append('%d KB' % k)
