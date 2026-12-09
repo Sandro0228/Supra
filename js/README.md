@@ -35,6 +35,7 @@ The planner, the public "find my seat" page and the RSVP page are one program ma
 | `families.js` | G6b family links: the Guests tab's "Ask the families" section (`famSection`): make a link (label, side, group), copy / WhatsApp / QR, turn off, new link; links live in `public.family_links` (migration 017), saved at once, not undoable |
 | `familypage.js` | G6c the family page (`/f/<token>`, `appState.MODE === 'family'`): relatives paste the guests from their side (the quick-list parser), send them (`family_send`) and see what their link sent; `appState.F` is `family_get`'s answer |
 | `invites.js` | Invitations tab, `eventCols()`, and answers flowing into the plan (`invRefresh`, `invApply`) |
+| `pay.js` | E1c paying from the plans panel: with `SUPRA_CONFIG.payments` on, a Pay button per plan card (`payButton`, `payClick` → the Edge Function `checkout`, then the bank's page), and coming back with `?pay=<order>` (`payReturn`: asks `checkout` every 3 s for about a minute, `PAYWAIT`; paid reloads `event_access`) |
 | `boot.js` | `boot()`: picks the page (planner, guest page or RSVP) and loads its data |
 
 ## Rules

@@ -1,3 +1,4 @@
+import { payClick } from './pay.js';
 import {
   $,
   UL,
@@ -1089,6 +1090,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.getplan) return paywall(d.getplan); // a lock (P2)
+  if (payClick(b)) return; // E1c: a plan card's Pay button
   if (invClick(b)) return;
   if (albumClick(b)) return;
   if (ttClick(b)) return;
