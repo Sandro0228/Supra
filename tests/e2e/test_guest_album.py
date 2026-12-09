@@ -120,3 +120,23 @@ def the_album_in_georgian(pw, base):
     p.click('#ralbum .gath')
     assert p.inner_text('#ralbum .gaof') == 'ფოტო 1 / 1'
     c.close()
+
+@test
+def links_older_than_50_minutes_are_fetched_again_before_a_photo_opens(pw, base):
+    # Q1: the signed links last an hour; opening a photo or moving in the viewer later asked for an expired one
+    c, p = open_album(pw, base, photos(5))
+    p.wait_for_selector('#ralbum .gath')
+    p.click('#ralbum .gath >> nth=1'); p.wait_for_selector('#ralbum .gaview')
+    p.clock.fast_forward('51:00')
+    p.click('[data-ga="next"]')
+    p.wait_for_function("document.querySelector('#ralbum .gaof')?.textContent === 'Photo 3 of 5'")
+    assert len(calls(p, 'album-photos')) == 2, 'fresh links first'
+    assert p.evaluate("document.activeElement.dataset.ga") in ('next', 'prev')
+    p.click('[data-ga="back"]'); p.wait_for_selector('#ralbum .gagrid')
+    p.clock.fast_forward('51:00')
+    p.click('#ralbum .gath >> nth=0')
+    p.wait_for_function("document.querySelector('#ralbum .gaof')?.textContent === 'Photo 1 of 5'")
+    assert len(calls(p, 'album-photos')) == 3
+    assert p.evaluate("document.activeElement.dataset.ga") == 'back'
+    assert not c.errors, c.errors
+    c.close()

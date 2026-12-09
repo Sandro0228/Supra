@@ -366,7 +366,8 @@ function ownPeople() {
   const inv = appState.R.invite;
   return [
     ...inv.members.map(m => ({ key: 'm:' + m.id, name: m.name })),
-    ...(inv.answer?.extras || []).map((x, i) => ({ key: 'x:' + i, name: x.name }))
+    // a plus-one by name (the server matches their link by name too): the list's order changes with the answer
+    ...(inv.answer?.extras || []).map(x => ({ key: 'x:' + x.name, name: x.name }))
   ];
 }
 function ownPages() {

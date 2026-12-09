@@ -96,6 +96,9 @@
         );
       if (!localStorage.getItem('mocksess'))
         return { data: op === 'select' ? [] : null, error: op === 'select' ? null : { message: 'not signed in' } };
+      // the real server takes the filters in the address: a list of more than 100 ids makes it too long (414)
+      if (filters.some(([, v, how]) => how === 'in' && v.length > 100))
+        return { data: null, error: { message: 'URI Too Long', status: 414 } };
       // mirrors migration 017: family links get a server-made token and start on
       if (op === 'insert' && table === 'family_links') {
         if (cfg().famFail) return { data: null, error: { message: 'network' } };

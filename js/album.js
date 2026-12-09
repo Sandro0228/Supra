@@ -28,7 +28,8 @@ const AL = {
 };
 const PAGE = 60,
   ROWS = 1000, // PostgREST hands out at most 1000 rows at a time
-  URL_LIFE = 3600;
+  URL_LIFE = 3600,
+  ID_BATCH = 100;
 
 async function albumLoad() {
   if (!appState.SB || !appState.ROW || AL.busy) return;
@@ -47,7 +48,11 @@ async function albumLoad() {
       all.push(...(data || []));
       if (!data || data.length < ROWS) break;
     }
-    AL.list = all.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+    // photos arriving while the pages load shift the next page by a row: keep each photo once
+    const seen = new Set();
+    AL.list = all
+      .filter(p => !seen.has(p.id) && seen.add(p.id))
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
     if (AL.view && !AL.list.some(p => p.id === AL.view)) AL.view = null;
   } catch (e) {
     logSafe('photos', e);
@@ -240,7 +245,13 @@ async function setHidden(ids, hidden) {
   AL.doing = true;
   AL.note = '';
   albumRender();
-  const { error } = await appState.SB.from('photos').update({ hidden }).eq('event_id', appState.ROW.id).in('id', ids);
+  // in batches: every id goes into the address, which a few hundred would make too long for the server
+  let error = null;
+  for (let i = 0; i < ids.length && !error; i += ID_BATCH)
+    ({ error } = await appState.SB.from('photos')
+      .update({ hidden })
+      .eq('event_id', appState.ROW.id)
+      .in('id', ids.slice(i, i + ID_BATCH)));
   AL.doing = false;
   if (error) {
     logSafe('photo hide', error);
