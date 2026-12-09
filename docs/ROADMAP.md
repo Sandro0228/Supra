@@ -3,7 +3,27 @@
 This document is updated as work lands. Section 0 is the current status and the backlog; the rest is the original
 plan, findings and risk register.
 
-## 0. Status and what's next (2026-12-03)
+## 0. Status and what's next (2026-12-09)
+
+The product is built: everything in Plans v2 (`docs/PLANS_V2.md`) has landed, migrations `schema.sql` and `002`–`028`
+have all been run in Supabase, and 460 browser tests and the SQL tests pass in CI (Chromium, Firefox, WebKit). The
+agreed order from here: make it solid, test it (the owner, then friends), then launch (`docs/PLANS_V2.md` section 8).
+
+### Next, in small steps (one PR each)
+- **Q1 bug hunt before testing with friends** (as after C6): a review of the guest-facing paths (invitation page, person links, photos, album, the opening) and of the plan and lock checks (planner, server, mock), each finding fixed with a test; the suite in Firefox and a phone walk-through in Georgian.
+- **Q2** ✅ (2026-12-09) **a test guide for the owner** (`docs/TESTING.md`, `tools/test_project.py`): a checklist to try every plan on a separate test Supabase project (never the live one): a wedding on each plan granted in the SQL editor, the guest links on a phone, photos on a pretend wedding day. Reused for friends.
+- **E1 bank checkout**: the flow can be designed now (order, the bank's page, a callback that calls `supra_grant`); building it needs the merchant account below.
+
+### Waiting on the owner
+- `supportEmail` in `config.js` (how to buy a plan until online payment exists), and `operator` (who runs Supra and from where, for the privacy page and the terms).
+- pg_cron schedules for `supra_purge_trash()`, `supra_purge_rsvp_contacts()`, `supra_purge_family_names()` and the daily call to the `purge-photos` Edge Function (with `x-purge-secret`); deploy `purge-photos` and `album-photos` (`--no-verify-jwt`).
+- A TBC or Bank of Georgia merchant account with test credentials (E1).
+- At launch, after testing with friends: the Supabase Pro plan (needed for photo storage), the domain and an email service (`docs/PLANS_V2.md` section 8).
+
+### Later
+- **G7 Photo of a handwritten list** read into names, and **F2e** AI-suggested card wordings: both need an AI service and have a running cost.
+- **Business plan** for halls and planners: after launch, shaped with them.
+- Email reminders (the album's deletion, RSVP deadlines): once the email service exists.
 
 ### Done
 Foundations (before 2026-11-26):
@@ -46,29 +66,20 @@ Phones and follow-ups (2026-12-03):
 - **H1d** the couple marked by hand on a guest's card for older plans H1c can't read; **D3** CI on the Node 24 actions; the import preview shows the Role column.
 - Still to watch: one WebKit PDF test (`by_table_lists_come_first_in_number_order`) timed out once on a slow runner; give it more time if it happens again.
 
-### Waiting on the owner
-- At launch, after testing with friends: the Supabase Pro plan, the domain and an email service (`docs/PLANS_V2.md` section 8).
-- `supportEmail` in `config.js` (how to buy a pass until online payment exists).
-- pg_cron schedules for `supra_purge_trash()`, `supra_purge_rsvp_contacts()` and `supra_purge_family_names()`.
-- Who runs Supra and from where (privacy page, terms).
-- Check the terms draft (refund and notice periods are business choices) and set `operator` in `config.js`.
-- A TBC or Bank of Georgia merchant account with test credentials (bank checkout).
+Plans v2 (2026-12-07 → 12-09; details in `docs/PLANS_V2.md` section 6):
+- **P1–P4** Free (one wedding, 40 guests), Standard 79 ₾ and Pro 99 ₾ per wedding, checked by the server (018); locked features shown with their plan and price and one plans panel; card designs by plan; the pricing page, Your events and the account by plan; the terms reworked; a browser test for every plan combination; "Made with Supra" on guest pages by plan (019).
+- **GP1–GP4** the guest's own page: their seat once seating is ready (020); a link for each person and plus-one (021); guests choose their drawing's colours, applied in the planner (022); "What's next" and the page in the day's order.
+- **PH1–PH4** the photo wall add-on (69 ₾; it replaces F1): uploads from guests' phones on the wedding day, shrunk on the phone (023, 025); files purged by an Edge Function (024); the couple's album in the Photos tab with hiding, deleting and ZIP downloads; sharing the album with guests through the `album-photos` Edge Function (026); keeping it longer and more room; a warning on Your events before it is deleted.
+- **X1** design packs (19 ₾ each): "Kartuli" drawn in code, "Saperavi" from paintings, the card's design at the top of guests' pages (027), the packs on the pricing page.
+- **X2** the animated invitation (Pro): the owner's Gemini layers cut out by `tools/intro_art.py`; clouds part and the couple's names are written into the sky, played by the couple in the planner and once per phone on guests' invitation links (028); a switch to turn it off.
 
-### Next, in small steps (one PR each)
-Plans v2 (proposal 2026-12-07, details and open questions in `docs/PLANS_V2.md`): Free (1 event, 40 guests), Standard 79 ₾ and Pro 99 ₾, paid per wedding, the photo wall as an add-on on any plan (69 ₾, 2,000 photos; more room 29 ₾ / 49 ₾; 3 more months 19 ₾), design packs 19 ₾; a Business plan for halls after launch; locked features shown with their price, checked by the server; guests see only what the couple bought.
-- **P1–P4** plans: migration 018 (018 run on 2026-12-07; done: P1 server checks, P2a plans panel and locks, P2b card designs by plan, P3a pricing page, P3b Your events and account, P3c terms, P4 a browser test for every plan combination; the guest-page mark (019, run on 2026-12-07)), locks in the planner, pricing/terms/account pages, a test for every plan combination.
-- **GP1–GP4** the guest's own page, grown from the RSVP page: their seat once seating is ready (GP1 done, migration 020), personal links for each person and plus-one (no logins; GP2 done: server, migration 021, pages and the planner), character colours (GP3a server done, migration 022; GP3b the person page and GP3c the planner done); GP4a "What's next" and GP4b the page in the day's order done.
-- **PH1–PH4** the photo wall (the Supabase Pro plan at launch; PH1a server done, migration 023; PH1b purge done, migration 024; PH2a `photo_info` done, migration 025; PH2b the camera on the invitation page and PH2c on the guest page done; PH3a the Photos tab, PH3b hide and delete and PH3c download done; PH4a sharing on the server (migration 026, Edge Function `album-photos`); PH4b the share switch, keeping date and add-ons in the Photos tab PH4c the album on guest pages and PH4d warnings on Your events done): uploads from guests' phones, the couple's album and downloads, sharing with guests, deleted 30 days after the wedding with warnings before.
-- **X1–X2** design packs (X1a the pack list, locks and the first pack "Kartuli" and X1b the artwork prompts and pack 2 "Saperavi" from paintings and X1c the card's look on guest pages (027) and X1d the pricing page done; X2a the animated invitation's scene, prompts and layer tool X2b the opening itself, played in the planner, and X2c guests' invitation pages (migration 028), done) and the animated invitation opening.
-
-Easy guest list:
+Easy guest list, continued:
 - **G6 Families add their own guests** through a link and the couple approves (split agreed 2026-12-04; any number of links, each with a label and a side; a family sees only what its link sent; names, groups and households only; up to 150 names per link):
   - **G6a** ✅ (2026-12-04, migration `017_family_links.sql` waiting for the owner to run it) `family_links` and `family_names` (owner-only), `family_get` / `family_send` / `family_withdraw` for the family page (only this link's names; 150 per link, 30 sends an hour, duplicates skipped), `rotate_family_link`, trashed events and turned-off links stop taking names, `supra_purge_family_names()` 90 days after the wedding (schedule with pg_cron); SQL tests; privacy page.
   - **G6b** ✅ (2026-12-04, held until G6c so links never lead to a missing page) the Guests tab's "Ask the families" (`js/families.js`): make a link (who it's for, side, optional group), copy / WhatsApp (with a message in the planner's language) / QR, turn off and on, new link (asked first); each link says how many names wait and how many were added.
   - **G6c** ✅ (2026-12-04) the family page `/f/<token>` (`js/familypage.js`, `MODE 'family'`, Vercel rewrite): phone first, en/ka, the quick-list box (`# headings`, couples, `+1`, pasted WhatsApp lists) with live counts, sending (households kept together; names already sent are skipped), then what this link sent (waiting, added, not added) and taking back waiting names; turned-off, full and unknown links say so.
   - **G6d** ✅ (2026-12-04) review in the planner: names waiting load when the planner opens and open "Ask the families" with "From the families · n new" (the count also on the section); each name ticked unless already in the plan (`skel`) or sent twice; Add puts the ticked ones into Unseated guests with the link's side and the group from the family's heading or the link, households kept (one undoable `commit`, free limit as usual; the family's list keeps "Added" after an undo), then the group suggestions; Don't add (asked first) marks them declined. Also fixed: a redraw of the Guests tab (invitations or family names arriving) no longer wipes a list being typed into "Add guests".
   - **G6e** ✅ (2026-12-04) "Your events": names waiting from families come first as the next step ("The families sent 7 new names", Review the names → the Guests tab) and as a line on the event's card; the account's data download includes the family links and names.
-- **G7 Photo of a handwritten list** read into names (later; needs an AI service and has a running cost).
 
 Planner and pages:
 - **B2** ✅ (2026-12-03) accessibility pass of account, pricing and privacy (en/ka, light/dark, 1280 and 320 px): pricing and privacy passed; the account page got its own title, reflows at 320 px in Georgian, shows the password rule up front and has 24 px links (#71).
@@ -77,15 +88,13 @@ Planner and pages:
 - **D1** ✅ (2026-12-03) ESLint in CI (`eslint.config.js`: ESLint's bug rules, no style rules; it found only dead code, now removed).
 - **D2** ✅ (2026-12-03) unchanged tables keep their drawings when tables are added, removed or reordered or the room grows, and a table that only moved just gets its new position. At 1000 guests adding a table takes about 0.25 s instead of 0.8 s, undo about 0.18 s instead of 0.75 s.
 
-New features (owner's ideas, 2026-11-26; propose a PR split before starting):
-- **F1 Guest photo wall (paid add-on):** during the wedding guests open their link, take photos with the phone camera, the photos go to the couple's album and guests can see it. Needs Supabase Pro (Storage; about 2 GB per wedding after shrinking photos on the phone), uploads allowed only through the guest link with a rate limit, the couple hides/deletes and downloads all, a keep-time rule, a new `entitlements` kind, privacy page and consent. About 6–8 PRs.
+Invitation cards and the day timetable (2026-12-03):
 - **F2 Invitation card designer** (owner, 2026-12-03: the couple design them; A6, 105 × 148 mm):
   - **F2a** ✅ (2026-12-03) "Design the invitation cards" in the Invitations tab: a live A6 preview with the couple's names, date, time and place, one household's name and where its QR code goes; card language and three suggested wordings in en/ka, saved in the plan (`S.event.card`, `js/cards.js`).
   - **F2b** ✅ (2026-12-03) printing: one card per invitation (turned-off ones skipped) with the household's name and its own RSVP QR code: a PDF with four A6 cards on each A4 sheet and grey cut lines (home printing), a PDF with one A6 card per page (print shops), and a PNG of one household's card for WhatsApp or Viber. Drawn on a canvas at about 300 dpi so the page's fonts print.
   - Owner confirmed (2026-12-03) that the timetable offers both ways: each couple picks whether they choose who goes where (T4) or the guests do (T5).
   - **F2c** ✅ (2026-12-03) "Your own words" (a line above and below the names, up to 60 letters each, starting from the chosen wording; the preview follows each letter and the plan saves when the field is left), the colour of the names (wedding colour, wine, green, navy, black; print colours) and the letters (classic serif or modern sans), in the preview and in print.
   - **F2d** ✅ (2026-12-03) five designs to choose from, each with a small picture: classic (as before), flowers (bouquets from the planner's drawings peeping in at two corners), garden (greenery and a sage frame), arch (a gold doorway) and simple (one fine line). Drawn in code and from the existing drawings, so they print the same; new Gemini artwork can be added later as more designs.
-  - **F2e** (later) AI-suggested wordings: needs a server function and an API key, with a running cost.
 - **T Day timetable** (owner, 2026-12-03): a wedding day often has several places (church, civil registration, restaurant) and not every guest goes to all of them. Guests see the timetable on their invitation link; either the couple choose who is invited to which part, or the guests say which parts they will come to.
   - **T1** ✅ (2026-12-03) "Day timetable" in the Event panel: up to six parts with a name, time, place and map link, kept in time order, with one-tap suggestions (church ceremony, civil registration, photos, reception); stored in the plan (`S.event.parts`, `js/timetable.js`). The cards list the parts instead of the start time and venue. Map links are checked like the event's (`okMapUrl`); T3 must show guests only valid ones.
   - **T2** ✅ (2026-12-03, waiting for the owner to run it) migration `015_timetable.sql`: the timetable is read from the saved plan (no new event column), `rsvp_get` returns a cleaned copy (`supra_parts`) and who decides (`partsWho`); `invites.parts` holds the parts a household is invited to (null = all); SQL tests `tests/sql/120_timetable_test.sql`; the mock mirrors it; privacy page updated.
@@ -93,8 +102,7 @@ New features (owner's ideas, 2026-11-26; propose a PR split before starting):
   - **T4** ✅ (2026-12-03) "Who goes where" in the Event panel's timetable: everyone to every part (default) or "we choose". When the couple choose: an "Invited to" box per part in the invitation form, and a "Who goes where" table in the Invitations tab (one row per household, a button per column for everyone or no one); saved in `invites.parts` (all ticked = null, so later parts are included); each household's card lists only its parts. Nothing about parts is sent while guests decide.
   - **T5** ✅ (2026-12-03, migration `016_answer_parts.sql` waiting for the owner to run it) "the guests choose": when guests decide and the day has two or more parts, the RSVP page asks each person coming (and each extra guest) which parts, all ticked at first; an answer lists parts only when someone left one out (no list = the whole day, including parts added later). The server keeps them (`supra_rsvp_clean`) and checks a guest's picks against the household's parts, at least one when coming (`supra_answer_parts` in `rsvp_answer`). The Invitations tab counts who is coming to each part.
 
-Needs owner input first:
-- **E1** bank checkout.
+Pages:
 - **E2** ✅ (2026-12-07, draft for the owner to check) terms page `/terms` (en/ka, plain words; keys `trm*`): account, guest list, links, plans and prices, paying and refunds (14 days, before the wedding), what happens when a pass ends, what's not allowed, availability (30 days' notice before closing), responsibility, closing an account, changes (14 days' notice), Georgian law. Who runs Supra comes from `config.js` `operator`. Linked from every page footer and from the sign-up form.
 
 ## 1. Architecture findings

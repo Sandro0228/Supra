@@ -141,7 +141,12 @@ function reviewBox() {
 }
 // Marks names added or declined on the server; the family page shows it.
 async function famMark(ids, status) {
-  const { error } = await appState.SB.from('family_names').update({ status }).in('id', ids);
+  // in batches: every id goes into the address, which a few hundred would make too long for the server
+  let error = null;
+  for (let i = 0; i < ids.length && !error; i += 100)
+    ({ error } = await appState.SB.from('family_names')
+      .update({ status })
+      .in('id', ids.slice(i, i + 100)));
   if (error) {
     logSafe('fammark', error);
     return false;

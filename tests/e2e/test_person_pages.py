@@ -44,9 +44,9 @@ def household_with_a_partial_answer_is_asked_the_rest(pw, base):
 @test
 def a_plus_one_page_shows_they_are_on_the_list(pw, base):
     c, p = rsvp(pw, base, inv=invite(answer=ANS))
-    assert own(p, 'x:0').inner_text().startswith('Nika Beridze')
-    p.click('[data-oget="x:0"]')
-    url = own(p, 'x:0').locator('input').input_value()
+    assert own(p, 'x:Nika Beridze').inner_text().startswith('Nika Beridze')
+    p.click('[data-oget="x:Nika Beridze"]')
+    url = own(p, 'x:Nika Beridze').locator('input').input_value()
     p.goto(url); p.wait_for_selector('#rdone')
     assert p.inner_text('#rdoneh') == 'Nika Beridze'
     txt = p.inner_text('#rdone')
@@ -72,4 +72,20 @@ def a_turned_off_link_says_so(pw, base):
     p.click('[data-oget="m:g09"]')
     assert own(p, 'm:g09').locator('.gerr').inner_text() == 'The couple turned this link off.'
     assert own(p, 'm:g09').locator('[data-oget]').is_visible(), 'they can ask again'
+    c.close()
+
+@test
+def a_plus_ones_link_stays_with_them_when_the_answer_changes(pw, base):
+    # Q1: links were kept by the plus-one's place in the list, so removing the first showed their link under the next
+    two = dict(ANS, extras=[{'name': 'Nika Beridze', 'meal': 'meat'}, {'name': 'Mari Beridze', 'meal': ''}])
+    c, p = rsvp(pw, base, inv=invite(answer=two, extra_allowed=2))
+    p.click('[data-oget="x:Nika Beridze"]')
+    nika = own(p, 'x:Nika Beridze').locator('input').input_value()
+    p.click('[data-rchange]'); p.wait_for_selector('#rform')
+    p.click('[data-xdel="0"]'); p.click('.rsend'); p.wait_for_selector('#rdone')
+    assert own(p, 'x:Nika Beridze').count() == 0
+    mari = own(p, 'x:Mari Beridze')
+    assert mari.inner_text().startswith('Mari Beridze') and mari.locator('input').count() == 0, 'Nika\'s link is not shown under Mari'
+    assert nika not in p.content()
+    assert not c.errors, c.errors
     c.close()
