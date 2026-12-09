@@ -1020,6 +1020,14 @@
     const packs = featuresOf(w.ev).packs;
     return { data: packs === 'all' || (packs || []).includes(pack) ? design : null, error: null };
   }
+  // migration 028 (X2c): the animated invitation on invitation links (not the find-my-seat page) on Pro
+  function pageIntro(args) {
+    window.__mockCalls.push(['page_intro', args]);
+    if (cfg().introFail) return { data: null, error: { message: 'network' } };
+    const w = photoWho(args.p_token); // no device key: household and person links only
+    if (!w || w.ev.data?.event?.introOff === true || !featuresOf(w.ev).animated) return { data: null, error: null };
+    return { data: 'dawn', error: null };
+  }
   function albumInfo(args) {
     window.__mockCalls.push(['album_info', args]);
     const w = photoWho(args.p_token, ALBUM_VIEW);
@@ -1184,6 +1192,7 @@
           }
           if (fn === 'album_info') return albumInfo(args);
           if (fn === 'page_look') return pageLook(args);
+          if (fn === 'page_intro') return pageIntro(args);
           if (fn === 'person_link') return personLink(args);
           if (fn === 'look_set') return lookSet(args);
           // migration 021: a new link for the same person

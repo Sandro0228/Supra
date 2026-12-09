@@ -105,9 +105,11 @@ function paywall(why) {
       ? ['extend']
       : why === 'room'
         ? ['more2', 'more4']
-        : why === 'pack'
-          ? [now < PLAN_ORDER.standard ? 'standard' : '', 'pack', now < PLAN_ORDER.pro ? 'pro' : ''].filter(Boolean)
-          : ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
+        : why === 'intro'
+          ? ['pro'].filter(k => now < PLAN_ORDER[k])
+          : why === 'pack'
+            ? [now < PLAN_ORDER.standard ? 'standard' : '', 'pack', now < PLAN_ORDER.pro ? 'pro' : ''].filter(Boolean)
+            : ['standard', 'pro'].filter(k => now < PLAN_ORDER[k]).concat(['photos']);
   const rec = why === 'photos' ? 'photos' : cards[0];
   const title = {
     info: 'plTitleInfo',
@@ -119,7 +121,8 @@ function paywall(why) {
     photos: 'plTitlePhotos',
     keep: 'plTitleKeep',
     room: 'plTitleRoom',
-    pack: 'plTitlePack'
+    pack: 'plTitlePack',
+    intro: 'plTitleIntro'
   }[why];
   const reason = {
     limit: 'plWhyLimit',
@@ -133,7 +136,8 @@ function paywall(why) {
     photos: 'plWhyPhotos',
     keep: 'plWhyKeep',
     room: 'plWhyRoom',
-    pack: now < PLAN_ORDER.standard ? 'plWhyPackFree' : 'plWhyPack'
+    pack: now < PLAN_ORDER.standard ? 'plWhyPackFree' : 'plWhyPack',
+    intro: 'plWhyIntro'
   }[why];
   const vars = { max: guestLimit(), name: pack ? t('pack_' + pack.id) : '' };
   modal(`<h2>${esc(t(title || 'plTitle', vars))}</h2>
