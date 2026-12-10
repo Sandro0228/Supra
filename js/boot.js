@@ -1,3 +1,4 @@
+import { payReturn } from './pay.js';
 import { planLook } from './pagelook.js';
 import {
   $,
@@ -404,6 +405,8 @@ async function boot() {
     if (!appState.readOnly && !appState.conflict) placeCards();
   }
   if (appState.MODE === 'edit' && !appState.readOnly) {
+    // E1c: back from the bank's page
+    if (qs.get('pay') && !appState.conflict) payReturn(qs);
     invRefresh();
     // G6d: names families sent show as "n new" in the Guests tab
     famLoad();

@@ -207,6 +207,9 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .account .acsec.danger{border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
 .account .acsec h2{font-size:24px;font-weight:500}.account h3{font-size:15px;font-weight:600;margin:0}
 .account .acsec p{margin:0}
+.account .tblwrap{overflow-x:auto}.paytbl{border-collapse:collapse;width:100%;font-size:14px}.paytbl th,.paytbl td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}.paytbl th{font-weight:600;color:var(--muted);font-size:13px}.paytbl .num{text-align:right;white-space:nowrap}
+/* a phone: each payment as a small block (what and amount, the wedding, the date and its state) */
+@media (max-width:600px){.paytbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.paytbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}.paytbl td{border:0;padding:0}.paytbl td:nth-child(3){grid-area:1/1;font-weight:600}.paytbl td:nth-child(4){grid-area:1/2}.paytbl td:nth-child(2){grid-area:2/1/3/3;color:var(--muted)}.paytbl td:nth-child(1){grid-area:3/1;color:var(--muted)}.paytbl td:nth-child(5){grid-area:3/2;text-align:right}}
 .acform{display:grid;gap:10px;max-width:420px}
 .account .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .account a{color:var(--accent)}.account a.btn{color:var(--ink)}

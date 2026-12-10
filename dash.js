@@ -926,14 +926,19 @@
   const AC = { data: null, loading: false, err: false, pwErr: '', pwOk: false, delOpen: false, delErr: '' };
   async function loadAccount() {
     AC.loading = true;
-    const [ev, pl] = await Promise.all([
+    const [ev, pl, po] = await Promise.all([
       SB.from('events').select('id,name,deleted_at'),
-      SB.from('entitlements').select('kind,event_id,status,starts_at,ends_at,qty,item')
+      SB.from('entitlements').select('kind,event_id,status,starts_at,ends_at,qty,item'),
+      // E1d: payments through the bank (migration 030); null before it ran
+      SB.from('payment_orders')
+        .select('id,event_id,kind,qty,item,amount_gel,status,created_at,paid_at')
+        .in('status', ['paid', 'refunded'])
+        .order('created_at', { ascending: false })
     ]);
     AC.loading = false;
     if (A.state !== 'authenticated') return;
     AC.err = !!ev.error;
-    AC.data = { events: ev.data || [], plans: pl.error ? null : pl.data || [] };
+    AC.data = { events: ev.data || [], plans: pl.error ? null : pl.data || [], pays: po.error ? null : po.data || [] };
     render();
   }
   const fmtDay = iso => fmtDate(String(iso || '').slice(0, 10));
@@ -969,6 +974,34 @@
       ${rows.length ? `<ul class="aclist" role="list">${rows.join('')}</ul>` : `<p class="small">${esc(t('acNoPlans'))}</p>`}
       <p><a href="/pricing">${esc(t('lpPricing'))}</a></p></section>`;
   }
+  // E1d: payments made through the bank, newest first: date, wedding, what, amount, paid or refunded
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function paysList() {
+    const P = AC.data.pays;
+    if (!P || !P.length) return '';
+    const name = id => (AC.data.events.find(e => e.id === id) || {}).name;
+    const what = x =>
+      x.kind === 'standard'
+        ? t('dPlanStd')
+        : x.kind === 'pro_event'
+          ? Number(x.amount_gel) < 99
+            ? t('acPayUp')
+            : t('dPlanPro')
+          : x.kind === 'photos'
+            ? t('acPayPhotos')
+            : x.kind === 'photos_more'
+              ? t('acPayMore', { n: num(x.qty || 0) })
+              : x.kind === 'photos_extend'
+                ? t('acPayKeep')
+                : t('acPack', { name: L.en['pack_' + x.item] ? t('pack_' + x.item) : x.item || '' });
+    const rows = P.map(
+      x =>
+        `<tr><td>${esc(fmtDay(x.paid_at || x.created_at))}</td><td>${esc(x.event_id ? name(x.event_id) || '—' : t('acPayGone'))}</td><td>${esc(cap(what(x)))}</td><td class="num">${esc(t('acPayGel', { p: Number(x.amount_gel).toFixed(Number(x.amount_gel) % 1 ? 2 : 0) }))}</td><td>${esc(t(x.status === 'refunded' ? 'acPayRefunded' : 'acPayPaid'))}</td></tr>`
+    ).join('');
+    return `<section class="acsec" aria-labelledby="ac-pays"><h2 id="ac-pays">${esc(t('acPays'))}</h2>
+      <div class="tblwrap"><table class="paytbl"><thead><tr><th scope="col">${esc(t('acPayDate'))}</th><th scope="col">${esc(t('acPayEvent'))}</th><th scope="col">${esc(t('acPayWhat'))}</th><th scope="col" class="num">${esc(t('acPayAmount'))}</th><th scope="col">${esc(t('acPayStatus'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small">${esc(t('acPayHint'))}</p></section>`;
+  }
   function renderAccount() {
     if (!AC.data && !AC.loading) loadAccount();
     const email = A.session.user.email || '';
@@ -985,6 +1018,7 @@
       <div class="row"><button type="button" class="btn" data-acglobal>${esc(t('acSignOutAll'))}</button><span class="small">${esc(t('acSignOutAllHint'))}</span></div>
     </section>
     ${plansList()}
+    ${paysList()}
     <section class="acsec" aria-labelledby="ac-data"><h2 id="ac-data">${esc(t('acData'))}</h2>
       <p class="small">${esc(t('acExportHint'))}</p>
       <div class="row"><button type="button" class="btn" data-acexport>${esc(t('acExport'))}</button><a href="/privacy">${esc(t('acPrivacy'))}</a></div>
@@ -1017,13 +1051,14 @@
     (AC.pwErr ? $('#pw1') : $('#pwform [type=submit]'))?.focus();
   }
   async function exportAll() {
-    const [ev, inv, log, pl, fl, fn] = await Promise.all([
+    const [ev, inv, log, pl, fl, fn, po] = await Promise.all([
       SB.from('events').select('*'),
       SB.from('invites').select('*'),
       SB.from('invite_log').select('*'),
       SB.from('entitlements').select('*'),
       SB.from('family_links').select('*'),
-      SB.from('family_names').select('*')
+      SB.from('family_names').select('*'),
+      SB.from('payment_orders').select('*')
     ]);
     if (ev.error) {
       toast(t('dErr'));
@@ -1037,7 +1072,8 @@
       invitation_changes: log.data || [],
       plans: pl.data || [],
       family_links: fl.data || [],
-      family_names: fn.data || []
+      family_names: fn.data || [],
+      payments: po.error ? [] : po.data || []
     };
     const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })),
       a = document.createElement('a');
@@ -1384,7 +1420,11 @@
       const ev = D.trash.find(x => x.id === d.restore);
       const { error } = await SB.rpc('restore_event', { p_event: d.restore });
       if (error) {
-        toast(t('dErr'));
+        // 029: one free wedding per account, also out of the trash
+        const fe = /free event used/i.test(error.message || '')
+          ? (D.events || []).find(x => planOf(x) === 'free' && !isSample(x))
+          : null;
+        toast(fe ? t('dFreeRestore', { name: ev?.name || '—', free: fe.name || '—' }) : t('dErr'));
         b.disabled = false;
         return;
       }

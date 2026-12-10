@@ -91,7 +91,7 @@ jobs:
         with:
           node-version: '22'
       - name: Check formatting
-        run: npx --yes prettier@3.3.3 --check js/*.js dash.js i18n.js names.js brand.js config.js eslint.config.js tests/e2e/mock-supabase.js supabase/functions/purge-photos/purge.js supabase/functions/album-photos/album.js
+        run: npx --yes prettier@3.3.3 --check js/*.js dash.js i18n.js names.js brand.js config.js eslint.config.js tests/e2e/mock-supabase.js supabase/functions/purge-photos/purge.js supabase/functions/album-photos/album.js supabase/functions/_shared/pay.js
 
   lint:
     name: ESLint
@@ -103,4 +103,4 @@ jobs:
         with:
           node-version: '22'
       - name: Look for likely bugs (eslint.config.js)
-        run: npx --yes eslint@10.16.0 js/*.js dash.js i18n.js names.js brand.js config.js tests/e2e/mock-supabase.js supabase/functions/purge-photos/purge.js supabase/functions/album-photos/album.js
+        run: npx --yes eslint@10.16.0 js/*.js dash.js i18n.js names.js brand.js config.js tests/e2e/mock-supabase.js supabase/functions/purge-photos/purge.js supabase/functions/album-photos/album.js supabase/functions/_shared/pay.js

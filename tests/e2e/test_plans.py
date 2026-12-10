@@ -151,3 +151,19 @@ def pricing_page_shows_each_design_pack_with_its_cards(pw, base):
     p.wait_for_function("[...document.querySelectorAll('.pkcards img')].every(i => i.complete && i.naturalWidth > 0)")
     assert not c.errors, c.errors
     c.close()
+
+@test
+def prices_on_the_server_match_the_pages(pw, base):
+    # E1a: migration 030's supra_price is what the bank charges; the pages show js/access.js and js/packs.js
+    import os, re
+    root = os.path.join(os.path.dirname(__file__), '..', '..')
+    sql = open(os.path.join(root, 'supabase', '030_payment_orders.sql'), encoding='utf-8').read()
+    js = open(os.path.join(root, 'js', 'access.js'), encoding='utf-8').read() + open(os.path.join(root, 'js', 'packs.js'), encoding='utf-8').read()
+    body = sql[sql.index('function public.supra_price('):sql.index('function public.supra_upgrade_price(')]
+    server = {k: int(v) for k, v in re.findall(r"when '(\w+)' then (\d+)", body)}
+    server.update({'more%s' % q[0]: int(v) for q, v in re.findall(r"when ((?:2|4)000) then (\d+)", body)})
+    page = {k: int(v) for k, v in re.findall(r'\b([A-Z0-9]+)_PRICE\s*=\s*(\d+)', js)}
+    pairs = {'standard': 'STANDARD', 'pro_event': 'PRO', 'photos': 'PHOTOS', 'photos_extend': 'EXTEND',
+             'design_pack': 'PACK', 'more2': 'MORE2', 'more4': 'MORE4'}
+    for k, c in pairs.items():
+        assert server.get(k) == page.get(c), (k, server.get(k), c, page.get(c))
