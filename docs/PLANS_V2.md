@@ -259,7 +259,7 @@ Plans first, because everything else depends on them.
     not turned off by the couple); the couple's switch in the Invitations tab, a lock with Pro's price below Pro;
     "coming soon" off the pricing page.
 
-Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1); everything above works with
+Payment stays manual (granting plans in the SQL editor) until the bank checkout (E1, designed in `docs/PAYMENTS.md`); everything above works with
 manual grants.
 
 ## 7. Decided (owner, 2026-12-07)
@@ -272,6 +272,8 @@ manual grants.
    raise a guest's limit).
 6. Email service: Claude's suggestion, chosen at launch (section 8).
 7. Supabase Pro, the domain and the email service at launch, after testing with friends (section 8).
+8. (2026-12-09) A wedding on Standard moves to Pro for the 20 ₾ difference (granted as `pro_event` with 20 ₾; until
+   the bank checkout, by hand: `supra_grant(event, 'pro_event', 'grant', '<ref>', 20)`).
 
 Still to confirm: "+2,000 photos 29 ₾ and +4,000 photos 49 ₾" is how the owner's spoken numbers were read; the
 per-guest limits (200, 60 an hour) are Claude's suggestion.
