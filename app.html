@@ -749,7 +749,9 @@ p.err,span.err{color:var(--danger);font-size:13px;margin:0}p.err:empty{display:n
 .pttop .linkbtn{min-height:44px;padding:0 4px;color:var(--muted)}
 .ptbtns{display:flex;gap:8px;justify-content:flex-end}
 .ptbtns .btn{min-height:44px}
-#hint .ptgo{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap;min-height:32px}
+#hint>span{flex:1 1 auto;min-width:0}
+@media (max-width:900px){#hint{flex-wrap:wrap}#hint>span{flex:1 1 calc(100% - 60px)}#hint .ptgo{order:3;flex:1 1 100%;min-height:44px;padding:0}}
+#hint .ptgo{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;line-height:1.3;opacity:1;border-radius:6px;min-width:0;flex:0 1 auto;text-align:left}
 @media (prefers-reduced-motion:no-preference){.ptcard{transition:top .25s ease,left .25s ease}.ptring{transition:all .25s ease}}
 </style>
 </head>
