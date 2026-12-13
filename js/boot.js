@@ -16,7 +16,7 @@ import {
   setDocLang
 } from './core.js';
 import { CFG, makeHosts, normalize, toast } from './state.js';
-import { autoArrange, resolveOverlaps } from './layout.js';
+import { applyArrangement, arrangeDefaults, autoArrange, resolveOverlaps } from './layout.js';
 import { hintSeen, logSafe, portraitLook, shareInfo } from './panels.js';
 import { isPhone, renderAll, renderPlan } from './actions.js';
 import { placeCards, savePlan } from './files.js';
@@ -61,10 +61,26 @@ function emptyPlan(row) {
     venue: [{ id: uid(), type: 'dance', label: '', w: 300, h: 180 }],
     tables: [
       { id: uid(), name: 'Head table', shape: 'head', deco: 'flowers', seats: [null, ...hosts.map(h => h.id), null] },
-      { id: uid(), name: 'Table 1', shape: 'rect', deco: 'mixed', seats: Array(10).fill(null) },
-      { id: uid(), name: 'Table 2', shape: 'round', deco: 'flowers', seats: Array(8).fill(null) }
+      ...startTables(row)
     ]
   };
+}
+/* O1: the welcome asked about how many guests (row.data.event.expect): that many tables of ten, long and round in
+   turn, arranged on open. Without an answer, the two tables every new plan had before. */
+function startTables(row) {
+  const expect = Math.min(300, Math.max(0, +(row.data && row.data.event && row.data.event.expect) || 0));
+  if (!expect)
+    return [
+      { id: uid(), name: 'Table 1', shape: 'rect', deco: 'mixed', seats: Array(10).fill(null) },
+      { id: uid(), name: 'Table 2', shape: 'round', deco: 'flowers', seats: Array(8).fill(null) }
+    ];
+  return Array.from({ length: Math.ceil(expect / 10) }, (_, i) => ({
+    id: uid(),
+    name: 'Table ' + (i + 1),
+    shape: i % 2 ? 'round' : 'rect',
+    deco: ['mixed', 'flowers', 'greenery'][i % 3],
+    seats: Array(10).fill(null)
+  }));
 }
 /* Turns the sanitized public layout into a drawable plan. Taken seats show the guest's drawing, never their name. */
 function fromPublic(d) {
@@ -361,7 +377,9 @@ async function boot() {
   appState.hintOpen = !hintSeen();
   // The guest page shows its search box at once; results wait for the drawings (guestSearch). The planner waits here.
   if (appState.MODE === 'edit') await allImages;
-  if (appState.S.tables.some(x => x.x === undefined)) autoArrange();
+  // O1: a new hall of many tables (the welcome's guest count) gets the Arrange grid, the dance floor beside it
+  if (appState.S.tables.some(x => x.x === undefined))
+    appState.S.tables.length > 3 ? applyArrangement(arrangeDefaults()) : autoArrange();
   resolveOverlaps();
   // /edit/<id>?panel=guests opens the planner on that panel (used by the next-step buttons on "Your events")
   if (appState.MODE === 'edit') appState.view = storedView();
