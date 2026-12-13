@@ -3,9 +3,9 @@
 This document is updated as work lands. Section 0 is the current status and the backlog; the rest is the original
 plan, findings and risk register.
 
-## 0. Status and what's next (2026-12-10)
+## 0. Status and what's next (2026-12-13)
 
-The product is built: everything in Plans v2 (`docs/PLANS_V2.md`) has landed, migrations `schema.sql` and `002`–`030`
+The product is built: everything in Plans v2 (`docs/PLANS_V2.md`) has landed, migrations `schema.sql` and `002`–`032`
 have all been run in Supabase, and 486 browser tests and the SQL tests pass in CI (Chromium, Firefox, WebKit). The
 agreed order from here: make it solid, test it (the owner, then friends), then launch (`docs/PLANS_V2.md` section 8).
 
@@ -13,11 +13,13 @@ agreed order from here: make it solid, test it (the owner, then friends), then l
 - **Q1** ✅ (2026-12-09) **bug hunt before testing with friends**: plus-ones' keys on the invitation page, hiding and marking more than 100 photos or family names at once (batched), the guests' album after its links expire, and a second free wedding restored from the trash (migration `029`).
 - **Q2** ✅ (2026-12-09) **a test guide for the owner** (`docs/TESTING.md`, `tools/test_project.py`): a checklist to try every plan on a separate test Supabase project (never the live one): a wedding on each plan granted in the SQL editor, the guest links on a phone, photos on a pretend wedding day. Reused for friends.
 - **E1 bank checkout** ✅ built, switched off (2026-12-10; design `docs/PAYMENTS.md`): E1a orders and the server's prices (migration `030`, run), E1b the Edge Functions `checkout` and `bank-callback` with Bank of Georgia (`supabase/functions/_shared/pay.js`), E1c Pay buttons in the plans panel and the way back from the bank (`js/pay.js`), E1d payments on the Account page, pricing, terms and privacy. Standard → Pro costs the 20 ₾ difference (owner, 2026-12-09). **Switching on** waits for the merchant account (below): deploy both functions (`bank-callback` with `--no-verify-jwt`), set their secrets, pay 1 ₾ in the bank's test environment (check the receipt's amount and currency fields), then `payments: true` in `config.js`. Open: whether packs bought before Pro count towards the upgrade (suggested no); an accountant on invoices and VAT.
+- **Q3** ✅ (2026-12-13) **found while setting up the test project**: newer Supabase projects don't give new tables to signed-in users, so `events` needed its own grant (migration `031`; the live project already had it). The owner chose to test on the live project instead, with **testing mode** (migration `032`, on): every wedding of every account has Pro and the photo wall, without granting anything. A presentation of every feature was made for the owner.
 
 ### Waiting on the owner
 - `supportEmail` in `config.js` (how to buy a plan until online payment exists), and `operator` (who runs Supra and from where, for the privacy page and the terms).
 - pg_cron schedules for `supra_purge_trash()`, `supra_purge_rsvp_contacts()`, `supra_purge_family_names()` and the daily call to the `purge-photos` Edge Function (with `x-purge-secret`); deploy `purge-photos` and `album-photos` (`--no-verify-jwt`).
 - A Bank of Georgia (suggested) or TBC merchant account with test credentials, Apple Pay and Google Pay (E1); then the secrets `PAY_BANK`, `BOG_CLIENT_ID`, `BOG_CLIENT_SECRET`, `BOG_PUBLIC_KEY`, `SITE_URL` (`supabase secrets set`, never in code or chat).
+- **Before launch: turn testing mode off** (`update public.supra_settings set value = 'false' where key = 'all_features';` in the SQL editor), or every wedding stays free with every feature.
 - At launch, after testing with friends: the Supabase Pro plan (needed for photo storage), the domain and an email service (`docs/PLANS_V2.md` section 8).
 
 ### Later
