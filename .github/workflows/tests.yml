@@ -1,31 +1,38 @@
-# Runs on every pull request and on main: the browser tests in Chromium, Firefox and WebKit (Safari's engine),
-# the database tests against a scratch Postgres, the Prettier check and ESLint. Nothing here touches the live Supabase:
-# the browser tests use tests/e2e/mock-supabase.js, the SQL tests a throwaway Postgres service.
+# Pull requests run the browser tests in Chromium and WebKit (Safari's engine, which every iPhone browser uses), each
+# split over three machines, plus the database tests against a scratch Postgres, the Prettier check and ESLint.
+# Pushes to main and a nightly run add Firefox, so a Firefox-only break shows within a day without holding up merges.
+# Branch protection requires "Browser tests", which passes only when every shard did. Nothing here touches the live
+# Supabase: the browser tests use tests/e2e/mock-supabase.js, the SQL tests a throwaway Postgres service.
 name: Tests
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '30 1 * * *' # 05:30 in Tbilisi
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   browser:
-    name: Browser tests (${{ matrix.browser }})
+    name: Browser tests (${{ matrix.browser }} ${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium","webkit"]' || '["chromium","firefox","webkit"]') }}
+        shard: [1, 2, 3]
     env:
       SUPRA_BROWSER: ${{ matrix.browser }}
+      SUPRA_SHARD: ${{ matrix.shard }}/3
       PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +55,16 @@ jobs:
           key: sheetjs-0.18.5
       - name: Run the browser tests
         run: python tests/e2e/run_all.py
+
+  browsers:
+    name: Browser tests
+    needs: browser
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        run: test "${{ needs.browser.result }}" = success
 
   database:
     name: Database tests
