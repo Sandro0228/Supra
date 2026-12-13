@@ -174,7 +174,7 @@ function renderTop() {
   const hn = $('#hint'),
     touch = matchMedia('(pointer:coarse)').matches;
   hn.hidden = !appState.hintOpen || (!!(appState.sel.kind || appState.panel) && isPhone());
-  hn.innerHTML = `<span>${esc(t(touch ? 'hintTouch' : 'hintPlan'))}</span><button type="button" data-act="hintok" aria-label="${esc(t('hintClose'))}">×</button>`;
+  hn.innerHTML = `<span>${esc(t(touch ? 'hintTouch' : 'hintPlan'))}</span><button type="button" class="ptgo" data-act="ptour">${esc(t('ptAgain'))}</button><button type="button" data-act="hintok" aria-label="${esc(t('hintClose'))}">×</button>`;
   $('#help').setAttribute('aria-expanded', !hn.hidden);
   $('#quickadd').setAttribute('aria-label', t('addToRoom'));
   $('#quickadd').classList.toggle('open', !!appState.layoutOpen);

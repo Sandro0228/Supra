@@ -34,7 +34,7 @@ def seed_script(session=True, cfg=None, events=None, extra='', invites=None, tou
                        share_status='published', show_layout=True)]
     return ("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.clear();"
             + ("localStorage.setItem('mocksess','1');" if session else "")
-            + ("" if tour else "localStorage.setItem('supra.tour','1');")  # O2: the first-run tour, only where a test asks
+            + ("" if tour else "localStorage.setItem('supra.tour','1');localStorage.setItem('supra.ptour','1');")  # O2: the first-run tour, only where a test asks
             + "localStorage.setItem('mockcfg',%s);localStorage.setItem('mockdb',%s);%s}" % (
                 json.dumps(json.dumps(cfg or {})), json.dumps(json.dumps({'events': events, 'invites': invites or []})), extra))
 
