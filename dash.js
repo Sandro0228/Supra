@@ -402,6 +402,8 @@
     t0.setHours(12, 0, 0, 0);
     return Math.round((new Date(String(d).slice(0, 10) + 'T12:00') - t0) / 864e5);
   };
+  /* O1: about how many guests; the planner sets out that many tables of ten (emptyPlan in js/boot.js). 0 = not sure. */
+  const SIZES = [0, 50, 100, 150, 200];
   function newPanel(first) {
     const today = new Date().toISOString().slice(0, 10);
     return `<form class="newp${first ? ' first' : ''}" id="nform" novalidate aria-labelledby="newh">
@@ -409,8 +411,12 @@
     <div class="newgrid">
       <label class="field"><span class="lbl">${esc(t('eventName'))}</span><input class="inp" id="nname" value="${esc(D.name)}" placeholder="${esc(t('dNamePh'))}" ${D.nerr ? 'aria-invalid="true" aria-describedby="nerr"' : ''}></label>
       <label class="field"><span class="lbl">${esc(t('date'))}</span><input class="inp" id="ndate" type="date" min="${today}" value="${esc(D.date)}" aria-describedby="ndate-txt"><span class="small" id="ndate-txt">${esc(fmtDate(D.date))}</span></label>
-      <button class="btn primary" type="submit">${esc(t('dCreate'))}</button>
     </div>
+    <fieldset class="nsize" aria-describedby="nsize-hint"><legend class="lbl">${esc(t('dSizeQ'))}</legend>
+      <div class="nsizes">${SIZES.map(n => `<label class="nsz"><input type="radio" name="nsize" value="${n}"${D.size === n ? ' checked' : ''}><span>${esc(t('dSize' + n))}</span></label>`).join('')}</div>
+      <span class="small" id="nsize-hint">${esc(t('dSizeHint'))}</span>
+    </fieldset>
+    <div class="newgo"><button class="btn primary" type="submit">${esc(t(first ? 'dCreateFirst' : 'dCreate'))}</button></div>
     ${D.nerr ? `<p class="msg err" id="nerr" role="alert">${esc(D.nerr)}</p>` : ''}
     <div class="newfoot">
       <div class="filepick"><input type="file" id="nfile" class="fileinput" accept=".json,application/json" aria-label="${esc(t('dImport'))}" aria-describedby="nfilehint"><label for="nfile" class="linkish" id="nfile-btn" aria-hidden="true">${esc(t('dImportOpen'))}</label><span class="small fname" id="nfile-name" aria-live="polite"></span></div>
@@ -1211,7 +1217,9 @@
         return;
       }
       D.nerr = '';
-      create({ name, type: 'wedding', event_date: D.date || null });
+      const f = { name, type: 'wedding', event_date: D.date || null };
+      if (D.size) f.data = { event: { expect: D.size } };
+      create(f);
     }
   });
   document.addEventListener('input', e => {
@@ -1222,6 +1230,7 @@
       e.target.removeAttribute('aria-describedby');
       $('#fverr')?.remove();
     }
+    if (e.target.name === 'nsize') D.size = +e.target.value;
     if (e.target.id === 'nname') {
       D.name = e.target.value;
       if (D.nerr) {
