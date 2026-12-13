@@ -175,6 +175,33 @@ window.SUPRA_I18N = {
     'dYour': 'Your events',
     'dFirstH': 'Welcome! Let’s set up your wedding',
     'dFirstP': 'Three quick answers and your hall is ready. You can change everything later.',
+    'tourMenu': 'What Supra can do',
+    'tourStep': '{n} of {total}',
+    'tourNext': 'Next',
+    'tourBack': 'Back',
+    'tourSkip': 'Skip',
+    'tourClose': 'Close',
+    'tourGo': 'Set up my wedding',
+    'tourGoNew': 'Make a new wedding',
+    'tourSample': 'Try the sample wedding',
+    'tour1H': 'Draw your hall as it really is',
+    'tour1P':
+      'Tables, the stage, the bar and the dance floor, seen from above. Big weddings stay fast, on a phone too.',
+    'tour2H': 'Every guest becomes a character',
+    'tour2P':
+      'Paste a list straight from WhatsApp, import Excel or your phone’s contacts, or ask each family to send their names. Supra draws everyone and suggests groups.',
+    'tour3H': 'Invite, and hear back',
+    'tour3P':
+      'One link per household. Replies, meals and plus-ones come straight into your plan. Design invitation cards in Georgian styles and print them with QR codes.',
+    'tour4H': 'Every guest finds their seat',
+    'tour4P':
+      'One link or QR code: guests type their name and see their table, with what’s next on the day. They never see anyone’s meals or notes.',
+    'tour5H': 'The day itself, in photos',
+    'tour5P':
+      'Guests add photos from their phones into one album, with no app. Afterwards you keep them all, and can share the album with everyone.',
+    'tour6H': 'Ready when you are',
+    'tour6P':
+      'Start with your names, the date and about how many guests: your hall is set out in seconds. Or look around the sample wedding first.',
     'dSizeQ': 'About how many guests?',
     'dSizeHint': 'We’ll set out tables of ten. Move, change or remove them any time.',
     'dSize0': 'Not sure yet',
@@ -1965,6 +1992,32 @@ window.SUPRA_I18N = {
     'dYour': 'შენი ღონისძიებები',
     'dFirstH': 'მოგესალმები! მოდი, ქორწილი მოვამზადოთ',
     'dFirstP': 'სამი სწრაფი პასუხი და დარბაზი მზად იქნება. ყველაფრის შეცვლა მერეც შეგიძლია.',
+    'tourMenu': 'რისი გაკეთება შეუძლია Supra-ს',
+    'tourStep': '{n} / {total}',
+    'tourNext': 'შემდეგი',
+    'tourBack': 'უკან',
+    'tourSkip': 'გამოტოვება',
+    'tourClose': 'დახურვა',
+    'tourGo': 'ჩემი ქორწილის მომზადება',
+    'tourGoNew': 'ახალი ქორწილის შექმნა',
+    'tourSample': 'ქორწილის ნიმუშის ნახვა',
+    'tour1H': 'დახატე დარბაზი ისე, როგორიც სინამდვილეშია',
+    'tour1P': 'მაგიდები, სცენა, ბარი და საცეკვაო მოედანი ზემოდან. დიდი ქორწილებიც სწრაფად მუშაობს, ტელეფონზეც.',
+    'tour2H': 'ყოველი სტუმარი პერსონაჟი ხდება',
+    'tour2P':
+      'ჩასვი სია პირდაპირ WhatsApp-იდან, შემოიტანე Excel ან ტელეფონის კონტაქტები, ან სთხოვე ოჯახებს, თავად გამოგიგზავნონ სახელები. Supra ყველას დახატავს და ჯგუფებსაც შემოგთავაზებს.',
+    'tour3H': 'დაპატიჟე და მიიღე პასუხები',
+    'tour3P':
+      'ერთი ბმული თითო ოჯახზე. პასუხები, კერძები და თანმხლები პირები პირდაპირ შენს გეგმაში ხვდება. შექმენი ქართული სტილის მოსაწვევი ბარათები და დაბეჭდე QR კოდებით.',
+    'tour4H': 'ყოველი სტუმარი თავის ადგილს პოულობს',
+    'tour4P':
+      'ერთი ბმული ან QR კოდი: სტუმარი სახელს წერს და თავის მაგიდას ხედავს, ქორწილის დღეს კი — რა ხდება შემდეგ. სხვების კერძებსა და შენიშვნებს ვერასდროს ხედავს.',
+    'tour5H': 'თავად დღე, ფოტოებში',
+    'tour5P':
+      'სტუმრები ტელეფონიდან ამატებენ ფოტოებს ერთ ალბომში, აპლიკაციის გარეშე. შემდეგ ყველა შენთან რჩება და ალბომის გაზიარებაც შეგიძლია.',
+    'tour6H': 'მზად ვართ, როცა შენ იქნები მზად',
+    'tour6P':
+      'დაიწყე სახელებით, თარიღითა და სტუმრების მიახლოებითი რაოდენობით: დარბაზი წამებში მომზადდება. ან ჯერ ქორწილის ნიმუში დაათვალიერე.',
     'dSizeQ': 'დაახლოებით რამდენი სტუმარი იქნება?',
     'dSizeHint': 'ათკაციან მაგიდებს დავდგამთ. მათი გადაადგილება, შეცვლა ან წაშლა ნებისმიერ დროს შეგიძლია.',
     'dSize0': 'ჯერ არ ვიცი',

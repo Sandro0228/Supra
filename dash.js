@@ -402,6 +402,94 @@
     t0.setHours(12, 0, 0, 0);
     return Math.round((new Date(String(d).slice(0, 10) + 'T12:00') - t0) / 864e5);
   };
+  /* O2: "What Supra can do", six screens in a modal dialog: shown once on first run (no weddings yet, localStorage
+     supra.tour unset) before the welcome, and from the account menu any time. Pictures are the landing page's and the
+     design packs' own files. The last screen leads to the welcome form (or the sample wedding). */
+  const TOUR = [
+    { k: 1, img: () => [`/landing/hall-${lang === 'ka' ? 'ka' : 'en'}.webp`] },
+    { k: 2, img: () => [`/landing/cards-${lang === 'ka' ? 'ka' : 'en'}.webp`] },
+    {
+      k: 3,
+      img: () =>
+        ['vineyard', 'rtveli', 'pomegranate'].map(d => `/art/packs/preview/${d}-${lang === 'ka' ? 'ka' : 'en'}.webp`)
+    },
+    { k: 4, img: () => [`/landing/phone-${lang === 'ka' ? 'ka' : 'en'}.webp`] },
+    { k: 5, img: () => ['/art/feast.webp'] },
+    { k: 6, img: () => [] }
+  ];
+  const TR = { i: 0 };
+  function tourSeen() {
+    try {
+      return !!localStorage.getItem('supra.tour');
+    } catch (x) {
+      return true;
+    }
+  }
+  function tourHtml() {
+    const s = TOUR[TR.i],
+      last = TR.i === TOUR.length - 1,
+      pics = s.img();
+    return `<div class="tourbox">
+    <div class="tourtop"><span class="small" id="tourn">${esc(t('tourStep', { n: TR.i + 1, total: TOUR.length }))}</span><button type="button" class="linkish" data-tour="close">${esc(t(last ? 'tourClose' : 'tourSkip'))}</button></div>
+    <div class="tourpic${pics.length > 1 ? ' many' : ''}${pics.length ? '' : ' none'}" aria-hidden="true">${pics.map(u => `<img src="${u}" alt="" onerror="this.remove()">`).join('')}</div>
+    <h2 id="tourh" tabindex="-1">${esc(t('tour' + s.k + 'H'))}</h2>
+    <p class="tourp">${esc(t('tour' + s.k + 'P'))}</p>
+    <div class="tourdots" aria-hidden="true">${TOUR.map((x, i) => `<span${i === TR.i ? ' class="on"' : ''}></span>`).join('')}</div>
+    <div class="tourbtns">${TR.i ? `<button type="button" class="btn" data-tour="back">${esc(t('tourBack'))}</button>` : ''}${
+      last
+        ? `${(D.events || []).some(isSample) ? '' : `<button type="button" class="btn" data-tour="sample">${esc(t('tourSample'))}</button>`}<button type="button" class="btn primary" data-tour="go">${esc(t((D.events || []).length ? 'tourGoNew' : 'tourGo'))}</button>`
+        : `<button type="button" class="btn primary" data-tour="next">${esc(t('tourNext'))}</button>`
+    }</div>
+  </div>`;
+  }
+  function tourDraw() {
+    const dlg = $('#tour');
+    if (!dlg) return;
+    dlg.innerHTML = tourHtml();
+    $('#tourh').focus();
+  }
+  function openTour() {
+    let dlg = $('#tour');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'tour';
+      dlg.className = 'tour';
+      dlg.setAttribute('aria-labelledby', 'tourh');
+      dlg.setAttribute('aria-describedby', 'tourn');
+      document.body.appendChild(dlg);
+      dlg.addEventListener('close', () => {
+        dlg.remove();
+        ($('#nname') || $('#acctbtn'))?.focus();
+      });
+      dlg.addEventListener('keydown', e => {
+        if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+        if (e.key === 'ArrowRight' && TR.i < TOUR.length - 1) TR.i++;
+        else if (e.key === 'ArrowLeft' && TR.i > 0) TR.i--;
+        else return;
+        e.preventDefault();
+        tourDraw();
+      });
+    }
+    try {
+      localStorage.setItem('supra.tour', '1');
+    } catch (x) {}
+    TR.i = 0;
+    dlg.innerHTML = tourHtml();
+    if (!dlg.open) dlg.showModal();
+    $('#tourh').focus();
+  }
+  async function tourAct(a) {
+    const dlg = $('#tour');
+    if (a === 'next') TR.i = Math.min(TOUR.length - 1, TR.i + 1);
+    if (a === 'back') TR.i = Math.max(0, TR.i - 1);
+    if (a === 'next' || a === 'back') return tourDraw();
+    if (a === 'go' && (D.events || []).length && !D.newOpen) {
+      D.newOpen = true;
+      render();
+    }
+    dlg?.close();
+    if (a === 'sample') await createSample();
+  }
   /* O1: about how many guests; the planner sets out that many tables of ten (emptyPlan in js/boot.js). 0 = not sure. */
   const SIZES = [0, 50, 100, 150, 200];
   function newPanel(first) {
@@ -444,6 +532,7 @@
   ${first || D.newOpen ? newPanel(first) : ''}
   <section aria-labelledby="yourh" class="yours">${list}</section>${D.trash.length ? trashSection() : ''}</div>`;
     showFeast();
+    if (first && !tourSeen() && !$('#tour')) openTour();
   }
   /* The top of "Your events": a greeting, the next wedding large, and the one next step for it. The feast painting
      (art/feast.webp, made from the Gemini prompt in docs) appears above it once the file exists. */
@@ -1324,6 +1413,15 @@
       const ae = document.activeElement?.id;
       render();
       ($('#' + ae) || $(`[data-lang="${lang}"]`))?.focus();
+      return;
+    }
+    if (b.dataset.tour) {
+      tourAct(b.dataset.tour);
+      return;
+    }
+    if (b.id === 'tourlink') {
+      setAcctMenu(false);
+      openTour();
       return;
     }
     if (b.id === 'acctbtn') {

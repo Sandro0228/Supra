@@ -27,13 +27,14 @@ def serve():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, 'http://127.0.0.1:%d' % srv.server_address[1]
 
-def seed_script(session=True, cfg=None, events=None, extra='', invites=None):
+def seed_script(session=True, cfg=None, events=None, extra='', invites=None, tour=False):
     if events is None:
         events = [dict(id='ev1', owner='u1', name=PLAN['event']['name'], slug='guestcode1', guest_page=True, data=PLAN,
                        public_data={}, lookup_mode='prefix', lookup_pin_hash=None, show_tablemates=False, updated_at='seed',
                        share_status='published', show_layout=True)]
     return ("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.clear();"
             + ("localStorage.setItem('mocksess','1');" if session else "")
+            + ("" if tour else "localStorage.setItem('supra.tour','1');")  # O2: the first-run tour, only where a test asks
             + "localStorage.setItem('mockcfg',%s);localStorage.setItem('mockdb',%s);%s}" % (
                 json.dumps(json.dumps(cfg or {})), json.dumps(json.dumps({'events': events, 'invites': invites or []})), extra))
 
