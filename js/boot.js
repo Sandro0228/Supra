@@ -417,8 +417,18 @@ async function boot() {
   }
   if (appState.MODE === 'edit' && appState.conflict) showConflict(appState.conflict);
   // O3: the guided tour, the first time the planner opens on this device (not over a save conflict or the cards)
-  else if (appState.MODE === 'edit' && !appState.readOnly && !ptourSeen() && qs.get('do') !== 'cards')
+  // O4: /edit/<id>?tour=1 (Help on "Your events") starts it again; the parameter is dropped
+  else if (
+    appState.MODE === 'edit' &&
+    !appState.readOnly &&
+    (!ptourSeen() || qs.get('tour') === '1') &&
+    qs.get('do') !== 'cards'
+  )
     requestAnimationFrame(() => startPlannerTour());
+  if (qs.has('tour')) {
+    qs.delete('tour');
+    history.replaceState(history.state, '', location.pathname + (qs.size ? '?' + qs : ''));
+  }
   // /edit/<id>?do=cards opens the place cards at once (the quick action on "Your events"), unless a save conflict
   // needs an answer first. The parameter is dropped so a reload doesn't open them again.
   if (appState.MODE === 'edit' && qs.get('do') === 'cards') {

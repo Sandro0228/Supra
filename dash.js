@@ -200,6 +200,12 @@
     $('#hdrstart').hidden = authed;
     // signed in: the account menu behind the initials button holds account, plans and sign out
     $('#acct').hidden = !authed;
+    // O4: Help, beside the theme switch: the overview, and the planner's tour on the next wedding (when there is one)
+    $('#help').hidden = !authed;
+    $('#helpbtn').setAttribute('aria-label', t('helpBtn'));
+    const ne = authed && D.events && D.events.length ? nextEvent(D.events) : null;
+    $('#helpplanner').hidden = !ne;
+    if (ne) $('#helpplanner').href = '/edit/' + ne.id + '?tour=1';
     const email = authed ? A.session.user.email || '' : '',
       init = (email.trim()[0] || '·').toUpperCase();
     $('#who').textContent = email;
@@ -1240,6 +1246,21 @@
     }
   });
   // The card's ⋯ menu closes without redrawing the list, so focus moving out of it (Tab, a click elsewhere) stays put.
+  function setHelp(open, focusButton) {
+    $('#helppop').hidden = !open;
+    $('#helpbtn').setAttribute('aria-expanded', String(open));
+    if (open) $('#helptour').focus();
+    else if (focusButton) $('#helpbtn').focus();
+  }
+  document.addEventListener('click', e => {
+    if (!$('#helppop')?.hidden && !e.target.closest('#help')) setHelp(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#helppop')?.hidden && e.target.closest('#help')) {
+      e.preventDefault();
+      setHelp(false, true);
+    }
+  });
   function closeMenu(focusButton) {
     const id = D.menuId;
     if (!id) return;
@@ -1417,6 +1438,15 @@
     }
     if (b.dataset.tour) {
       tourAct(b.dataset.tour);
+      return;
+    }
+    if (b.id === 'helpbtn') {
+      setHelp($('#helppop').hidden);
+      return;
+    }
+    if (b.id === 'helptour') {
+      setHelp(false);
+      openTour();
       return;
     }
     if (b.id === 'tourlink') {
