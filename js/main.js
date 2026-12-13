@@ -26,6 +26,7 @@ import './cards.js';
 import './packs.js';
 import './pagelook.js';
 import './intro.js';
+import './ptour.js';
 import './timetable.js';
 import './families.js';
 import './familypage.js';

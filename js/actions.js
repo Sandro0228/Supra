@@ -1,3 +1,4 @@
+import { startPlannerTour } from './ptour.js';
 import { payClick } from './pay.js';
 import {
   $,
@@ -722,6 +723,11 @@ function act(a) {
       }
       break;
     }
+    case 'ptour':
+      appState.hintOpen = false;
+      renderTop();
+      startPlannerTour();
+      break;
     case 'hintok':
       try {
         localStorage.setItem('supra.hint', '1');

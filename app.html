@@ -738,6 +738,22 @@ p.err,span.err{color:var(--danger);font-size:13px;margin:0}p.err:empty{display:n
 .invlog{list-style:none;margin:0;padding:0}
 .invlog li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
 .invlog li>.muted{margin-left:auto}
+
+/* O3: the planner's guided tour */
+.ptour{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden}
+.ptour::backdrop{background:transparent}
+.ptring{position:fixed;border-radius:14px;box-shadow:0 0 0 2px var(--gold),0 0 0 9999px rgba(20,14,18,.55);pointer-events:none}
+.ptcard{position:fixed;width:min(360px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border-radius:var(--r-panel,16px);padding:18px 18px 16px;display:grid;gap:10px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+.ptcard h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0;outline:none}
+.ptcard p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.pttop{display:flex;justify-content:space-between;align-items:center}
+.pttop .linkbtn{min-height:44px;padding:0 4px;color:var(--muted)}
+.ptbtns{display:flex;gap:8px;justify-content:flex-end}
+.ptbtns .btn{min-height:44px}
+#hint>span{flex:1 1 auto;min-width:0}
+@media (max-width:900px){#hint{flex-wrap:wrap}#hint>span{flex:1 1 calc(100% - 60px)}#hint .ptgo{order:3;flex:1 1 100%;min-height:44px;padding:0}}
+#hint .ptgo{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;line-height:1.3;opacity:1;border-radius:6px;min-width:0;flex:0 1 auto;text-align:left}
+@media (prefers-reduced-motion:no-preference){.ptcard{transition:top .25s ease,left .25s ease}.ptring{transition:all .25s ease}}
 </style>
 </head>
 <body>
