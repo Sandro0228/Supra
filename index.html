@@ -300,6 +300,26 @@ h2+.field{margin-top:4px}
 @media (max-width:420px){.seg .full{display:none}.seg .short{display:inline}}
 @media (max-width:420px){.newgrid{grid-template-columns:minmax(0,1fr)}}
 .newgrid .field{min-width:0}
+
+/* O2: "What Supra can do" */
+.tour{border:0;padding:0;border-radius:var(--r-panel,18px);background:var(--panel);color:var(--ink);width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 30px 80px -30px rgba(36,23,31,.5)}
+.tour::backdrop{background:rgba(20,14,18,.55)}
+.tourbox{display:grid;gap:14px;padding:clamp(18px,3vw,28px)}
+.tourtop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tourtop .linkish{min-height:44px;color:var(--muted);cursor:pointer}
+.tourpic{height:clamp(180px,34vh,300px);border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;gap:12px;overflow:hidden;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.tourpic img{max-width:100%;max-height:100%;object-fit:contain}
+.tourpic.many img{max-width:30%;box-shadow:0 10px 24px -12px rgba(36,23,31,.4)}
+.tourpic.none{height:auto;min-height:0;border:0;background:none}
+.tour h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,3.2vw,32px);margin:0;text-wrap:balance;outline:none}
+.tourp{margin:0;color:var(--muted);font-size:16px;line-height:1.5}
+.tourdots{display:flex;gap:6px;justify-content:center}
+.tourdots span{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tourdots span.on{background:var(--accent)}
+.tourbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.tourbtns .btn{min-height:44px}
+@media (prefers-reduced-motion:no-preference){.tour[open] .tourbox>*{animation:tourin .3s ease-out both}@keyframes tourin{from{opacity:0;transform:translateY(6px)}}}
+#acctmenu #tourlink{text-align:left}
 </style>
 </head>
 <body>
@@ -309,6 +329,7 @@ h2+.field{margin-top:4px}
     <div class="acctmenu" id="acctmenu" role="menu" hidden>
       <div class="acctwho"><span class="acctinit" aria-hidden="true"></span><span id="who"></span></div>
       <a role="menuitem" tabindex="-1" href="/" data-t="dYour"></a>
+      <button type="button" role="menuitem" tabindex="-1" id="tourlink" data-t="tourMenu"></button>
       <a role="menuitem" tabindex="-1" href="/account" id="acctlink" data-t="acTitleMenu"></a>
       <a role="menuitem" tabindex="-1" href="/pricing" data-t="acPlansMenu"></a>
       <button type="button" role="menuitem" tabindex="-1" id="signout"></button>
