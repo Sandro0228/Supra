@@ -361,3 +361,12 @@ def tab_names_fit_on_phones_in_both_languages(pw, base):
         assert min(p.evaluate("[...document.querySelectorAll('#nav button')].map(b => b.getBoundingClientRect().height)")) >= 44
         w = p.evaluate('document.documentElement.scrollWidth'); assert w <= vp[0], (vp, w)
         c.close()
+
+@test
+def the_edit_layout_button_stays_clear_of_the_plan_list_switch(pw, base):
+    for vp, lang in [(vp, lang) for vp in [(320, 568), (360, 740), (390, 844)] for lang in ('en', 'ka')]:
+        c, p = editor(pw, base, vp, has_touch=True, is_mobile=True, extra="localStorage.setItem('supra.lang','%s');" % lang)
+        a, b = p.evaluate("[document.querySelector('#quickadd .layouttgl').getBoundingClientRect().right, document.querySelector('#viewsw').getBoundingClientRect().left]")
+        assert a <= b, (vp, lang, a, b)
+        assert p.evaluate("document.querySelector('#quickadd .layouttgl').getBoundingClientRect().height") >= 44
+        c.close()

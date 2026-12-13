@@ -185,7 +185,8 @@ body.focus .bar{display:none}
   .morepop .seg{display:flex}.morepop .seg button{flex:1;min-height:44px}
   .morepop #theme{width:auto;height:44px;justify-content:flex-start;gap:10px;padding:0 12px;border:1px solid var(--line)}
   #theme .mtxt{display:inline}
-  .f-add:not(.open){right:auto}
+  .f-add:not(.open){right:auto;max-width:calc(100% - 140px)} /* never under the Plan / List switch */
+  #quickadd .layouttgl span{white-space:normal;line-height:1.15;text-align:left}
   .f-add:not(.open)>:not(.layouttgl){display:none}
   #quickadd .layouttgl{display:inline-flex}
   .f-add .btn{min-height:44px}
